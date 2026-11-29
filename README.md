@@ -66,8 +66,18 @@ Dans l'éditeur SQL de Supabase, exécuter dans l'ordre :
     réponse courte et question ouverte corrigée par un formateur (statut
     de tentative `pending_review`, lot 23). Sans elle, une copie
     comportant une question ouverte ne peut pas être enregistrée.
-21. Créer votre compte via l'écran d'inscription de l'application
-22. `supabase/seed/bootstrap_admin.sql` (après avoir remplacé l'e-mail)
+21. `supabase/migrations/0021_activites_redigees.sql` — activités
+    rédigées (exercice, étude de cas, simulation) et correction
+    automatique des réponses (lots 26 et 27).
+22. `supabase/migrations/0022_explication_passage.sql` — « Expliquer ce
+    passage » : explication d'un mot de la leçon par le tuteur IA (lot 28).
+23. `supabase/migrations/0023_visio_google_meet.sql` — visio Google Meet
+    et mode hybride des sessions (lot 19 ; numérotée 0018 à l'origine,
+    renumérotée à l'intégration). Facultatif : renseigner les trois
+    variables `GOOGLE_MEET_*` de `.env.example` pour que la plateforme
+    crée les salles et reprenne la présence à distance.
+24. Créer votre compte via l'écran d'inscription de l'application
+25. `supabase/seed/bootstrap_admin.sql` (après avoir remplacé l'e-mail)
     pour devenir administrateur Elite Experience
 
 ### 4. Lancer
@@ -124,6 +134,15 @@ docs/               Documentation des lots livrés
 - [Lot 10 – Responsivité et confort tactile](docs/lot-10-responsivite.md)
 - [Lot 11 – Suppression d'éléments](docs/lot-11-suppressions.md)
 - [Lot 12 – Désinscription d'un apprenant](docs/lot-12-desinscription.md)
+- [Lot 13 – Socle : niveaux de partage et notifications](docs/lot-13-socle-notifications.md)
+- [Lot 14 – Gamification](docs/lot-14-gamification.md)
+- [Lot 15 – Entraide & communauté](docs/lot-15-entraide.md)
+- [Lot 16 – Situations de travail](docs/lot-16-situations-travail.md)
+- [Lot 17 – Sessions hybrides et tl;dv](docs/lot-17-sessions-hybrides.md)
+- [Lot 18 – Tutorat IA adaptatif](docs/lot-18-tutorat-ia.md)
+- [Lot 19 – Visio Google Meet et mode hybride](docs/lot-19-visio-google-meet.md)
+- [Lot 20 – Stockage de gros fichiers (jusqu'à 5 Go)](docs/lot-20-stockage-gros-fichiers.md)
+- [Lot 21 – Import PowerPoint, extraits par leçon et retouche du découpage](docs/lot-21-import-powerpoint-extraits.md)
 - [Lot 22 – Audit contre le dossier fonctionnel : failles, bugs, test de positionnement](docs/lot-22-audit-dossier-fonctionnel.md)
 - [Lot 23 – Types de questions : vrai/faux, réponse courte, question ouverte corrigée par un formateur](docs/lot-23-types-de-questions.md)
 - [Lot 24 – DeepSeek et tout fournisseur compatible OpenAI derrière l'IA](docs/lot-24-ia-deepseek-compatible-openai.md)
