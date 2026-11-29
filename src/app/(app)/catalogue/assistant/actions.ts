@@ -25,7 +25,7 @@ import {
 } from "@/lib/ai/controle-pedagogique";
 import { genererAvecReparation, type Verification } from "@/lib/ai/reparation";
 import { extraireJson, validerResultat, type ResultatGeneration } from "@/lib/ai/schema";
-import { activiteDepuisPlan } from "@/lib/courses/activites-redigees";
+import { creerActivitesDeLecon } from "@/lib/courses/creer-activites";
 import type { ActionState } from "@/app/(app)/catalogue/actions";
 
 /**
@@ -331,90 +331,16 @@ export async function genererFormation(
           .single();
         if (!leconCreee) continue;
 
-        // Activités, dans l'ordre du plan : un quiz devient une activité
-        // corrigée automatiquement ; un exercice, une étude de cas ou une
-        // simulation devient une activité rédigée (lot 26) : une question
-        // ouverte dont la grille sert à la pré-correction et au formateur.
-        let position = 0;
-        for (const a of l.activities) {
-          const refs = a.competency_refs.length > 0 ? a.competency_refs : l.competency_refs;
-          const competences = idsDe(refs);
-          if (a.type === "quiz") {
-            if (a.questions.length === 0) continue;
-            position += 1;
-            const { data: activite } = await supabase
-              .from("activities")
-              .insert({
-                lesson_id: leconCreee.id,
-                type: "quiz",
-                title: a.title,
-                instructions: a.instructions || null,
-                content: {
-                  generated_by_ai: true,
-                  prompt_version: pp.version,
-                  situation_type: a.situation_type,
-                  expected_outcome: a.expected_outcome,
-                  evaluation: a.evaluation,
-                  competency_refs: a.competency_refs,
-                  media_brief: a.media_brief,
-                },
-                difficulty: a.difficulty,
-                position,
-                generated_by_ai: true,
-                status: "draft",
-              })
-              .select("id")
-              .single();
-            if (!activite) continue;
-            await supabase.from("questions").insert(
-              a.questions.map((q, n) => ({
-                activity_id: activite.id,
-                type: "qcm",
-                prompt: q.prompt,
-                options: q.options,
-                expected_answer: { index: q.correct_index },
-                explanation: q.explanation,
-                difficulty: a.difficulty,
-                competency_id: competences[0]?.id ?? null,
-                position: n + 1,
-              }))
-            );
-            await lierCompetences(activite.id, competences);
-            continue;
-          }
-
-          const redigee = activiteDepuisPlan(a, { prompt_version: pp.version });
-          if (!redigee) continue;
-          position += 1;
-          const { data: activite } = await supabase
-            .from("activities")
-            .insert({
-              lesson_id: leconCreee.id,
-              type: redigee.activite.type,
-              title: redigee.activite.title,
-              instructions: redigee.activite.instructions,
-              content: redigee.activite.content,
-              difficulty: redigee.activite.difficulty,
-              position,
-              generated_by_ai: true,
-              status: "draft",
-            })
-            .select("id")
-            .single();
-          if (!activite) continue;
-          await supabase.from("questions").insert({
-            activity_id: activite.id,
-            type: "open",
-            prompt: redigee.question.prompt,
-            options: [],
-            expected_answer: redigee.question.expected_answer,
-            explanation: null,
-            difficulty: redigee.question.difficulty,
-            competency_id: competences[0]?.id ?? null,
-            position: 1,
-          });
-          await lierCompetences(activite.id, competences);
-        }
+        // Activités, dans l'ordre du plan : quiz corrigé automatiquement,
+        // activités rédigées (lot 26). Même code que l'import (lot 29) :
+        // `creerActivitesDeLecon`.
+        await creerActivitesDeLecon(supabase, {
+          lessonId: leconCreee.id,
+          activities: l.activities,
+          competencyRefsLecon: l.competency_refs,
+          promptVersion: pp.version,
+          idsDe,
+        });
       }
     }
   }
@@ -453,15 +379,3 @@ export async function genererFormation(
   redirect(`/catalogue/${course.id}/modifier`);
 }
 
-/** Lie une activité à ses compétences (niveau cible de la formation). */
-async function lierCompetences(
-  activityId: string,
-  competences: Array<{ id: string; target_level: string }>
-): Promise<void> {
-  if (competences.length === 0) return;
-  const supabase = await createClient();
-  await supabase.from("activity_competencies").upsert(
-    competences.map((c) => ({ activity_id: activityId, competency_id: c.id, level: c.target_level, weight: 1 })),
-    { onConflict: "activity_id,competency_id" }
-  );
-}

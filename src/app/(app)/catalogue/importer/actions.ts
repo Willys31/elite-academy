@@ -22,10 +22,18 @@ import { rattacherExtrait } from "@/lib/import/rattachement";
 import { appelerLlmJson, erreurConfigurationIa, iaConfiguree, modeleConfigure, modeSimulation, traceIa } from "@/lib/ai/client";
 import {
   construirePromptStructuration,
+  construireSystemImport,
   PROMPT_VERSION_IMPORT,
-  SYSTEM_IMPORT,
-} from "@/lib/ai/prompts";
-import { validerResultat, type ResultatGeneration } from "@/lib/ai/schema";
+} from "@/lib/ai/prompts-import";
+import { validerResultat, type ActiviteGeneree, type ResultatGeneration } from "@/lib/ai/schema";
+import {
+  activitesDemo,
+  avecEntrainement,
+  controlerEntrainement,
+  lireProductionImport,
+  resumeEntrainement,
+} from "@/lib/import/entrainement";
+import { creerActivitesDeLecon } from "@/lib/courses/creer-activites";
 import { verifierEdition } from "@/lib/stockage/edition";
 import {
   extensionDe,
@@ -144,6 +152,9 @@ export async function importerDocument(
   const organizationId = String(formData.get("organization_id") ?? "");
   const titreSaisi = String(formData.get("title") ?? "").trim();
   const sourceId = String(formData.get("source_id") ?? "");
+  /* Lot 29 : le cours, l'entraînement (QCM, exercices d'application, cas
+     pratiques avec corrigés), ou les deux. */
+  const production = lireProductionImport(formData.get("production"));
 
   if (!organizationId) return { error: "Veuillez choisir une organisation." };
   if (!sourceId) {
@@ -258,10 +269,20 @@ export async function importerDocument(
   let resultatIa: ResultatGeneration | null = null;
   let generationId: string | null = null;
   const avertissements: string[] = [];
+  /* Sans IA, pas d'entraînement : en simulation, chaque leçon reçoit un jeu
+     de démonstration pour tester le parcours ; avec le découpage par titres,
+     le choix est ignoré et on le dit. */
+  const entrainementDemo = mode === "ia" && modeSimulation() && avecEntrainement(production);
+  if (mode === "titres" && avecEntrainement(production)) {
+    avertissements.push(
+      "Le découpage simple par titres ne produit pas d'entraînement : seul le cours a été créé. Relancez avec le découpage par IA pour obtenir QCM, exercices d'application et cas pratiques."
+    );
+  }
 
   if (mode === "ia" && modeSimulation()) {
     avertissements.push(
-      "Mode simulation actif : découpage par titres utilisé à la place de l'IA."
+      "Mode simulation actif : découpage par titres utilisé à la place de l'IA." +
+        (entrainementDemo ? " Un entraînement de démonstration, étiqueté [DÉMO], a été ajouté à chaque leçon." : "")
     );
   } else if (mode === "ia") {
     if (!iaConfiguree("import")) {
@@ -285,7 +306,7 @@ export async function importerDocument(
         organization_id: organizationId,
         requested_by: user.id,
         generation_type: "document_structuring",
-        brief: { fichier: fichier.name, mode: "import_ia", unite: kind, total },
+        brief: { fichier: fichier.name, mode: "import_ia", production, unite: kind, total },
         context: { source: "import_document", ia: traceIa("import") },
         source_ids: [stocke.sourceId],
         prompt_version: PROMPT_VERSION_IMPORT,
@@ -311,11 +332,12 @@ export async function importerDocument(
 
     try {
       const reponse = await appelerLlmJson(
-        SYSTEM_IMPORT,
+        construireSystemImport(production),
         construirePromptStructuration(
           fichier.name,
           texte,
-          kind ? { type: kind === "pages" ? "page" : "diapositive", total } : undefined
+          kind ? { type: kind === "pages" ? "page" : "diapositive", total } : undefined,
+          production
         ),
         { tache: "import" }
       );
@@ -329,6 +351,11 @@ export async function importerDocument(
         };
       }
       resultatIa = analyse.resultat;
+      // Ce que l'IA a produit comme entraînement, et ce qui manque par
+      // rapport à la dose : pour le relecteur, dans les notes d'import.
+      const bilan = controlerEntrainement(resultatIa, production);
+      if (avecEntrainement(production)) avertissements.push(resumeEntrainement(bilan));
+      avertissements.push(...bilan.avertissements);
       if (generationId) {
         await supabase
           .from("ai_generations")
@@ -429,6 +456,48 @@ export async function importerDocument(
     .select("id")
     .single();
 
+  // 3 bis. Compétences identifiées par l'IA : réutiliser celles qui
+  // existent déjà dans l'organisation, créer les autres, les lier à la
+  // formation. Résolues AVANT les leçons : les activités d'entraînement
+  // (lot 29) se rattachent aux compétences par leur nom.
+  const competenceIds = new Map<string, { id: string; target_level: string }>();
+  if (resultatIa) {
+    for (const comp of resultatIa.competencies) {
+      const { data: existante } = await supabase
+        .from("competencies")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .ilike("name", comp.name)
+        .maybeSingle();
+
+      let competencyId = existante?.id as string | undefined;
+      if (!competencyId) {
+        const { data: creee } = await supabase
+          .from("competencies")
+          .insert({
+            organization_id: organizationId,
+            name: comp.name,
+            domain: comp.domain,
+            description: comp.description || null,
+          })
+          .select("id")
+          .single();
+        competencyId = creee?.id;
+      }
+      if (competencyId) {
+        competenceIds.set(comp.name.trim().toLowerCase(), { id: competencyId, target_level: comp.target_level });
+        await supabase.from("course_competencies").upsert(
+          { course_id: course.id, competency_id: competencyId, target_level: comp.target_level },
+          { onConflict: "course_id,competency_id" }
+        );
+      }
+    }
+  }
+  const idsDe = (noms: string[]) =>
+    noms
+      .map((n) => competenceIds.get(n.trim().toLowerCase()))
+      .filter((x): x is { id: string; target_level: string } => Boolean(x));
+
   // 4. Modules, leçons — et, en mode IA, QCM extraits du document.
   const leconsAvecExtrait: Array<{ id: string; range: Intervalle }> = [];
   const avertissementsExtraits: string[] = [];
@@ -465,6 +534,8 @@ export async function importerDocument(
             estimated_minutes: l.estimated_minutes,
             quiz: l.quiz,
             range: intervalleIa(l),
+            activities: l.activities,
+            competency_refs: l.competency_refs,
           })),
         }))
       : decoupage.modules.map((m) => ({
@@ -476,6 +547,8 @@ export async function importerDocument(
             estimated_minutes: null as number | null,
             quiz: null,
             range: l.range,
+            activities: entrainementDemo ? activitesDemo(l.title) : ([] as ActiviteGeneree[]),
+            competency_refs: [] as string[],
           })),
         }));
 
@@ -552,40 +625,17 @@ export async function importerDocument(
             );
           }
         }
-      }
-    }
-  }
 
-  // 4 bis. Compétences identifiées par l'IA : réutiliser celles qui
-  // existent déjà dans l'organisation, créer les autres, puis lier.
-  if (resultatIa) {
-    for (const comp of resultatIa.competencies) {
-      const { data: existante } = await supabase
-        .from("competencies")
-        .select("id")
-        .eq("organization_id", organizationId)
-        .ilike("name", comp.name)
-        .maybeSingle();
-
-      let competencyId = existante?.id as string | undefined;
-      if (!competencyId) {
-        const { data: creee } = await supabase
-          .from("competencies")
-          .insert({
-            organization_id: organizationId,
-            name: comp.name,
-            domain: comp.domain,
-            description: comp.description || null,
-          })
-          .select("id")
-          .single();
-        competencyId = creee?.id;
-      }
-      if (competencyId) {
-        await supabase.from("course_competencies").upsert(
-          { course_id: course.id, competency_id: competencyId, target_level: comp.target_level },
-          { onConflict: "course_id,competency_id" }
-        );
+        // Entraînement (lot 29) : QCM, exercices d'application et cas
+        // pratiques proposés par l'IA pour la leçon, corrigés compris.
+        await creerActivitesDeLecon(supabase, {
+          lessonId: leconCreee.id,
+          activities: lecon.activities,
+          competencyRefsLecon: lecon.competency_refs,
+          promptVersion: entrainementDemo ? "simulation" : PROMPT_VERSION_IMPORT,
+          idsDe,
+          positionDepart: lecon.quiz ? 2 : 1,
+        });
       }
     }
   }

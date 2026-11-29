@@ -66,10 +66,13 @@ export default async function ImporterPage() {
       <PageTitle>Importer un document de cours</PageTitle>
       <p className="-mt-4 mb-6 text-sm text-slate-500">
         Votre document (Word, PDF ou PowerPoint) devient une formation
-        structurée en modules et leçons, créée en <strong>brouillon</strong> :
-        vous relisez, ajustez le découpage, puis soumettez à validation.
-        Chaque leçon reçoit les pages ou diapositives du document qui la
-        concernent ; le document original reste dans vos Sources.
+        créée en <strong>brouillon</strong> : le cours, son entraînement
+        (QCM, exercices d&apos;application et cas pratiques proposés par
+        l&apos;IA avec leurs corrigés), ou les deux. Une fiche produit, par
+        exemple, donne une fiche synthétique et ses exercices pour chaque
+        produit. Vous relisez, puis soumettez à validation. Chaque leçon
+        reçoit les pages ou diapositives du document qui la concernent ; le
+        document original reste dans vos Sources.
       </p>
 
       {modeSimulation() ? (

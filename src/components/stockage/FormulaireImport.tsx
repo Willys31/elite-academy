@@ -25,6 +25,28 @@ export interface OrganisationImport {
  * et le titre. L'organisation se verrouille dès que l'envoi commence :
  * le chemin du fichier en dépend.
  */
+/* Lot 29 : le cours, l'entraînement, ou les deux. Libellés sans jargon :
+   le formateur choisit un résultat, pas un réglage technique. */
+const PRODUCTIONS: Array<{ valeur: string; titre: string; aide: string }> = [
+  {
+    valeur: "cours_et_entrainement",
+    titre: "Le cours et son entraînement (recommandé)",
+    aide:
+      "Les leçons reprennent le document ; chaque leçon reçoit un QCM, des exercices d'application et un cas pratique, avec corrigés.",
+  },
+  {
+    valeur: "cours",
+    titre: "Le cours seulement",
+    aide: "Des leçons fidèles au document. Un QCM seulement si le document en contient déjà.",
+  },
+  {
+    valeur: "entrainement",
+    titre: "L'entraînement seulement",
+    aide:
+      "Pour une fiche produit, un catalogue ou une procédure : une fiche synthétique par produit ou thème, suivie de son QCM, de ses exercices et de son cas pratique. Pas de cours à lire.",
+  },
+];
+
 export function FormulaireImport({ organisations }: { organisations: OrganisationImport[] }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     importerDocument,
@@ -85,6 +107,37 @@ export function FormulaireImport({ organisations }: { organisations: Organisatio
 
       <fieldset>
         <legend className="mb-2 block text-sm font-medium text-slate-700">
+          Ce que l&apos;IA doit produire
+        </legend>
+        <div className="space-y-2">
+          {PRODUCTIONS.map((p) => (
+            <label
+              key={p.valeur}
+              className="flex cursor-pointer items-start gap-3 rounded-xl border border-sand-200 px-3.5 py-3 text-sm transition duration-200 hover:border-sand-300 hover:bg-sand-50"
+            >
+              <input
+                type="radio"
+                name="production"
+                value={p.valeur}
+                defaultChecked={p.valeur === "cours_et_entrainement"}
+                className="mt-0.5 h-4 w-4 accent-brand-700"
+              />
+              <span>
+                <span className="font-medium">{p.titre}</span>
+                <span className="block text-xs text-slate-500">{p.aide}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Les activités sont proposées par l&apos;IA avec leurs corrigés ; la
+          formation reste un brouillon jusqu&apos;à la validation de
+          l&apos;administrateur.
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 block text-sm font-medium text-slate-700">
           Méthode de découpage
         </legend>
         <div className="space-y-2">
@@ -101,7 +154,7 @@ export function FormulaireImport({ organisations }: { organisations: Organisatio
               <span className="block text-xs text-slate-500">
                 L&apos;IA réorganise le contenu en modules et leçons
                 cohérents, en préservant la matière du document, et
-                convertit les questions/exercices détectés en vrais QCM.
+                produit l&apos;entraînement demandé ci-dessus.
               </span>
             </span>
           </label>
@@ -117,7 +170,7 @@ export function FormulaireImport({ organisations }: { organisations: Organisatio
               <span className="block text-xs text-slate-500">
                 Sans IA : Titre 1 → module, Titre 2 → leçon. Fiable
                 uniquement si le document utilise bien les styles de
-                titres Word.
+                titres Word. Ne produit pas d&apos;entraînement.
               </span>
             </span>
           </label>
