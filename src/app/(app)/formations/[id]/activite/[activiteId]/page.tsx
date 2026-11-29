@@ -18,6 +18,7 @@ import { ChampReponse, LigneFeedback } from "@/components/activites/ChampReponse
 import { ActiviteRedigee } from "@/components/activites/ActiviteRedigee";
 import { RelanceCorrection } from "@/components/activites/RelanceCorrection";
 import { estActiviteRedigee } from "@/lib/courses/activites-redigees";
+import { corrigeApresCorrection } from "@/lib/courses/corrige-apres-correction";
 import { iaConfiguree, modeSimulation } from "@/lib/ai/client";
 import { MAX_AIDES_PAR_JOUR, TYPE_AIDE_LABELS, type TypeAide } from "@/lib/tutorat/blocage";
 import { generationsDuJour } from "@/lib/tutorat/moteur";
@@ -115,6 +116,9 @@ export default async function ActivitePage({
   // Lot 27 : qui a décidé (correction automatique, ou formateur en révision).
   const decision = lireDecision(derniereTentative?.feedback);
   const automatique = estCorrigeeAutomatiquement(derniereTentative?.feedback);
+  // Corrigé d'une activité rédigée : jamais avant la réponse, seulement
+  // une fois la copie corrigée (décision du 29/11/2026).
+  const corrige = redigee ? await corrigeApresCorrection(activite.id, derniereTentative) : null;
 
   const competences = (activite.activity_competencies ?? [])
     .map((ac) => {
@@ -155,6 +159,7 @@ export default async function ActivitePage({
           content={activite.content}
           difficulty={activite.difficulty}
           competences={competences}
+          corrige={corrige}
         />
       ) : (
         <>

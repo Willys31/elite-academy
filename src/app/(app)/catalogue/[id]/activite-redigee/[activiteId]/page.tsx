@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { isEliteAdmin } from "@/lib/auth/roles";
 import {
@@ -13,6 +14,7 @@ import {
 import {
   estActiviteRedigee,
   lireContenuActiviteRedigee,
+  lireCorrigeActiviteRedigee,
   TYPE_ACTIVITE_REDIGEE_AIDES,
   TYPE_ACTIVITE_REDIGEE_LABELS,
   TYPES_ACTIVITE_REDIGEE,
@@ -69,6 +71,18 @@ export default async function ActiviteRedigeePage({
   const statut = formation.status as CourseStatus;
   const editable = isContentEditable(statut);
   const contenu = lireContenuActiviteRedigee(activite.content);
+  // Corrigé : dans la question ouverte, lu par le client d'administration
+  // (colonne illisible par les rôles applicatifs, 0019) après le contrôle
+  // des droits ci-dessus.
+  const { data: questionOuverte } = await createAdminClient()
+    .from("questions")
+    .select("expected_answer")
+    .eq("activity_id", activite.id)
+    .eq("type", "open")
+    .order("position")
+    .limit(1)
+    .maybeSingle();
+  const corrige = lireCorrigeActiviteRedigee(questionOuverte?.expected_answer);
   const lecon = Array.isArray(activite.lesson) ? activite.lesson[0] : activite.lesson;
   const competenceActuelle = (activite.activity_competencies ?? [])[0]?.competency_id ?? "";
   const nomsCompetences = (activite.activity_competencies ?? [])
@@ -105,16 +119,20 @@ export default async function ActiviteRedigeePage({
         <h2 className="mb-3 font-semibold">Aperçu pour l&apos;apprenant</h2>
         <div className="space-y-3 text-sm text-slate-800">
           <p className="whitespace-pre-line">{activite.instructions}</p>
-          {contenu.expected_outcome ? (
+          <p className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-2 text-xs text-slate-500">
+            L&apos;apprenant ne voit que la consigne. Le résultat attendu et les critères ci-dessous restent
+            réservés au correcteur ; ils lui sont montrés après la correction de sa réponse.
+          </p>
+          {corrige.expected_outcome ? (
             <p>
               <span className="font-medium">Résultat attendu : </span>
-              {contenu.expected_outcome}
+              {corrige.expected_outcome}
             </p>
           ) : null}
-          {contenu.evaluation ? (
+          {corrige.evaluation ? (
             <p>
               <span className="font-medium">Critères d&apos;évaluation : </span>
-              {contenu.evaluation}
+              {corrige.evaluation}
             </p>
           ) : null}
           <p className="text-xs text-slate-500">
@@ -168,14 +186,14 @@ export default async function ActiviteRedigeePage({
             </div>
             <div>
               <Label htmlFor="expected_outcome">Résultat attendu</Label>
-              <Textarea id="expected_outcome" name="expected_outcome" rows={3} defaultValue={contenu.expected_outcome} />
+              <Textarea id="expected_outcome" name="expected_outcome" rows={3} defaultValue={corrige.expected_outcome} />
             </div>
             <div>
               <Label htmlFor="evaluation">Critères d&apos;évaluation (obligatoire)</Label>
-              <Textarea id="evaluation" name="evaluation" rows={4} defaultValue={contenu.evaluation} required />
+              <Textarea id="evaluation" name="evaluation" rows={4} defaultValue={corrige.evaluation} required />
               <p className="mt-1 text-xs text-slate-500">
-                Visibles de l&apos;apprenant avant sa réponse. La correction automatique s&apos;appuie sur eux : plus
-                ils sont observables, plus elle est juste.
+                Réservés au correcteur : l&apos;apprenant les découvre après la correction de sa réponse. La
+                correction automatique s&apos;appuie sur eux : plus ils sont observables, plus elle est juste.
               </p>
             </div>
             <div>

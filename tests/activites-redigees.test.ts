@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   activiteDepuisPlan,
+  corrigeVisible,
   estActiviteRedigee,
+  expectedAnswerDepuisCorrige,
+  lireCorrigeActiviteRedigee,
   grilleDepuisActivite,
   lireContenuActiviteRedigee,
   lireFormulaireActiviteRedigee,
@@ -54,7 +57,9 @@ describe("lireContenuActiviteRedigee", () => {
       generated_by_ai: true,
       prompt_version: "plan-formation/v2",
     });
-    expect(c.expected_outcome).toBe("livrable");
+    // Le corrigé n'est plus dans le contenu (0025) : même présent, il est ignoré.
+    expect(c).not.toHaveProperty("expected_outcome");
+    expect(c).not.toHaveProperty("evaluation");
     expect(c.competency_refs).toEqual(["A", "B"]);
     expect(c.media_brief).toEqual({ kind: "video", purpose: "p", description: "d" });
     expect(c.generated_by_ai).toBe(true);
@@ -64,7 +69,6 @@ describe("lireContenuActiviteRedigee", () => {
   it("tolère un contenu vide, nul ou mal formé", () => {
     for (const brut of [null, undefined, "texte", [], {}]) {
       const c = lireContenuActiviteRedigee(brut);
-      expect(c.expected_outcome).toBe("");
       expect(c.competency_refs).toEqual([]);
       expect(c.media_brief).toBeNull();
       expect(c.generated_by_ai).toBe(false);
@@ -80,8 +84,12 @@ describe("activiteDepuisPlan", () => {
     expect(r.activite.type).toBe("case_study");
     expect(r.activite.title).toBe("Livraison douteuse un vendredi soir");
     expect(r.activite.difficulty).toBe(3);
-    expect(r.activite.content.evaluation).toContain("Grille");
+    expect(r.activite.content).not.toHaveProperty("evaluation");
+    expect(r.activite.content).not.toHaveProperty("expected_outcome");
     expect(r.activite.content.generated_by_ai).toBe(true);
+    expect(r.corrige.evaluation).toContain("Grille");
+    expect(r.question.expected_answer.expected_outcome).toContain("Refus");
+    expect(r.question.expected_answer.evaluation).toContain("Grille");
     expect(r.question.type).toBe("open");
     expect(r.question.prompt).toBe(r.activite.instructions);
     expect(r.question.expected_answer.rubric).toContain("Résultat attendu : Refus");
@@ -108,6 +116,37 @@ describe("activiteDepuisPlan", () => {
   });
 });
 
+describe("corrigé hors de portée (29/11/2026)", () => {
+  it("lit le corrigé dans expected_answer, et retombe sur la grille pour une activité d'avant la 0025", () => {
+    expect(lireCorrigeActiviteRedigee({ rubric: "r", expected_outcome: " a ", evaluation: "b" })).toEqual({
+      expected_outcome: "a",
+      evaluation: "b",
+    });
+    expect(lireCorrigeActiviteRedigee({ rubric: "Critères d'évaluation : c" })).toEqual({
+      expected_outcome: "",
+      evaluation: "Critères d'évaluation : c",
+    });
+    expect(lireCorrigeActiviteRedigee(null)).toEqual({ expected_outcome: "", evaluation: "" });
+  });
+
+  it("construit expected_answer avec la grille et les deux champs", () => {
+    expect(expectedAnswerDepuisCorrige({ expected_outcome: "x", evaluation: "y" })).toEqual({
+      rubric: "Résultat attendu : x\n\nCritères d'évaluation : y",
+      expected_outcome: "x",
+      evaluation: "y",
+    });
+  });
+
+  it("ne montre le corrigé à l'apprenant qu'une fois sa copie corrigée", () => {
+    expect(corrigeVisible(null)).toBe(false);
+    expect(corrigeVisible(undefined)).toBe(false);
+    expect(corrigeVisible({ status: "pending_review", graded_at: null, score: null })).toBe(false);
+    expect(corrigeVisible({ status: "graded", graded_at: "2026-11-29T10:00:00Z", score: 80 })).toBe(true);
+    expect(corrigeVisible({ status: "graded", graded_at: null, score: 0 })).toBe(true);
+    expect(corrigeVisible({ status: "graded", graded_at: null, score: null })).toBe(false);
+  });
+});
+
 describe("retirerBlocActivites", () => {
   it("retire le bloc ajouté au texte des leçons par le lot 25", () => {
     const texte = "Contenu de la leçon.\n\nPoints à retenir.\n\n— Activités —\n\nExercice — Titre\nConsigne : …";
@@ -128,7 +167,10 @@ describe("lireFormulaireActiviteRedigee", () => {
     expect(r.valeur.activite.type).toBe("simulation");
     expect(r.valeur.activite.difficulty).toBe(4);
     expect(r.valeur.activite.content.generated_by_ai).toBe(false);
+    expect(r.valeur.activite.content).not.toHaveProperty("evaluation");
+    expect(r.valeur.corrige).toEqual({ expected_outcome: "Accueil adapté", evaluation: "Grille 5 points" });
     expect(r.valeur.question.expected_answer.rubric).toContain("Grille 5 points");
+    expect(r.valeur.question.expected_answer.evaluation).toBe("Grille 5 points");
   });
 
   it("refuse l'absence de titre, de consigne ou de critères avec un message clair", () => {

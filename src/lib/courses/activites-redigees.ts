@@ -45,9 +45,14 @@ export function lireTypeActiviteRedigee(valeur: unknown): TypeActiviteRedigee {
 export const LONGUEUR_MAX_CONSIGNE = 6000;
 export const LONGUEUR_MAX_CHAMP = 2000;
 
+/**
+ * Partie PUBLIQUE de `activities.content` pour une activité rédigée.
+ * Le corrigé (résultat attendu, critères) n'y figure plus depuis la
+ * migration 0025 : il vit dans `questions.expected_answer`, illisible
+ * par l'apprenant (0019), et ne lui est montré qu'après la correction
+ * de sa copie (décision du 29/11/2026, qui remplace l'hypothèse H4).
+ */
 export interface ContenuActiviteRedigee {
-  expected_outcome: string;
-  evaluation: string;
   situation_type: string | null;
   competency_refs: string[];
   media_brief: MediaBriefGenere | null;
@@ -62,8 +67,6 @@ export function lireContenuActiviteRedigee(brut: unknown): ContenuActiviteRedige
   const c = (brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {}) as Record<string, unknown>;
   const media = c.media_brief && typeof c.media_brief === "object" ? (c.media_brief as Record<string, unknown>) : null;
   return {
-    expected_outcome: texte(c.expected_outcome),
-    evaluation: texte(c.evaluation),
     situation_type: texte(c.situation_type) || null,
     competency_refs: Array.isArray(c.competency_refs) ? c.competency_refs.map(texte).filter(Boolean) : [],
     media_brief:
@@ -75,17 +78,66 @@ export function lireContenuActiviteRedigee(brut: unknown): ContenuActiviteRedige
   };
 }
 
+/** Corrigé d'une activité rédigée : réservé au correcteur. */
+export interface CorrigeActiviteRedigee {
+  expected_outcome: string;
+  evaluation: string;
+}
+
+/** Forme de `questions.expected_answer` pour la question ouverte d'une activité rédigée (0025). */
+export interface ExpectedAnswerRedigee extends CorrigeActiviteRedigee {
+  rubric: string;
+}
+
 /**
- * Grille du correcteur (`questions.expected_answer.rubric`, illisible de
- * l'apprenant) : résultat attendu + critères. L'apprenant voit les mêmes
- * éléments dans `activities.content` (hypothèse H4) ; la grille sert à
- * la pré-correction et au formateur.
+ * Lecture tolérante de `questions.expected_answer` (client
+ * d'administration uniquement : la colonne est illisible par les rôles
+ * applicatifs depuis la migration 0019). Une activité d'avant la
+ * migration 0025 n'a que sa grille : elle tient lieu de critères.
+ */
+export function lireCorrigeActiviteRedigee(brut: unknown): CorrigeActiviteRedigee {
+  const e = (brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {}) as Record<string, unknown>;
+  const expected_outcome = texte(e.expected_outcome);
+  const evaluation = texte(e.evaluation);
+  if (!expected_outcome && !evaluation && texte(e.rubric)) {
+    return { expected_outcome: "", evaluation: texte(e.rubric) };
+  }
+  return { expected_outcome, evaluation };
+}
+
+/** Tentative telle que la page de l'apprenant la lit, pour décider d'afficher le corrigé. */
+export interface TentativePourCorrige {
+  status?: string | null;
+  graded_at?: string | null;
+  score?: number | string | null;
+}
+
+/**
+ * Le corrigé n'est montré à l'apprenant qu'une fois sa copie corrigée :
+ * jamais avant la réponse, jamais pendant la correction.
+ */
+export function corrigeVisible(t: TentativePourCorrige | null | undefined): boolean {
+  if (!t) return false;
+  if (t.status === "pending_review") return false;
+  return Boolean(t.graded_at) || (t.score !== null && t.score !== undefined);
+}
+
+/**
+ * Grille du correcteur (`questions.expected_answer.rubric`) : résultat
+ * attendu + critères en un seul texte, pour la correction automatique et
+ * le formateur. Les deux champs sont aussi conservés séparément dans
+ * `expected_answer` (0025) pour l'éditeur et l'affichage après correction.
  */
 export function grilleDepuisActivite(c: { expected_outcome: string; evaluation: string }): string {
   const parties: string[] = [];
   if (c.expected_outcome) parties.push(`Résultat attendu : ${c.expected_outcome}`);
   if (c.evaluation) parties.push(`Critères d'évaluation : ${c.evaluation}`);
   return parties.join("\n\n");
+}
+
+/** `questions.expected_answer` complet à partir du corrigé. */
+export function expectedAnswerDepuisCorrige(c: CorrigeActiviteRedigee): ExpectedAnswerRedigee {
+  return { rubric: grilleDepuisActivite(c), expected_outcome: c.expected_outcome, evaluation: c.evaluation };
 }
 
 export interface ActiviteRedigeeACreer {
@@ -96,10 +148,12 @@ export interface ActiviteRedigeeACreer {
     content: ContenuActiviteRedigee;
     difficulty: number;
   };
+  /** Corrigé, réservé au correcteur : enregistré dans `questions.expected_answer`, jamais dans `content`. */
+  corrige: CorrigeActiviteRedigee;
   question: {
     type: "open";
     prompt: string;
-    expected_answer: { rubric: string };
+    expected_answer: ExpectedAnswerRedigee;
     difficulty: number;
   };
   /** Noms des compétences visées (à résoudre en identifiants par l'appelant). */
@@ -124,9 +178,11 @@ export function activiteDepuisPlan(
   const type: TypeActiviteRedigee = estActiviteRedigee(a.type) ? a.type : "exercise";
   const instructions = a.instructions.trim().slice(0, LONGUEUR_MAX_CONSIGNE);
   if (!instructions) return null;
-  const content: ContenuActiviteRedigee = {
+  const corrige: CorrigeActiviteRedigee = {
     expected_outcome: a.expected_outcome.slice(0, LONGUEUR_MAX_CHAMP),
     evaluation: a.evaluation.slice(0, LONGUEUR_MAX_CHAMP),
+  };
+  const content: ContenuActiviteRedigee = {
     situation_type: a.situation_type,
     competency_refs: a.competency_refs,
     media_brief: a.media_brief,
@@ -136,7 +192,8 @@ export function activiteDepuisPlan(
   const difficulty = borner(a.difficulty, 2);
   return {
     activite: { type, title: a.title.trim() || TYPE_ACTIVITE_REDIGEE_LABELS[type], instructions, content, difficulty },
-    question: { type: "open", prompt: instructions, expected_answer: { rubric: grilleDepuisActivite(content) }, difficulty },
+    corrige,
+    question: { type: "open", prompt: instructions, expected_answer: expectedAnswerDepuisCorrige(corrige), difficulty },
     competences: a.competency_refs,
   };
 }
@@ -171,9 +228,8 @@ export function lireFormulaireActiviteRedigee(lire: (nom: string) => string): Le
   if (expected_outcome.length > LONGUEUR_MAX_CHAMP || evaluation.length > LONGUEUR_MAX_CHAMP) {
     return { ok: false, erreur: `Le résultat attendu et les critères font ${LONGUEUR_MAX_CHAMP} caractères au maximum chacun.` };
   }
+  const corrige: CorrigeActiviteRedigee = { expected_outcome, evaluation };
   const content: ContenuActiviteRedigee = {
-    expected_outcome,
-    evaluation,
     situation_type: lire("situation_type").trim() || null,
     competency_refs: [],
     media_brief: null,
@@ -185,7 +241,8 @@ export function lireFormulaireActiviteRedigee(lire: (nom: string) => string): Le
     ok: true,
     valeur: {
       activite: { type, title, instructions, content, difficulty },
-      question: { type: "open", prompt: instructions, expected_answer: { rubric: grilleDepuisActivite(content) }, difficulty },
+      corrige,
+      question: { type: "open", prompt: instructions, expected_answer: expectedAnswerDepuisCorrige(corrige), difficulty },
       competences: [],
     },
   };

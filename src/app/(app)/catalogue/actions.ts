@@ -19,7 +19,6 @@ import {
 } from "@/lib/courses/questions";
 import {
   activiteDepuisPlan,
-  grilleDepuisActivite,
   lireContenuActiviteRedigee,
   lireFormulaireActiviteRedigee,
   retirerBlocActivites,
@@ -867,10 +866,9 @@ export async function mettreAJourActiviteRedigee(
   if (!existante) return { error: "Activité introuvable." };
   const ancien = lireContenuActiviteRedigee(existante.content);
   const a = lecture.valeur;
+  // Le corrigé ne vit plus dans `content` (0025) : il part dans la question.
   const content = {
     ...ancien,
-    expected_outcome: a.activite.content.expected_outcome,
-    evaluation: a.activite.content.evaluation,
     situation_type: a.activite.content.situation_type ?? ancien.situation_type,
   };
 
@@ -899,7 +897,7 @@ export async function mettreAJourActiviteRedigee(
     .maybeSingle();
   const champsQuestion = {
     prompt: a.question.prompt,
-    expected_answer: { rubric: grilleDepuisActivite(content) },
+    expected_answer: a.question.expected_answer,
     difficulty: a.question.difficulty,
     competency_id: competencyId || null,
   };

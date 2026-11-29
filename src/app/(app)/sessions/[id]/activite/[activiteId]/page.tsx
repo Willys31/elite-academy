@@ -9,6 +9,7 @@ import { ChampReponse, LigneFeedback } from "@/components/activites/ChampReponse
 import { ActiviteRedigee } from "@/components/activites/ActiviteRedigee";
 import { RelanceCorrection } from "@/components/activites/RelanceCorrection";
 import { estActiviteRedigee } from "@/lib/courses/activites-redigees";
+import { corrigeApresCorrection } from "@/lib/courses/corrige-apres-correction";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { Alert, Card, PageTitle } from "@/components/ui";
 
@@ -76,6 +77,8 @@ export default async function ActiviteSessionPage({
     .limit(1)
     .maybeSingle();
   const feedback = (derniereTentative?.feedback ?? null) as ResultatCorrection | null;
+  // Corrigé d'une activité rédigée : seulement une fois la copie corrigée (29/11/2026).
+  const corrige = redigee ? await corrigeApresCorrection(activite.id, derniereTentative) : null;
 
   const activiteActive =
     session.status === "open" && session.current_activity_id === activite.id;
@@ -98,6 +101,7 @@ export default async function ActiviteSessionPage({
           instructions={activite.instructions}
           content={activite.content}
           difficulty={activite.difficulty}
+          corrige={corrige}
           competences={competences}
         />
       ) : activite.instructions ? (

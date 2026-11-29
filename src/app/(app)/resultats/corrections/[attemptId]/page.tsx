@@ -19,7 +19,7 @@ import { PropositionIa } from "@/components/activites/PropositionIa";
 import { propositionVersNote, type PropositionsCopie } from "@/lib/ai/precorrection";
 import {
   estActiviteRedigee,
-  lireContenuActiviteRedigee,
+  lireCorrigeActiviteRedigee,
   TYPE_ACTIVITE_REDIGEE_LABELS,
 } from "@/lib/courses/activites-redigees";
 
@@ -84,7 +84,10 @@ export default async function CorrigerCopiePage({
   ]);
   const propositions = ((revue?.proposal ?? null) as PropositionsCopie | null) ?? {};
   const redigee = estActiviteRedigee(activite?.type) ? activite?.type : null;
-  const contenuRedige = redigee ? lireContenuActiviteRedigee(activite?.content) : null;
+  // Corrigé : dans la question ouverte (client d'administration, 0025).
+  const contenuRedige = redigee
+    ? lireCorrigeActiviteRedigee((questionsBrutes ?? []).find((q) => q.type === "open")?.expected_answer)
+    : null;
   const questions = new Map(
     (questionsBrutes ?? []).map((q) => [
       q.id as string,

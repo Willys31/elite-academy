@@ -14,7 +14,7 @@ import {
   type PropositionsCopie,
 } from "@/lib/ai/precorrection";
 import { simulerPrecorrection } from "@/lib/ai/simulation";
-import { lireContenuActiviteRedigee } from "@/lib/courses/activites-redigees";
+import { lireCorrigeActiviteRedigee } from "@/lib/courses/activites-redigees";
 import { decisionAutomatique, lireReglagesCorrectionAuto } from "@/lib/courses/correction-auto";
 import { enregistrerNotes } from "@/lib/courses/correction";
 import { formationDeLActivite } from "@/lib/courses/maitrise";
@@ -141,7 +141,6 @@ export async function corrigerTentativeAutomatiquement(params: {
     .eq("course_id", cours.id);
   const niveauDe = new Map((niveau ?? []).map((n) => [n.competency_id as string, n.target_level as string]));
 
-  const contenu = lireContenuActiviteRedigee(activite.content);
   const reponses = (tentative.answers ?? {}) as Record<string, unknown>;
   const identites = [profil?.full_name as string | undefined, profil?.email as string | undefined];
 
@@ -179,14 +178,16 @@ export async function corrigerTentativeAutomatiquement(params: {
         continue;
       }
       const attendu = ((q?.expected_answer ?? {}) as { rubric?: unknown }).rubric;
+      // Résultat attendu et critères : dans la question depuis la 0025.
+      const corrige = lireCorrigeActiviteRedigee(q?.expected_answer);
       const competence = q ? (Array.isArray(q.competency) ? q.competency[0] : q.competency) : null;
       const competencyId = (q?.competency_id as string | null | undefined) ?? undefined;
       const prompt = construirePromptCorrection({
         typeActivite: String(activite.type),
         titre: String(activite.title),
         consigne: q?.prompt ? String(q.prompt) : String(activite.instructions ?? ""),
-        resultatAttendu: contenu.expected_outcome || null,
-        criteres: contenu.evaluation || null,
+        resultatAttendu: corrige.expected_outcome || null,
+        criteres: corrige.evaluation || null,
         grille: typeof attendu === "string" ? attendu : null,
         competence: (competence as { name?: string } | null)?.name ?? null,
         niveauCible: competencyId ? (niveauDe.get(competencyId) ?? null) : null,
@@ -195,7 +196,7 @@ export async function corrigerTentativeAutomatiquement(params: {
 
       let json: unknown;
       if (simulation) {
-        json = extraireJson(simulerPrecorrection(reponseBrute, contenu.evaluation));
+        json = extraireJson(simulerPrecorrection(reponseBrute, corrige.evaluation));
         modele = "simulation-locale";
       } else {
         const r = await appelerLlmJson(SYSTEM_CORRECTION, prompt, { tache: "correction" });

@@ -79,8 +79,12 @@ Dans l'éditeur SQL de Supabase, exécuter dans l'ordre :
 24. `supabase/migrations/0024_import_formateur.sql` — le formateur
     téléverse et importe ses documents de cours (politiques `sources`,
     bucket `supports`, traces IA, compétences identifiées à l'import).
-25. Créer votre compte via l'écran d'inscription de l'application
-26. `supabase/seed/bootstrap_admin.sql` (après avoir remplacé l'e-mail)
+25. `supabase/migrations/0025_corrige_hors_de_portee.sql` — le corrigé des
+    exercices, études de cas et simulations (résultat attendu, critères)
+    quitte `activities.content` pour `questions.expected_answer`, illisible
+    par l'apprenant ; il ne lui est montré qu'après la correction.
+26. Créer votre compte via l'écran d'inscription de l'application
+27. `supabase/seed/bootstrap_admin.sql` (après avoir remplacé l'e-mail)
     pour devenir administrateur Elite Experience
 
 ### 4. Lancer
