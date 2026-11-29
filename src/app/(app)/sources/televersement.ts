@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
-import { canDesignForOrganization } from "@/lib/courses/statuts";
+import { canCreateCourse } from "@/lib/courses/statuts";
 import { creerActiviteSupport } from "@/lib/stockage/activites";
 import { verifierEdition } from "@/lib/stockage/edition";
 import { lireUsageStockage, purgerTeleversementsAbandonnes } from "@/lib/stockage/usage";
@@ -68,14 +68,15 @@ export async function preparerTeleversement(entree: {
   const { organizationId, nomFichier, taille, destination } = entree;
   if (!organizationId) return { ok: false, erreur: "Veuillez choisir une organisation." };
 
-  /* Les politiques Storage et `sources_insert` n'acceptent qu'admin et
-     concepteur : vérifier ici donne un message lisible plutôt qu'un
-     refus RLS au milieu du téléversement. */
-  if (!canDesignForOrganization(user.memberships, organizationId)) {
+  /* Les politiques Storage et `sources_insert` acceptent admin,
+     concepteur et formateur (migration 0024) : la même liste que la
+     création d'une formation. Vérifier ici donne un message lisible
+     plutôt qu'un refus RLS au milieu du téléversement. */
+  if (!canCreateCourse(user.memberships, organizationId)) {
     return {
       ok: false,
       erreur:
-        "Seuls un administrateur ou un concepteur de l'organisation peuvent téléverser des fichiers.",
+        "Seuls un administrateur, un concepteur ou un formateur de l'organisation peuvent téléverser des fichiers.",
     };
   }
 

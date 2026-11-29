@@ -103,16 +103,16 @@ export function AppShell({
     };
   }, [menuOuvert]);
 
-  /* Une entrée qui regroupe plusieurs écrans (« Ma révision » :
-     À revoir, Tutorat IA, Entraide) affiche ses onglets en haut du
-     contenu, sur chacun de ces écrans. */
-  const onglets = nav.find(
-    (item) => item.onglets && entreeActive(item, pathname)
-  )?.onglets;
+  /* Une entrée qui regroupe plusieurs écrans (« Ma révision » de
+     l'apprenant, « Espace formateur » et « Espace apprenant » de
+     l'administrateur) affiche ses onglets en haut du contenu, sur chacun
+     de ces écrans. */
+  const groupe = nav.find((item) => item.onglets && entreeActive(item, pathname));
+  const onglets = groupe?.onglets;
 
   const barreOnglets = onglets ? (
     <nav
-      aria-label="Rubriques de la révision"
+      aria-label={`Rubriques : ${groupe?.label ?? ""}`}
       /* Le filet est porté par la liste, pas par le conteneur défilant :
          le soulignement de l'onglet actif le recouvre sans déborder,
          donc sans faire apparaître de barre de défilement verticale. */

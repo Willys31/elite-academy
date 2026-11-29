@@ -212,6 +212,12 @@ export function organizationsForCourseCreation(
  *
  * Créer sa propre formation et administrer le patrimoine pédagogique de
  * l'organisation sont deux choses différentes.
+ *
+ * Depuis la migration 0024, téléverser et importer un document relève
+ * de la création (`canCreateCourse`) : le formateur le fait pour ses
+ * propres formations et gère ses propres documents. Ce test reste celui
+ * de la bibliothèque entière (documents des autres, file de validation,
+ * traces IA).
  */
 export function canDesignForOrganization(
   memberships: Membership[],

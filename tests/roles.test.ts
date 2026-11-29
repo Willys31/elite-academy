@@ -168,6 +168,54 @@ describe("navigationFor", () => {
     }
   });
 
+  it("donne à l'administrateur les écrans du formateur et de l'apprenant", () => {
+    const admin = navigationFor("admin");
+    const formateur = admin.find((n) => n.label === "Espace formateur");
+    const apprenant = admin.find((n) => n.label === "Espace apprenant");
+    expect(formateur?.onglets?.map((o) => o.href)).toEqual(
+      expect.arrayContaining([
+        "/groupes",
+        "/sessions",
+        "/formations",
+        "/resultats",
+        "/situations",
+        "/entraide",
+        "/distinctions",
+      ])
+    );
+    expect(apprenant?.onglets?.map((o) => o.href)).toEqual(
+      expect.arrayContaining([
+        "/progression",
+        "/revision",
+        "/tutorat",
+        "/badges",
+        "/classement",
+        "/certificats",
+      ])
+    );
+    // Chaque groupe s'ouvre sur son premier onglet.
+    expect(formateur?.href).toBe(formateur?.onglets?.[0].href);
+    expect(apprenant?.href).toBe(apprenant?.onglets?.[0].href);
+    // Et il garde toute l'administration et la conception.
+    const labels = admin.map((n) => n.label);
+    for (const ecran of [
+      "Organisations",
+      "Catalogue",
+      "Compétences",
+      "Sources",
+      "Validation",
+      "Utilisateurs",
+      "Rapports",
+      "Paramètres",
+    ]) {
+      expect(labels).toContain(ecran);
+    }
+  });
+
+  it("mène le formateur au catalogue, d'où partent l'import et la création", () => {
+    expect(navigationFor("trainer").map((n) => n.label)).toContain("Catalogue");
+  });
+
   it("ne laisse plus aucune entrée de menu sans écran", () => {
     // Les trois derniers écrans manquants (/utilisateurs, /parametres,
     // /rapports) tombaient sur la page « Écran en préparation ».
@@ -203,6 +251,9 @@ describe("navigationFor", () => {
     for (const role of ["admin", "designer", "trainer", "manager", "learner"] as const) {
       for (const item of navigationFor(role)) {
         expect(ECRANS_LIVRES).toContain(item.href);
+        for (const onglet of item.onglets ?? []) {
+          expect(ECRANS_LIVRES).toContain(onglet.href);
+        }
       }
     }
   });

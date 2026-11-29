@@ -31,6 +31,7 @@ create table storage.objects (
   bucket_id  text references storage.buckets (id),
   name       text,
   owner      uuid,
+  owner_id   text,
   created_at timestamptz default now(),
   metadata   jsonb
 );
@@ -67,3 +68,13 @@ grant usage on schema public, auth, storage to anon, service_role;
 alter table storage.buckets
   add column if not exists file_size_limit   bigint,
   add column if not exists allowed_mime_types text[];
+
+-- Les objets du bucket : Supabase y active la RLS et donne aux rôles
+-- applicatifs les droits de table. Sans ces deux lignes, toute sonde sur
+-- storage.objects répond 42501 (droit de table manquant) et ne prouve
+-- rien sur les politiques ; avec les droits mais sans RLS, tout
+-- passerait. Les tests du lot 20 (test_stockage) et de la migration 0024
+-- (test_import_formateur) en dépendent.
+grant select, insert, update, delete on storage.objects, storage.buckets
+  to authenticated, anon, service_role;
+alter table storage.objects enable row level security;

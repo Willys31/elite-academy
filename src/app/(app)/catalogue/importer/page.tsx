@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { isEliteAdmin } from "@/lib/auth/roles";
-import { organizationsForDesign } from "@/lib/courses/statuts";
+import { organizationsForCourseCreation } from "@/lib/courses/statuts";
 import { createClient } from "@/lib/supabase/server";
 import { lireUsagesStockage } from "@/lib/stockage/usage";
 import { iaConfiguree, modeSimulation } from "@/lib/ai/client";
@@ -35,10 +35,12 @@ export default async function ImporterPage() {
   const elite = isEliteAdmin(user.memberships);
   const supabase = await createClient();
 
-  /* Le téléversement direct est soumis aux politiques Storage et
-     `sources_insert` (admin et concepteur) : proposer une organisation
-     où l'utilisateur n'est que formateur ferait échouer l'envoi. */
-  let organisations = organizationsForDesign(user.memberships).map((m) => ({
+  /* Mêmes organisations que pour la création d'une formation : depuis
+     la migration 0024, le formateur téléverse et importe ses documents
+     (politiques `sources_insert` et Storage) comme l'admin et le
+     concepteur. Proposer une organisation où l'on n'a aucun de ces
+     rôles ferait échouer l'envoi. */
+  let organisations = organizationsForCourseCreation(user.memberships).map((m) => ({
     id: m.organization_id,
     name: m.organization?.name ?? "Organisation",
   }));

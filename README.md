@@ -76,8 +76,11 @@ Dans l'éditeur SQL de Supabase, exécuter dans l'ordre :
     renumérotée à l'intégration). Facultatif : renseigner les trois
     variables `GOOGLE_MEET_*` de `.env.example` pour que la plateforme
     crée les salles et reprenne la présence à distance.
-24. Créer votre compte via l'écran d'inscription de l'application
-25. `supabase/seed/bootstrap_admin.sql` (après avoir remplacé l'e-mail)
+24. `supabase/migrations/0024_import_formateur.sql` — le formateur
+    téléverse et importe ses documents de cours (politiques `sources`,
+    bucket `supports`, traces IA, compétences identifiées à l'import).
+25. Créer votre compte via l'écran d'inscription de l'application
+26. `supabase/seed/bootstrap_admin.sql` (après avoir remplacé l'e-mail)
     pour devenir administrateur Elite Experience
 
 ### 4. Lancer

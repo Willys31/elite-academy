@@ -129,6 +129,12 @@ export function entreeActive(item: NavItem, pathname: string): boolean {
  */
 export function navigationFor(role: MemberRole): NavItem[] {
   switch (role) {
+    /* L'administrateur a toute la plateforme : l'administration et la
+       conception en entrées directes, puis ce que voient le formateur et
+       l'apprenant, regroupés en deux entrées à onglets pour ne pas
+       tripler la longueur du menu. Chaque écran s'ouvre sur les données
+       de l'administrateur lui-même (ses sessions, sa progression…) : il
+       voit l'application exactement comme eux. */
     case "admin":
       return [
         { label: "Vue générale", href: "/accueil" },
@@ -139,6 +145,32 @@ export function navigationFor(role: MemberRole): NavItem[] {
         { label: "Validation", href: "/validation" },
         { label: "Utilisateurs", href: "/utilisateurs" },
         { label: "Rapports", href: "/rapports" },
+        {
+          label: "Espace formateur",
+          href: "/groupes",
+          onglets: [
+            { label: "Mes groupes", href: "/groupes" },
+            { label: "Mes sessions", href: "/sessions" },
+            { label: "Formations", href: "/formations" },
+            { label: "Résultats", href: "/resultats" },
+            { label: "Situations de travail", href: "/situations" },
+            { label: "Entraide", href: "/entraide" },
+            { label: "Distinctions", href: "/distinctions" },
+          ],
+        },
+        {
+          label: "Espace apprenant",
+          href: "/progression",
+          onglets: [
+            { label: "Ma progression", href: "/progression" },
+            { label: "À revoir", href: "/revision" },
+            { label: "Tutorat IA", href: "/tutorat" },
+            { label: "Badges", href: "/badges" },
+            { label: "Classement", href: "/classement" },
+            { label: "Mes certificats", href: "/certificats" },
+          ],
+        },
+        { label: "Profil", href: "/profil" },
         { label: "Paramètres", href: "/parametres" },
       ];
     /* Le concepteur partageait la navigation de l'administrateur. C'était
@@ -162,6 +194,10 @@ export function navigationFor(role: MemberRole): NavItem[] {
         { label: "Mes groupes", href: "/groupes" },
         { label: "Mes sessions", href: "/sessions" },
         { label: "Mes formations", href: "/formations" },
+        /* Le formateur crée des formations depuis la migration 0010 et
+           importe ses documents depuis la 0024 : les trois boutons vivent
+           sur le catalogue, qui doit donc être à portée de menu. */
+        { label: "Catalogue", href: "/catalogue" },
         { label: "Résultats", href: "/resultats" },
         { label: "Entraide", href: "/entraide" },
         { label: "Situations de travail", href: "/situations" },

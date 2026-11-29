@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/profile";
 import { isEliteAdmin } from "@/lib/auth/roles";
 import {
   canDesignForOrganization,
-  organizationsForDesign,
+  organizationsForCourseCreation,
 } from "@/lib/courses/statuts";
 import { supprimerSource } from "@/app/(app)/sources/actions";
 import { lireUsagesStockage } from "@/lib/stockage/usage";
@@ -57,14 +57,14 @@ export default async function SourcesPage({
   const { extraits } = await searchParams;
   const afficherExtraits = extraits === "1";
 
-  /* La bibliothèque de sources appartient à la conception, pas à la
-     création : un formateur crée ses formations depuis la migration
-     0010, mais `sources_delete` en base ne connaît qu'admin et
-     concepteur. Utiliser ici le test de création afficherait des
-     boutons que la base refuse. */
+  /* Ouvert à qui peut créer une formation : depuis la migration 0024,
+     le formateur téléverse et importe ses documents, qui atterrissent
+     ici. Il ne supprime que les siens ; la bibliothèque entière reste à
+     l'admin et au concepteur (`sources_delete`), ce que `peutSupprimer`
+     reproduit document par document. */
   const gestionnaire =
     isEliteAdmin(user.memberships) ||
-    organizationsForDesign(user.memberships).length > 0;
+    organizationsForCourseCreation(user.memberships).length > 0;
   if (!gestionnaire) redirect("/sans-acces");
 
   const supabase = await createClient();
@@ -73,7 +73,7 @@ export default async function SourcesPage({
   let requeteSources = supabase
     .from("sources")
     .select(
-      `id, organization_id, title, mime_type, source_type, status, created_at,
+      `id, organization_id, owner_id, title, mime_type, source_type, status, created_at,
        size_bytes, upload_status,
        owner:profiles!sources_owner_id_fkey(full_name),
        organization:organizations(name)`
@@ -100,7 +100,7 @@ export default async function SourcesPage({
   // Jauges de stockage : une par organisation gérée (toutes pour
   // l'admin Elite). Le quota se mesure sur les fichiers prêts et les
   // envois en cours de moins de 24 h (migration 0018).
-  let organisationsGerees: Array<{ id: string; name: string }> = organizationsForDesign(
+  let organisationsGerees: Array<{ id: string; name: string }> = organizationsForCourseCreation(
     user.memberships
   ).map((m) => ({ id: m.organization_id, name: m.organization?.name ?? "Organisation" }));
   if (isEliteAdmin(user.memberships)) {
@@ -192,7 +192,9 @@ export default async function SourcesPage({
             const estUtilisee = utilisees.has(s.id);
             const nbLecons = leconsParSource.get(s.id) ?? 0;
             const estSourceDeLecons = nbLecons > 0;
-            const peutSupprimer = canDesignForOrganization(user.memberships, s.organization_id);
+            const peutSupprimer =
+              canDesignForOrganization(user.memberships, s.organization_id) ||
+              s.owner_id === user.id;
 
             return (
               <Card key={s.id}>
