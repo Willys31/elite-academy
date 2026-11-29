@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { canCreateCourse, slugify } from "@/lib/courses/statuts";
+import { detailErreurIa, messageIaPourEcran } from "@/lib/ai/ecran";
 import { appelerLlmJson, modeleConfigure, modeSimulation, traceIa } from "@/lib/ai/client";
 import { lireEnv } from "@/lib/ai/env";
 import { genererSimulation } from "@/lib/ai/simulation";
@@ -166,7 +167,11 @@ export async function genererFormation(
         verifier
       );
     } catch (e) {
-      return echec(e instanceof Error ? e.message : "Échec de l'appel au service de génération.");
+      // La trace et le journal gardent le détail (fournisseur, modèle,
+      // variable à corriger) ; l'écran ne reçoit qu'un message générique.
+      console.error("[ia] assistant :", detailErreurIa(e));
+      await echec(detailErreurIa(e));
+      return { error: messageIaPourEcran(e) };
     }
     reparation = {
       effectuee: r.bilan.reparee,

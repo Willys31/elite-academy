@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { appelerLlm, appelerLlmJson, erreurConfigurationIa, iaConfiguree, modeleConfigure, modeSimulation, traceIa } from "@/lib/ai/client";
+import { MESSAGE_IA_NON_CONFIGUREE, detailErreurIa, messageIaPourEcran } from "@/lib/ai/ecran";
 import {
   construirePromptAide,
   construirePromptExercices,
@@ -105,7 +106,8 @@ export async function demanderAide(
   if (!activityId || !questionId) return { error: "Choisissez la question qui vous bloque." };
   if (!typeAideValide(type)) return { error: "Type d'aide inconnu." };
   if (!iaConfiguree("tuteur") && !modeSimulation()) {
-    return { error: `Le tuteur IA n'est pas configuré sur cette installation. ${erreurConfigurationIa("tuteur") ?? ""}`.trim() };
+    loguer("tuteur non configuré", erreurConfigurationIa("tuteur"));
+    return { error: MESSAGE_IA_NON_CONFIGUREE };
   }
 
   const dejaAujourdhui = await generationsDuJour(user.id, ["tutor_help"]);
@@ -219,10 +221,10 @@ export async function demanderAide(
     if (generation) {
       await supabase
         .from("ai_generations")
-        .update({ status: "failed", error_message: erreur instanceof Error ? erreur.message : "échec", completed_at: new Date().toISOString() })
+        .update({ status: "failed", error_message: detailErreurIa(erreur), completed_at: new Date().toISOString() })
         .eq("id", generation.id);
     }
-    return { error: erreur instanceof Error ? erreur.message : "Le tuteur n'a pas pu répondre. Réessayez." };
+    return { error: messageIaPourEcran(erreur) };
   }
   if (!texte) return { error: "Le tuteur n'a rien renvoyé. Réessayez." };
 
@@ -279,7 +281,8 @@ export async function genererExercices(
   const nb = Math.min(5, Math.max(1, parseInt(String(formData.get("nb") ?? "2"), 10) || 2));
   if (!courseId || !competencyId) return { error: "Choisissez une compétence." };
   if (!iaConfiguree("exercices") && !modeSimulation()) {
-    return { error: `Le tuteur IA n'est pas configuré sur cette installation. ${erreurConfigurationIa("exercices") ?? ""}`.trim() };
+    loguer("exercices non configurés", erreurConfigurationIa("exercices"));
+    return { error: MESSAGE_IA_NON_CONFIGUREE };
   }
 
   const dejaAujourdhui = await generationsDuJour(user.id, ["tutor_exercises"]);
@@ -371,7 +374,8 @@ export async function genererExercices(
         ).json;
   } catch (erreur) {
     loguer("appel LLM", erreur);
-    return echec(erreur instanceof Error ? erreur.message : "La génération a échoué.");
+    await echec(detailErreurIa(erreur));
+    return { error: messageIaPourEcran(erreur) };
   }
 
   const validation = validerExercicesGeneres(json);
@@ -633,7 +637,7 @@ export async function expliquerPassage(
     if (generation) {
       await supabase
         .from("ai_generations")
-        .update({ status: "failed", error_message: erreur instanceof Error ? erreur.message : "échec", completed_at: new Date().toISOString() })
+        .update({ status: "failed", error_message: detailErreurIa(erreur), completed_at: new Date().toISOString() })
         .eq("id", generation.id);
     }
     return { error: "Le tuteur n'a pas pu répondre. Réessayez dans quelques instants." };

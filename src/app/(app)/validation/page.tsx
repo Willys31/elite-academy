@@ -54,7 +54,7 @@ export default async function ValidationPage() {
     supabase
       .from("ai_generations")
       .select(
-        "id, organization_id, generation_type, brief, status, error_message, created_at, result_course_id, model_name, requester:profiles!ai_generations_requested_by_fkey(full_name)"
+        "id, organization_id, generation_type, brief, status, created_at, result_course_id, requester:profiles!ai_generations_requested_by_fkey(full_name)"
       )
       .order("created_at", { ascending: false })
       .limit(20),
@@ -122,14 +122,19 @@ export default async function ValidationPage() {
                       </Badge>
                       <span className="text-xs text-slate-400">
                         {new Date(g.created_at).toLocaleString("fr-FR")} ·{" "}
-                        {requester?.full_name ?? "?"} · {g.model_name}
+                        {requester?.full_name ?? "?"}
                       </span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-sm text-slate-700">
                       {brief.sujet ?? "(brief non renseigné)"}
                     </p>
-                    {g.status === "failed" && g.error_message ? (
-                      <p className="mt-1 text-sm text-red-600">{g.error_message}</p>
+                    {/* Le détail de l'échec (fournisseur, modèle, variable) reste
+                        dans la trace et le journal du serveur : rien de
+                        technique à l'écran. */}
+                    {g.status === "failed" ? (
+                      <p className="mt-1 text-sm text-red-600">
+                        La génération a échoué. Le détail est dans le journal du serveur.
+                      </p>
                     ) : null}
                     {g.result_course_id ? (
                       <p className="mt-2 text-sm">
@@ -150,7 +155,7 @@ export default async function ValidationPage() {
                           pendingLabel="Suppression…"
                           question={
                             g.result_course_id
-                              ? "La formation générée est conservée : seule la trace de l'appel au modèle est effacée."
+                              ? "La formation générée est conservée : seule la trace de la génération est effacée."
                               : "Effacer définitivement cette trace de génération ?"
                           }
                         >

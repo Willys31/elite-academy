@@ -52,6 +52,19 @@ export function additionnerJetons(a: number | null, b: number | null): number | 
 }
 
 /** Message d'erreur d'une réponse tronquée, avec la variable à ajuster. */
+/**
+ * Réponse coupée au plafond de jetons. Classe à part : c'est la seule
+ * erreur de la couche IA sur laquelle l'utilisateur peut agir (demander
+ * plus court), `messageIaPourEcran` la reconnaît pour lui garder un
+ * message propre.
+ */
+export class ErreurReponseTronquee extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ErreurReponseTronquee";
+  }
+}
+
 export function messageTronque(ctx: ContexteRelance, reflexionCoupee: boolean): string {
   const conseil = ctx.reflexionPriseEnCharge && !reflexionCoupee && ctx.reflexion !== "off"
     ? " ou désactivez la réflexion (LLM_THINKING=off)"
@@ -90,7 +103,7 @@ export async function appelerJsonAvecRelances(
       cumuler(await appeler(prompt, options));
     }
     if (reponse.tronquee) {
-      throw new Error(messageTronque(ctx, reflexionCoupee));
+      throw new ErreurReponseTronquee(messageTronque(ctx, reflexionCoupee));
     }
   }
 
@@ -98,7 +111,7 @@ export async function appelerJsonAvecRelances(
   if (json === null) {
     journal(`[ia] réponse sans JSON exploitable (${reponse.texte.length} caractères) : relance avec consigne renforcée.`);
     cumuler(await appeler(prompt + RAPPEL_JSON, options));
-    if (reponse.tronquee) throw new Error(messageTronque(ctx, reflexionCoupee));
+    if (reponse.tronquee) throw new ErreurReponseTronquee(messageTronque(ctx, reflexionCoupee));
     json = extraireJson(reponse.texte);
   }
 

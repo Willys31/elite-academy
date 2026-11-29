@@ -76,19 +76,15 @@ export default async function ImporterPage() {
         <div className="mb-6">
           <Alert kind="info">
             Mode simulation actif : le découpage par IA retombera sur le
-            découpage par titres. Pour la structuration intelligente, activez
-            un fournisseur IA (gratuit possible : <code>LLM_PROVIDER=gemini</code>{" "}
-            + <code>LLM_API_KEY</code> dans <code>.env.local</code>).
+            découpage par titres.
           </Alert>
         </div>
       ) : !iaConfiguree() ? (
         <div className="mb-6">
           <Alert kind="info">
-            Astuce : le découpage par IA fonctionne avec un fournisseur{" "}
-            <strong>gratuit</strong>. Créez une clé sur aistudio.google.com
-            puis ajoutez <code>LLM_PROVIDER=gemini</code> et{" "}
-            <code>LLM_API_KEY=…</code> dans <code>.env.local</code>. En
-            attendant, le découpage par titres reste disponible.
+            L&apos;IA n&apos;est pas configurée sur cette installation : le
+            découpage par titres reste disponible. Contactez l&apos;administrateur
+            de la plateforme pour activer la structuration intelligente.
           </Alert>
         </div>
       ) : null}

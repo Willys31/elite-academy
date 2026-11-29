@@ -5,7 +5,8 @@ import { isEliteAdmin } from "@/lib/auth/roles";
 import { organizationsForCourseCreation } from "@/lib/courses/statuts";
 import { createClient } from "@/lib/supabase/server";
 import { genererFormation } from "@/app/(app)/catalogue/assistant/actions";
-import { descriptionIa, erreurConfigurationIa, iaConfiguree, modeSimulation } from "@/lib/ai/client";
+import { erreurConfigurationIa, iaConfiguree, modeSimulation } from "@/lib/ai/client";
+import { MESSAGE_IA_NON_CONFIGUREE } from "@/lib/ai/ecran";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { Alert, Card, Input, Label, PageTitle, Retour, Select, Textarea } from "@/components/ui";
 
@@ -41,6 +42,11 @@ export default async function AssistantPage() {
 
   const simulation = modeSimulation();
   const cleConfiguree = simulation || iaConfiguree("conception");
+  /* Le détail (variable manquante, fournisseur) va au journal du serveur,
+     jamais à l'écran. */
+  if (!cleConfiguree && !simulation) {
+    console.error("[ia] assistant non configuré :", erreurConfigurationIa("conception"));
+  }
 
   return (
     <div className="max-w-2xl">
@@ -68,19 +74,9 @@ export default async function AssistantPage() {
 
       {!cleConfiguree ? (
         <div className="mb-6">
-          <Alert kind="error">
-            {erreurConfigurationIa("conception") ?? "Aucune IA configurée."} Options dans{" "}
-            <code>.env.local</code> (voir <code>.env.example</code>) : un
-            fournisseur compatible OpenAI (<code>LLM_PROVIDER=deepseek</code>,{" "}
-            <code>gemini</code> gratuit, <code>ollama</code> en local…) +{" "}
-            <code>LLM_API_KEY</code>, une clé <code>ANTHROPIC_API_KEY</code>,
-            ou le mode <code>ELITE_IA_MODE=simulation</code>. Redémarrez
-            ensuite l&apos;application.
-          </Alert>
+          <Alert kind="error">{MESSAGE_IA_NON_CONFIGUREE}</Alert>
         </div>
-      ) : (
-        <p className="mb-6 text-xs text-slate-500">IA utilisée : {descriptionIa("conception")}.</p>
-      )}
+      ) : null}
 
       <Card>
         <AuthForm

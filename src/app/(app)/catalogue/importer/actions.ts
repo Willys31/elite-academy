@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { canCreateCourse, slugify } from "@/lib/courses/statuts";
+import { MESSAGE_IA_NON_CONFIGUREE, detailErreurIa, messageIaPourEcran } from "@/lib/ai/ecran";
 import {
   decouperHtml,
   decouperTexte,
@@ -260,14 +261,14 @@ export async function importerDocument(
 
   if (mode === "ia" && modeSimulation()) {
     avertissements.push(
-      "Mode simulation actif : découpage par titres utilisé à la place de l'IA. Configurez un fournisseur IA (gratuit possible : LLM_PROVIDER=gemini) pour la structuration intelligente."
+      "Mode simulation actif : découpage par titres utilisé à la place de l'IA."
     );
   } else if (mode === "ia") {
     if (!iaConfiguree("import")) {
+      // Le détail de la configuration manquante va au journal, pas à l'écran.
+      console.error("[ia] import non configuré :", erreurConfigurationIa("import"));
       return {
-        error:
-          `${erreurConfigurationIa("import") ?? "Aucune IA configurée."} ` +
-          "Dans .env.local : LLM_PROVIDER=deepseek (ou gemini, ollama…) + LLM_API_KEY, ou ANTHROPIC_API_KEY, ou ELITE_IA_MODE=simulation — ou choisissez le découpage par titres ci-dessous.",
+        error: `${MESSAGE_IA_NON_CONFIGUREE} Vous pouvez aussi choisir le découpage par titres ci-dessous.`,
       };
     }
     let texte = texteBrut;
@@ -342,10 +343,9 @@ export async function importerDocument(
           .eq("id", generationId);
       }
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Échec de l'appel au service IA.";
       loguer("structuration IA", e);
-      await echecIa(message);
-      return { error: `${message} Vous pouvez relancer, ou choisir le découpage par titres.` };
+      await echecIa(detailErreurIa(e));
+      return { error: `${messageIaPourEcran(e)} Vous pouvez relancer, ou choisir le découpage par titres.` };
     }
   }
 
