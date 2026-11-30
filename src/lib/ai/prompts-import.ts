@@ -34,6 +34,15 @@ const REGLES_COMMUNES = `- identifie 2 à 6 compétences observables réellement
 - "warnings" et "methods_rationale" s'adressent à un relecteur pédagogique : phrases complètes en français, sans jargon technique, sans citer de noms de champs ni parler de la plateforme ou de ce prompt ;
 - le texte peut contenir des lignes-repères de la forme [[PAGE n]] ou [[DIAPOSITIVE n : titre]] : ce ne sont PAS du contenu, ne les recopie jamais. Quand ces repères existent, chaque leçon DOIT porter "source_range": {"from": n, "to": n}, les numéros inclusifs des pages ou diapositives dont elle reprend la matière — des intervalles contigus, dans l'ordre du document, sans chevauchement (une page frontière partagée entre deux leçons est tolérée). Sans repère dans le texte, omets ce champ.`;
 
+const REGLE_FORME = `
+MISE EN FORME DU TEXTE DES LEÇONS ("text") — il doit donner envie de lire :
+- des paragraphes courts (2 à 4 phrases), séparés par une ligne vide ; jamais un bloc compact ;
+- 2 à 5 intertitres par leçon, chacun seul sur sa ligne, précédé de "## " ;
+- les énumérations (caractéristiques, conditions, étapes, chiffres, avantages, erreurs à éviter) en liste : une ligne par élément, précédée de "- " (ou "1. " si l'ordre compte) ;
+- les termes clés, chiffres et conditions importants entre doubles astérisques (**ainsi**), avec parcimonie ;
+- aucun autre balisage : pas de HTML, pas de tableau, pas d'italique, pas de titre sur une ligne sans "## ".
+La même mise en forme vaut pour les consignes des activités ("instructions") quand elles dépassent quelques lignes.`;
+
 function reglesCours(production: ProductionImport): string {
   if (!avecCours(production)) return "";
   return `
@@ -48,7 +57,8 @@ function reglesFiches(production: ProductionImport): string {
 MATIÈRE DE RÉFÉRENCE, PAS UN COURS À LIRE :
 - le document est une fiche produit, un catalogue, une procédure ou un référentiel. Repère chaque PRODUIT, OFFRE ou THÈME distinct : chacun devient une leçon ;
 - le "text" de chaque leçon est une FICHE SYNTHÉTIQUE fidèle de 150 à 400 mots : à quoi cela sert, pour qui, caractéristiques, conditions, chiffres, étapes, points de vigilance — uniquement ce que dit le document, dans l'ordre le plus utile pour un professionnel qui doit en parler à un client ou l'appliquer ;
-- regroupe les leçons en 1 à 10 modules par famille de produits ou de thèmes ; si le document ne traite qu'un seul produit ou thème, un module et une leçon suffisent.`;
+- regroupe les leçons en 1 à 10 modules par famille de produits ou de thèmes ; si le document ne traite qu'un seul produit ou thème, un module et une leçon suffisent ;
+- la fiche suit ces intertitres, dans cet ordre et seulement s'ils ont de la matière : "## À quoi ça sert", "## Pour qui", "## Caractéristiques", "## Conditions et chiffres", "## Points de vigilance" — chaque section en liste à puces, une idée par puce.`;
 }
 
 function reglesEntrainement(production: ProductionImport, dose: DoseEntrainement): string {
@@ -85,7 +95,7 @@ Tu réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, sa
       "lessons": [
         {
           "title": "string",
-          "text": "string (contenu fidèle au document)",
+          "text": "string (contenu fidèle au document, mis en forme comme indiqué : intertitres ## , paragraphes courts, listes -)",
           "estimated_minutes": number,
           "source_range": { "from": number, "to": number },
           "competency_refs": ["string"],
@@ -123,6 +133,7 @@ export function construireSystemImport(
 Règles :
 ${REGLES_COMMUNES}
 ${reglesCours(production)}${reglesFiches(production)}${reglesEntrainement(production, dose)}
+${REGLE_FORME}
 ${FORMAT_JSON}`;
 }
 

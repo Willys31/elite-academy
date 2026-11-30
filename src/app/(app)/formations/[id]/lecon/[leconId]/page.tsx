@@ -17,8 +17,20 @@ import { TYPE_AIDE_PASSAGE } from "@/lib/tutorat/passage";
 import { ExpliquerPassage } from "@/components/tutorat/ExpliquerPassage";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { Badge, Card, PageTitle } from "@/components/ui";
+import { Icone } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Leçon" };
+
+/** Nom du format d'un support, pour la carte-lien. */
+function libelleFormat(mime: string): string {
+  if (mime === "application/pdf") return "PDF";
+  if (mime.includes("wordprocessingml") || mime === "application/msword") return "Word";
+  if (mime.includes("presentationml") || mime === "application/vnd.ms-powerpoint") return "PowerPoint";
+  if (mime.includes("spreadsheetml")) return "Excel";
+  if (mime.startsWith("image/")) return "Image";
+  if (mime.startsWith("text/")) return "Texte";
+  return "Document";
+}
 
 /**
  * Lecteur de leçon (UX/UI §3.4) : contenu, activités (QCM),
@@ -204,73 +216,99 @@ export default async function LeconPage({
       )}
 
       {supports.length > 0 ? (
-        <section aria-label="Supports de cours" className="mt-6 space-y-4">
+        <section aria-label="Supports de cours" className="mt-8">
           <h2 className="text-lg font-semibold">Supports de la leçon</h2>
-          {supports.map((s) => (
-            <Card key={s.id} flush className="overflow-hidden">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-                <p className="truncate text-sm font-medium">📎 {s.titre}</p>
-                {s.lecture.type === "fichier" ? (
-                  <span className="flex shrink-0 items-center gap-3 text-sm">
+          <p className="mb-3 mt-1 text-sm text-slate-500">
+            Chaque document s&apos;ouvre dans un nouvel onglet, où vous pouvez le lire et le télécharger.
+          </p>
+          <div className="space-y-3">
+            {supports.map((s) => {
+              /* Vidéos, audios et images se lisent sur place ; les documents
+                 (PDF, Word, PowerPoint, extraits) sont des cartes-liens
+                 (demande du 30/11/2026). */
+              const media = s.mime.startsWith("video/") || s.mime.startsWith("audio/") || s.mime.startsWith("image/");
+              if (s.lecture.type === "iframe" || s.lecture.type === "hls") {
+                return (
+                  <Card key={s.id} flush className="overflow-hidden">
+                    <p className="border-b border-slate-100 px-4 py-2.5 text-sm font-medium">🎬 {s.titre}</p>
+                    <iframe
+                      src={s.lecture.url}
+                      title={s.titre}
+                      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowFullScreen
+                      className="aspect-video w-full bg-black"
+                    />
+                  </Card>
+                );
+              }
+              if (media) {
+                return (
+                  <Card key={s.id} flush className="overflow-hidden">
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
+                      <p className="truncate text-sm font-medium">{s.titre}</p>
+                      <a href={s.lecture.urlTelechargement} className="shrink-0 text-sm text-brand-600 hover:underline">
+                        Télécharger{s.taille ? ` (${formaterTaille(s.taille)})` : ""}
+                      </a>
+                    </div>
+                    {s.mime.startsWith("image/") ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={s.lecture.url} alt={s.titre} className="w-full" />
+                    ) : s.mime.startsWith("video/") ? (
+                      /* `preload="metadata"` : le navigateur ne lit que l'en-tête
+                         puis avance par requêtes Range ; une vidéo de plusieurs
+                         Go ne se télécharge pas entière à l'ouverture. */
+                      <video src={s.lecture.url} controls preload="metadata" playsInline className="aspect-video w-full bg-black" />
+                    ) : (
+                      <audio src={s.lecture.url} controls preload="metadata" className="w-full px-4 py-3" />
+                    )}
+                  </Card>
+                );
+              }
+              const details = [
+                libelleFormat(s.mime),
+                s.range ? libelleIntervalle(s.range) : null,
+                s.taille ? formaterTaille(s.taille) : null,
+              ].filter(Boolean);
+              return (
+                <div
+                  key={s.id}
+                  className="flex flex-col gap-3 rounded-xl border border-sand-200 bg-white px-4 py-3 sm:flex-row sm:items-center"
+                >
+                  <a
+                    href={s.lecture.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex min-w-0 flex-1 items-center gap-3"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                      <Icone nom="document" className="size-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-ink-900 group-hover:underline">{s.titre}</span>
+                      <span className="block text-xs text-slate-500">{details.join(" · ")}</span>
+                    </span>
+                  </a>
+                  <span className="flex shrink-0 items-center gap-2 text-sm">
                     <a
                       href={s.lecture.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-brand-600 hover:underline"
+                      className="inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-3.5 font-medium text-white hover:bg-brand-800"
                     >
-                      Ouvrir
+                      Lire
                     </a>
-                    <a href={s.lecture.urlTelechargement} className="text-brand-600 hover:underline">
-                      Télécharger{s.taille ? ` (${formaterTaille(s.taille)})` : ""}
+                    <a
+                      href={s.lecture.urlTelechargement}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-sand-300 bg-white px-3.5 font-medium text-ink-900 hover:bg-sand-50"
+                    >
+                      <Icone nom="telecharger" className="size-4" />
+                      Télécharger
                     </a>
                   </span>
-                ) : null}
-              </div>
-              {s.lecture.type === "iframe" || s.lecture.type === "hls" ? (
-                <iframe
-                  src={s.lecture.url}
-                  title={s.titre}
-                  allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  className="aspect-video w-full bg-black"
-                />
-              ) : s.mime === "application/pdf" ? (
-                <iframe
-                  src={s.lecture.url}
-                  title={s.titre}
-                  className="h-[60svh] min-h-80 w-full sm:h-[70svh]"
-                />
-              ) : s.mime.startsWith("image/") ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={s.lecture.url} alt={s.titre} className="w-full" />
-              ) : s.mime.startsWith("video/") ? (
-                /* `preload="metadata"` : le navigateur ne lit que l'en-tête
-                   puis avance par requêtes Range ; une vidéo de plusieurs
-                   Go ne se télécharge pas entière à l'ouverture. */
-                <video
-                  src={s.lecture.url}
-                  controls
-                  preload="metadata"
-                  playsInline
-                  className="aspect-video w-full bg-black"
-                />
-              ) : s.mime.startsWith("audio/") ? (
-                <audio src={s.lecture.url} controls preload="metadata" className="w-full px-4 py-3" />
-              ) : s.range ? (
-                /* Extrait d'un PowerPoint : les diapositives de la leçon,
-                   à ouvrir dans PowerPoint ou LibreOffice. */
-                <p className="px-4 py-3 text-sm text-slate-600">
-                  {libelleIntervalle(s.range)} du support d&apos;origine, à télécharger
-                  pour les consulter dans PowerPoint.
-                </p>
-              ) : (
-                <p className="px-4 py-3 text-sm text-slate-500">
-                  Ce format (Word, PowerPoint…) s&apos;ouvre via le bouton
-                  « Télécharger » ci-dessus.
-                </p>
-              )}
-            </Card>
-          ))}
+                </div>
+              );
+            })}
+          </div>
         </section>
       ) : null}
 

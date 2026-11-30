@@ -86,6 +86,17 @@ describe("prompt de structuration v3", () => {
     expect(construirePromptStructuration("c.docx", "T", undefined, "cours")).toContain("le cours seulement");
   });
 
+  it("exige un texte mis en forme : intertitres, paragraphes courts, listes (30/11/2026)", () => {
+    for (const p of ["cours", "entrainement", "cours_et_entrainement"] as const) {
+      const s = construireSystemImport(p);
+      expect(s).toContain("MISE EN FORME DU TEXTE DES LEÇONS");
+      expect(s).toContain('précédé de "## "');
+      expect(s).toContain("jamais un bloc compact");
+    }
+    expect(construireSystemImport("entrainement")).toContain('"## Points de vigilance"');
+    expect(construireSystemImport("cours")).not.toContain('"## Points de vigilance"');
+  });
+
   it("aucune règle ne nomme de moteur ni de variable de configuration", () => {
     for (const p of ["cours", "entrainement", "cours_et_entrainement"] as const) {
       expect(construireSystemImport(p)).not.toMatch(/deepseek|gemini|LLM_/i);

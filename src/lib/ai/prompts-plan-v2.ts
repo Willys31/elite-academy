@@ -70,6 +70,13 @@ MÉTHODE DE STRUCTURATION D'UN MODULE (méthode Elite Experience) :
 7. MÉDIAS : tu ne produis aucun média. Quand une vidéo, une image ou un audio aiderait vraiment (démonstration d'un geste, situation à observer, document à analyser), décris-le dans "media_brief" (kind, purpose, description précise pour un réalisateur) ; sinon omets ce champ.
 8. Si des EXEMPLES DE RÉFÉRENCE te sont fournis, ils montrent le niveau de détail et la structure attendus. Ne reprends ni leur sujet, ni leur contenu, ni leurs exemples : ils viennent d'autres formations.
 9. "warnings" et "methods_rationale" s'adressent à un relecteur pédagogique, pas à un informaticien : écris des phrases complètes en français, sans jargon technique, sans citer de noms de champs (media_brief, competency_refs, LMS…), sans parler de la plateforme, du modèle ni de ce prompt. Dis ce qu'il faut vérifier ou décider, et pourquoi.
+10. MISE EN FORME DU TEXTE DES LEÇONS ("text") — il doit donner envie de lire :
+- des paragraphes courts (2 à 4 phrases), séparés par une ligne vide ; jamais un bloc compact ;
+- 2 à 5 intertitres par leçon, chacun seul sur sa ligne, précédé de "## " ;
+- les énumérations (caractéristiques, conditions, étapes, chiffres, avantages, erreurs à éviter) en liste : une ligne par élément, précédée de "- " (ou "1. " si l'ordre compte) ;
+- les termes clés, chiffres et conditions importants entre doubles astérisques (**ainsi**), avec parcimonie ;
+- aucun autre balisage : pas de HTML, pas de tableau, pas d'italique, pas de titre sur une ligne sans "## ".
+La même mise en forme vaut pour les consignes des activités ("instructions") quand elles dépassent quelques lignes.
 
 Tu réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, sans balises de code. Structure exacte attendue :
 {
@@ -97,7 +104,7 @@ Tu réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, sa
       "lessons": [
         {
           "title": "string",
-          "text": "string (contenu pédagogique complet : explication structurée, exemples dont un exemple professionnel adapté au public, points à retenir)",
+          "text": "string (contenu pédagogique complet, mis en forme comme indiqué au point 10 : intertitres ## , paragraphes courts, listes - ; explication structurée, exemples dont un exemple professionnel adapté au public, points à retenir)",
           "estimated_minutes": number,
           "competency_refs": ["string (nom exact d'une compétence de la liste)"],
           "situation_type": "apport" | "exemple" | "demonstration" | "mise_en_situation" | "etude_de_cas" | "simulation" | "exercice_guide" | "exercice_autonome" | "revision" | "evaluation",

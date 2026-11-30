@@ -6,6 +6,7 @@ import type { ActionState } from "@/app/(app)/catalogue/actions";
 import { nettoyerPassage, PASSAGE_MAX } from "@/lib/tutorat/passage";
 import { Alert, BASE_BOUTON, BOUTON_SOBRE, Card, CLASSES_CHAMP } from "@/components/ui";
 import { Icone } from "@/components/icons";
+import { TexteLecon } from "@/components/texte/TexteLecon";
 
 export interface ExplicationPrecedente {
   id: string;
@@ -107,7 +108,7 @@ export function ExpliquerPassage({
     <div className="space-y-4">
       <Card>
         <div ref={conteneur} className="relative">
-          <div className="whitespace-pre-line text-[15px] leading-relaxed text-slate-800">{texte}</div>
+          <TexteLecon texte={texte} />
           {selection && peutDemander ? (
             <button
               type="button"

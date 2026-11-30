@@ -1,4 +1,5 @@
 import { Badge, Card } from "@/components/ui";
+import { TexteLecon } from "@/components/texte/TexteLecon";
 import {
   TYPE_ACTIVITE_REDIGEE_LABELS,
   lireContenuActiviteRedigee,
@@ -44,7 +45,7 @@ export function ActiviteRedigee({
 
       <Card className="mb-6">
         <div className="space-y-4 text-sm text-slate-800">
-          {instructions ? <p className="whitespace-pre-line leading-relaxed">{instructions}</p> : null}
+          {instructions ? <TexteLecon texte={instructions} compact /> : null}
           {c.media_brief ? (
             <p className="text-xs text-slate-500">
               Un support ({c.media_brief.kind}) accompagnera cette activité : {c.media_brief.purpose || c.media_brief.description}.
