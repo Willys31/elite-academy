@@ -19,9 +19,9 @@ export interface ExplicationPrecedente {
  * « Expliquer ce passage » (lot 28). Le texte de la leçon est rendu
  * ici ; quand l'apprenant en sélectionne un mot ou une expression, un
  * bouton apparaît au-dessus de la sélection. Un champ libre reste
- * toujours disponible (mobile, supports PDF ou vidéo). La réponse du
- * tuteur s'affiche sous le texte ; les explications déjà demandées sur
- * la leçon restent consultables.
+ * toujours disponible (mobile, supports PDF ou vidéo). Le bloc du tuteur
+ * vient en dernier, après ce que la page glisse dans `entre` (activités,
+ * supports) ; les explications déjà demandées restent consultables.
  */
 export function ExpliquerPassage({
   lessonId,
@@ -29,6 +29,7 @@ export function ExpliquerPassage({
   disponible,
   restantes,
   precedentes,
+  entre,
 }: {
   lessonId: string;
   texte: string;
@@ -37,6 +38,8 @@ export function ExpliquerPassage({
   /** Explications et aides restantes aujourd'hui. */
   restantes: number;
   precedentes: ExplicationPrecedente[];
+  /** Rendu entre le texte et le tuteur : activités, supports (ordre voulu le 30/11/2026). */
+  entre?: React.ReactNode;
 }) {
   const [state, action, enCours] = useActionState<ActionState, FormData>(expliquerPassage, {});
   const conteneur = useRef<HTMLDivElement>(null);
@@ -123,6 +126,8 @@ export function ExpliquerPassage({
           ) : null}
         </div>
       </Card>
+
+      {entre}
 
       <Card>
         <h2 className="flex items-center gap-2 font-semibold">

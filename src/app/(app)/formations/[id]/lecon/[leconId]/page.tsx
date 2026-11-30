@@ -183,37 +183,37 @@ export default async function LeconPage({
     range: Intervalle | null;
   }>);
 
-  return (
-    <div className="mx-auto max-w-3xl">
-      <p className="mb-2 text-sm">
-        <Link href={`/formations/${formation.id}`} className="text-brand-600 hover:underline">
-          ← {formation.title}
-        </Link>
-      </p>
-      <PageTitle action={terminee ? <Badge>Terminée</Badge> : undefined}>
-        {lecon.title}
-      </PageTitle>
-
-      {contenu.text ? (
-        <ExpliquerPassage
-          lessonId={lecon.id}
-          texte={contenu.text}
-          disponible={tuteurDisponible}
-          restantes={Math.max(0, MAX_AIDES_PAR_JOUR - aidesDuJour)}
-          precedentes={(explications ?? []).map((e) => ({
-            id: e.id as string,
-            passage: (e.passage as string | null) ?? null,
-            texte: (e.response_text as string | null) ?? null,
-            date: e.created_at as string,
-          }))}
-        />
-      ) : (
-        <Card>
-          <p className="text-sm text-slate-500">
-            Cette leçon n&apos;a pas encore de contenu rédigé.
-          </p>
-        </Card>
-      )}
+  /* Ordre de lecture voulu (30/11/2026) : le cours, ses activités, ses
+     supports, puis le tuteur. Les deux sections sont glissées dans le
+     composant du texte, qui place le tuteur après elles. */
+  const complements = (
+    <>
+      {quizzes.length > 0 ? (
+        <section aria-label="Activités" className="mt-6">
+          <h2 className="mb-3 text-lg font-semibold">Activités de la leçon</h2>
+          <div className="space-y-2">
+            {quizzes.map((a) => (
+              <Link
+                key={a.id}
+                href={`/formations/${formation.id}/activite/${a.id}`}
+                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm transition hover:border-brand-300"
+              >
+                <span>
+                  {estActiviteRedigee(a.type)
+                    ? `✍️ ${TYPE_ACTIVITE_REDIGEE_LABELS[a.type]} — `
+                    : estTestDePositionnement(a.content)
+                      ? "🧭 Test de positionnement — "
+                      : "📝 QCM — "}
+                  {a.title}
+                </span>
+                <span className="text-xs text-slate-400">
+                  {estTestDePositionnement(a.content) ? "Sans XP" : `Difficulté ${a.difficulty}/5`}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {supports.length > 0 ? (
         <section aria-label="Supports de cours" className="mt-8">
@@ -311,33 +311,46 @@ export default async function LeconPage({
           </div>
         </section>
       ) : null}
+    </>
+  );
 
-      {quizzes.length > 0 ? (
-        <section aria-label="Activités" className="mt-6">
-          <h2 className="mb-3 text-lg font-semibold">Activités de la leçon</h2>
-          <div className="space-y-2">
-            {quizzes.map((a) => (
-              <Link
-                key={a.id}
-                href={`/formations/${formation.id}/activite/${a.id}`}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm transition hover:border-brand-300"
-              >
-                <span>
-                  {estActiviteRedigee(a.type)
-                    ? `✍️ ${TYPE_ACTIVITE_REDIGEE_LABELS[a.type]} — `
-                    : estTestDePositionnement(a.content)
-                      ? "🧭 Test de positionnement — "
-                      : "📝 QCM — "}
-                  {a.title}
-                </span>
-                <span className="text-xs text-slate-400">
-                  {estTestDePositionnement(a.content) ? "Sans XP" : `Difficulté ${a.difficulty}/5`}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
+  return (
+    <div className="mx-auto max-w-3xl">
+      <p className="mb-2 text-sm">
+        <Link href={`/formations/${formation.id}`} className="text-brand-600 hover:underline">
+          ← {formation.title}
+        </Link>
+      </p>
+      <PageTitle action={terminee ? <Badge>Terminée</Badge> : undefined}>
+        {lecon.title}
+      </PageTitle>
+
+      {contenu.text ? (
+        <ExpliquerPassage
+          lessonId={lecon.id}
+          texte={contenu.text}
+          disponible={tuteurDisponible}
+          restantes={Math.max(0, MAX_AIDES_PAR_JOUR - aidesDuJour)}
+          precedentes={(explications ?? []).map((e) => ({
+            id: e.id as string,
+            passage: (e.passage as string | null) ?? null,
+            texte: (e.response_text as string | null) ?? null,
+            date: e.created_at as string,
+          }))}
+          entre={complements}
+        />
+      ) : (
+        <>
+          <Card>
+            <p className="text-sm text-slate-500">
+              Cette leçon n&apos;a pas encore de contenu rédigé.
+            </p>
+          </Card>
+          {complements}
+        </>
+      )}
+
+
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         {precedente ? (
