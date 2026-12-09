@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -28,8 +29,9 @@ import { generationsDuJour } from "@/lib/tutorat/moteur";
 import { genererExercices } from "@/app/(app)/tutorat/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { Icone } from "@/components/icons";
-import { Alert, CLASSES_CHAMP } from "@/components/ui";
-import { Champ, Chiffre, CransMaitrise, EcranTitre, Etiquette, Jauge, LienOr, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { Alert } from "@/components/ui";
+import { Chiffre, CransMaitrise, EcranTitre, Etiquette, Jauge, LienOr, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { Rail, VoletMobile } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Tutorat IA" };
 
@@ -133,12 +135,11 @@ export default async function TutoratPage({
       {/* ---------- Formation ---------- */}
       {formations.length > 1 ? (
         <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
-          <label className="min-w-0 flex-1 text-sm font-medium text-ink-900">
-            Formation
-            <select name="formation" defaultValue={formation.id} className={`${CLASSES_CHAMP} mt-1.5`}>
+          <div className="min-w-0 flex-1">
+            <ListeFlottante label="Formation" icone="formation" name="formation" defaultValue={formation.id}>
               {formations.map((f) => <option key={f.id} value={f.id}>{f.title}</option>)}
-            </select>
-          </label>
+            </ListeFlottante>
+          </div>
           <button type="submit" className="inline-flex min-h-11 items-center rounded-lg border border-sand-300 bg-white px-4 text-sm font-medium text-ink-900 hover:bg-sand-50">Afficher</button>
         </form>
       ) : null}
@@ -150,7 +151,7 @@ export default async function TutoratPage({
         <Chiffre valeur={termines.length} libelle="Terminés" detail={termines.length > 0 ? `${Math.round(termines.reduce((s, e) => s + Number(e.score ?? 0), 0) / termines.length)} % de moyenne` : "aucun encore"} />
       </dl>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
         <div className="space-y-8">
           {/* ---------- Par compétence ---------- */}
           <section>
@@ -158,14 +159,16 @@ export default async function TutoratPage({
             {suivies.length === 0 ? (
               <p className="text-sm text-slate-500">Cette formation n&apos;a pas encore de compétence rattachée.</p>
             ) : (
-              <ul className="space-y-3">
+              /* Sur téléphone, les compétences défilent de côté : empilées,
+                 elles repoussaient les exercices sous trois écrans. */
+              <Rail libelle="Compétences et blocages" grille="md:grid-cols-1" largeur="w-[86%]">
                 {suivies.map((c) => {
                   const s = scorePar.get(c.competencyId);
                   const bande = bandeDeBlocage(c.score);
                   const types = ((s?.blocking_types as string[] | null) ?? []) as TypeBlocage[];
                   return (
-                    <li key={c.competencyId}>
-                      <Panneau>
+                    <div key={c.competencyId}>
+                      <Panneau className="h-full">
                         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
                           <div className="min-w-0">
                             <p className="font-semibold text-ink-900">{c.nom}</p>
@@ -189,10 +192,10 @@ export default async function TutoratPage({
                           <p className="mt-2 text-xs font-medium text-brand-700">{c.exercicesEnAttente} exercice{c.exercicesEnAttente > 1 ? "s" : ""} en attente ci-contre.</p>
                         ) : null}
                       </Panneau>
-                    </li>
+                    </div>
                   );
                 })}
-              </ul>
+              </Rail>
             )}
           </section>
 
@@ -204,10 +207,10 @@ export default async function TutoratPage({
             ) : (
               <>
                 {enAttente.length > 0 ? (
-                  <ul className="grid gap-3 sm:grid-cols-2">
+                  <Rail libelle="Exercices à faire" grille="md:grid-cols-2" largeur="w-[80%]">
                     {enAttente.map((e) => (
-                      <li key={e.id}>
-                        <Link href={`/tutorat/exercice/${e.id}`} className="block h-full rounded-xl border border-sand-200 bg-white p-4 shadow-[0_1px_2px_rgba(17,20,18,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)]">
+                      <div key={e.id}>
+                        <Link href={`/tutorat/exercice/${e.id}`} className="block h-full rounded-xl border border-sand-200 bg-white p-4 shadow-[0_1px_2px_rgba(28,20,40,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(28,20,40,0.22)]">
                           <div className="flex flex-wrap gap-1.5">
                             <Etiquette ton="or">{TYPE_EXERCICE_LABELS[e.exercise_type as TypeExercice]}</Etiquette>
                             <Etiquette>Difficulté {e.difficulty}/5</Etiquette>
@@ -215,9 +218,9 @@ export default async function TutoratPage({
                           <p className="mt-2 font-medium text-ink-900">{(e.content as { title?: string })?.title}</p>
                           <p className="text-xs text-slate-500">{nomCompetence(e.competency_id as string)} · {((e.content as { questions?: unknown[] })?.questions ?? []).length} question(s)</p>
                         </Link>
-                      </li>
+                      </div>
                     ))}
-                  </ul>
+                  </Rail>
                 ) : null}
                 {termines.length > 0 ? (
                   <Panneau flush className="mt-4">
@@ -298,6 +301,7 @@ export default async function TutoratPage({
           {/* ---------- Générer ---------- */}
           <section>
             <SectionTitre>Générer des exercices</SectionTitre>
+            <VoletMobile libelle="Préparer de nouveaux exercices">
             <Panneau>
               {!tuteurDisponible ? (
                 <p className="text-sm text-slate-600">Indisponible sans configuration IA.</p>
@@ -307,25 +311,24 @@ export default async function TutoratPage({
                 <AuthForm action={genererExercices} submitLabel="Générer" pendingLabel="Génération en cours…">
                   <input type="hidden" name="course_id" value={formation.id} />
                   <div>
-                    <Champ htmlFor="competency_id">Compétence</Champ>
-                    <select id="competency_id" name="competency_id" required className={CLASSES_CHAMP}>
+                    <ListeFlottante label="Compétence" icone="cible" id="competency_id" name="competency_id" required>
                       {suivies.map((c) => (
                         <option key={c.competencyId} value={c.competencyId}>
                           {c.nom} — {TYPE_EXERCICE_LABELS[typeExerciceRecommande(c.bande, c.niveau)].toLowerCase()}
                         </option>
                       ))}
-                    </select>
+                    </ListeFlottante>
                   </div>
                   <div>
-                    <Champ htmlFor="nb" hint={`${generationsRestantes} génération${generationsRestantes > 1 ? "s" : ""} restante${generationsRestantes > 1 ? "s" : ""} aujourd'hui`}>Nombre d&apos;exercices</Champ>
-                    <select id="nb" name="nb" className={CLASSES_CHAMP} defaultValue="2">
+                    <ListeFlottante label="Nombre d'exercices" aide={`${generationsRestantes} génération${generationsRestantes > 1 ? "s" : ""} restante${generationsRestantes > 1 ? "s" : ""} aujourd'hui`} id="nb" name="nb" defaultValue="2">
                       {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
-                    </select>
+                    </ListeFlottante>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-500">Le type d&apos;exercice est choisi d&apos;après votre score de blocage et votre niveau : base, remédiation, consolidation ou challenge.</p>
                 </AuthForm>
               )}
             </Panneau>
+            </VoletMobile>
           </section>
 
           <Panneau>

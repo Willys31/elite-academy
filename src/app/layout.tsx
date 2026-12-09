@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { EnregistrementPwa } from "@/components/pwa/Pwa";
+import { cormorant, inter } from "./polices";
 
 /**
  * `metadataBase` est indispensable dès qu'une image de partage est
@@ -21,6 +23,14 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
   applicationName: "Elite Academy",
+  /* Application installable : sur iPhone, Safari lit ces réglages (le
+     manifeste, src/app/manifest.ts, sert aux autres navigateurs). */
+  appleWebApp: {
+    capable: true,
+    title: "Elite Academy",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
   /* L'image de partage vient du fichier `opengraph-image.png` posé à côté
      de ce layout : Next.js la déclare seul, ici comme sur Twitter. */
   openGraph: {
@@ -43,15 +53,20 @@ export const viewport: Viewport = {
   initialScale: 1,
   /* La barre d'adresse du navigateur mobile prend la couleur de l'encre :
      l'écran ne se coupe plus en deux au-dessus du héros. */
-  themeColor: "#080b1f",
+  themeColor: "#faf9f7",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="fr">
-      <body>{children}</body>
+    // suppressHydrationWarning : la page d'accueil pose une classe sur <html>
+    // avant l'hydratation (apparitions au défilement, sans clignotement).
+    <html lang="fr" className={`${inter.variable} ${cormorant.variable}`} suppressHydrationWarning>
+      <body>
+        {children}
+        <EnregistrementPwa />
+      </body>
     </html>
   );
 }

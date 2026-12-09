@@ -13,6 +13,8 @@ const PUBLIC_PATHS = [
   "/auth",
   "/verifier", // vérification publique des certificats, sans compte
   "/api/tldv", // webhook tl;dv, protégé par secret partagé (lot 17)
+  "/hors-ligne", // page de secours de l'application installée (public/sw.js)
+  "/bienvenue", // écran d'ouverture de l'application installée
 ];
 
 function isPublicPath(pathname: string): boolean {
@@ -55,9 +57,13 @@ export async function updateSession(request: NextRequest) {
 
   // Important : ne pas insérer de logique entre la création du client
   // et getUser(), sinon la session peut être perdue.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  /* `getClaims` vérifie le jeton de session localement (clé publique ES256
+     du projet, mise en cache) et le rafraîchit s'il expire : aucun aller-
+     retour vers Supabase à chaque page, contrairement à `getUser` (environ
+     200 ms de plus par clic). Les données restent protégées par la RLS,
+     qui revérifie le jeton côté base. */
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
 
   const { pathname } = request.nextUrl;
 

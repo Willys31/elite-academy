@@ -1,3 +1,4 @@
+import { ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -25,7 +26,7 @@ import { FormulaireSituation } from "@/app/(app)/situations/FormulaireSituation"
 import { AuthForm } from "@/components/ui/AuthForm";
 import { DangerForm } from "@/components/ui/DangerForm";
 import { Icone } from "@/components/icons";
-import { Alert, CLASSES_CHAMP, Textarea } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { EcranTitre, Etiquette, Panneau, Retour, SectionTitre } from "@/components/app";
 
 export const metadata: Metadata = { title: "Situation de travail" };
@@ -191,12 +192,12 @@ export default async function SituationPage({ params }: { params: Promise<{ id: 
               <p className="mb-3 text-sm text-slate-600">Cette situation vous aide sur un de vos blocages ? Reliez-les : les pairs qui liront votre blocage la verront.</p>
               <AuthForm action={lierABlocage} submitLabel="Relier" pendingLabel="…" ton="sobre">
                 <input type="hidden" name="situation_id" value={s.id} />
-                <select name="post_id" className={CLASSES_CHAMP} required defaultValue="">
+                <ListeFlottante label="Mon blocage" icone="mains" name="post_id" required defaultValue="">
                   <option value="" disabled>Choisir un de mes blocages…</option>
                   {(mesBlocages ?? []).map((b) => (
                     <option key={b.id} value={b.id}>{(b.description as string).slice(0, 80)}</option>
                   ))}
-                </select>
+                </ListeFlottante>
               </AuthForm>
             </Panneau>
           ) : null}
@@ -223,7 +224,7 @@ export default async function SituationPage({ params }: { params: Promise<{ id: 
             <Panneau>
               <AuthForm action={refuserSituation} submitLabel="Refuser" pendingLabel="…" ton="sobre">
                 <input type="hidden" name="situation_id" value={s.id} />
-                <Textarea name="rejection_reason" rows={3} required minLength={5} placeholder="Motif transmis à l'apprenant" />
+                <ZoneFlottante label="Motif transmis à l'apprenant" icone="drapeau" name="rejection_reason" rows={3} required minLength={5} />
               </AuthForm>
             </Panneau>
           </div>

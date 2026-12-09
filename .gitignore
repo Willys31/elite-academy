@@ -3,6 +3,7 @@ node_modules/
 
 # Next.js
 .next/
+.next-prod/
 out/
 
 # Environnement – ne jamais committer de secrets
@@ -26,3 +27,6 @@ tools/banc-essai-ia/resultats/
 # Captures Playwright (aperçus locaux)
 .playwright-mcp/
 comptes_playwright.local.json
+
+# Copies de sécurité des scènes et rendus Blender (lourdes, locales)
+/3d/sauvegardes/

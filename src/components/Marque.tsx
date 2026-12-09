@@ -1,10 +1,13 @@
+import Image from "next/image";
+
 /**
  * Marque Elite Academy : un monogramme et le nom.
  *
- * Le monogramme dessine un « E » en quatre traits — trois barres et
- * leur montant. C'est aussi une échelle : les paliers de maîtrise que
- * la plateforme mesure. Aucun lien ici ; l'appelant l'enveloppe s'il
- * doit être cliquable.
+ * Le monogramme est un « E » tracé d'un seul fil de soie torsadé, rendu dans
+ * Blender (3d/fil-des-competences.blend, scène « Logo » ; rendu source dans
+ * 3d/logo/). C'est le fil des compétences de la page d'accueil : la barre du
+ * milieu est une boucle, comme un nœud. Le favicon (src/app/icon.png) en est
+ * tiré. Aucun lien ici ; l'appelant l'enveloppe s'il doit être cliquable.
  */
 export function Marque({
   className = "",
@@ -18,27 +21,19 @@ export function Marque({
   clair?: boolean;
 }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg aria-hidden viewBox="0 0 32 32" className="size-7 shrink-0">
-        <rect
-          width="32"
-          height="32"
-          rx="8"
-          className={clair ? "fill-white" : "fill-brand-700"}
-        />
-        <path
-          d="M11 9.5h10M11 16h7M11 22.5h10M11 9.5v13"
-          fill="none"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={clair ? "stroke-brand-800" : "stroke-white"}
-        />
-      </svg>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <Image
+        src="/marque/e-fil.png"
+        alt=""
+        aria-hidden
+        width={28}
+        height={28}
+        className="size-7 shrink-0 object-contain"
+      />
       {texte ? (
         <span
-          className={`whitespace-nowrap text-[17px] font-semibold tracking-[-0.02em] ${
-            clair ? "text-white" : "text-ink-900"
+          className={`whitespace-nowrap font-display text-[15px] font-medium uppercase tracking-[0.16em] ${
+            clair ? "text-white" : "text-ink-950"
           }`}
         >
           Elite Academy

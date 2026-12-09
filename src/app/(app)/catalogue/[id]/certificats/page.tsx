@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -12,7 +13,7 @@ import {
   revoquerCertificat,
 } from "@/app/(app)/certificats/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Badge, Card, EmptyState, Label, PageTitle, Retour, Select, Textarea } from "@/components/ui";
+import { Badge, Card, EmptyState, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Certificats de la formation" };
 
@@ -125,8 +126,7 @@ export default async function CertificatsFormationPage({
               >
                 <input type="hidden" name="course_id" value={formation.id} />
                 <div>
-                  <Label htmlFor="user_id">Apprenant</Label>
-                  <Select id="user_id" name="user_id" required>
+                  <ListeFlottante label="Apprenant" icone="profil" id="user_id" name="user_id" required>
                     {inscrits.map((i) => {
                       const profil = Array.isArray(i.profile)
                         ? i.profile[0]
@@ -143,34 +143,29 @@ export default async function CertificatsFormationPage({
                         </option>
                       );
                     })}
-                  </Select>
+                  </ListeFlottante>
                 </div>
                 <div>
-                  <Label htmlFor="certificate_type">Type</Label>
-                  <Select id="certificate_type" name="certificate_type" required>
+                  <ListeFlottante label="Type" id="certificate_type" name="certificate_type" required>
                     <option value="participation">Attestation de participation</option>
                     <option value="success">Certificat de réussite</option>
                     <option value="skill">Preuve de compétence</option>
-                  </Select>
+                  </ListeFlottante>
                 </div>
                 <div>
-                  <Label htmlFor="level">Niveau (facultatif)</Label>
-                  <Select id="level" name="level" defaultValue="">
+                  <ListeFlottante label="Niveau (facultatif)" icone="progression" id="level" name="level" defaultValue="">
                     <option value="">— Sans niveau —</option>
                     <option value="fundamentals">Fondamentaux</option>
                     <option value="operational">Opérationnel</option>
                     <option value="advanced">Avancé</option>
                     <option value="elite">Elite (validation humaine : vous)</option>
-                  </Select>
+                  </ListeFlottante>
                 </div>
                 <div>
-                  <Label htmlFor="commentaire">Justification (facultatif)</Label>
-                  <Textarea
+                  <ZoneFlottante label="Justification (facultatif)" aide="Ex. : évaluation finale réussie le… ; observation en atelier…" icone="crayon"
                     id="commentaire"
                     name="commentaire"
-                    rows={2}
-                    placeholder="Ex. : évaluation finale réussie le… ; observation en atelier…"
-                  />
+                    rows={2} />
                 </div>
               </AuthForm>
             )}

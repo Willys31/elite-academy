@@ -7,6 +7,7 @@ import { isEliteAdmin } from "@/lib/auth/roles";
 import { canDesignForOrganization, organizationsForDesign } from "@/lib/courses/statuts";
 import { Badge, Card, EmptyState, LienTexte, PageTitle, Retour, SURVOL_CARTE } from "@/components/ui";
 import { DangerForm } from "@/components/ui/DangerForm";
+import { VoletMobile } from "@/components/mobile";
 import { supprimerGeneration } from "@/app/(app)/validation/actions";
 
 export const metadata: Metadata = { title: "Validation" };
@@ -65,7 +66,7 @@ export default async function ValidationPage() {
       <Retour href="/accueil" ton="sobre" />
       <PageTitle>Validation</PageTitle>
 
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <section aria-label="Formations en attente de validation">
           <h2 className="mb-3 text-lg font-semibold">
             Formations en attente de validation
@@ -101,13 +102,16 @@ export default async function ValidationPage() {
         </section>
 
         <section aria-label="Historique des générations IA">
-          <h2 className="mb-3 text-lg font-semibold">Dernières générations IA</h2>
+          <h2 className="mb-3 text-lg font-semibold max-lg:sr-only">Dernières générations IA</h2>
           {!generations || generations.length === 0 ? (
             <EmptyState
               title="Aucune génération pour le moment"
               hint="Lancez l'assistant de création IA depuis le catalogue."
             />
           ) : (
+            /* Historique replié sur téléphone : vingt cartes empilées
+               tenaient sur quatre écrans. */
+            <VoletMobile libelle={`Dernières générations IA (${generations.length})`}>
             <div className="space-y-3">
               {generations.map((g) => {
                 const requester = Array.isArray(g.requester)
@@ -167,6 +171,7 @@ export default async function ValidationPage() {
                 );
               })}
             </div>
+            </VoletMobile>
           )}
         </section>
       </div>

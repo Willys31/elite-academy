@@ -1,10 +1,10 @@
 "use client";
 
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import { useActionState } from "react";
 import { demanderAide } from "@/app/(app)/tutorat/actions";
 import type { ActionState } from "@/app/(app)/catalogue/actions";
 import { TYPE_AIDE_LABELS, TYPES_AIDE, type TypeAide } from "@/lib/tutorat/blocage";
-import { CLASSES_CHAMP } from "@/components/ui";
 import { Icone } from "@/components/icons";
 
 /**
@@ -32,16 +32,13 @@ export function BoutonsAide({
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="activity_id" value={activityId} />
-      <label className="block text-sm font-medium text-ink-900">
-        Question qui vous bloque
-        <select name="question_id" required className={`${CLASSES_CHAMP} mt-1.5`} defaultValue={questions[0]?.id ?? ""}>
+      <ListeFlottante label="Question qui vous bloque" icone="ampoule" name="question_id" required defaultValue={questions[0]?.id ?? ""}>
           {questions.map((q, i) => (
             <option key={q.id} value={q.id}>
               {i + 1}. {q.prompt.length > 90 ? `${q.prompt.slice(0, 88)}…` : q.prompt}
             </option>
           ))}
-        </select>
-      </label>
+        </ListeFlottante>
 
       <div className="flex flex-wrap gap-2">
         {TYPES_AIDE.map((type: TypeAide) => {

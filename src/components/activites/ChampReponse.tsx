@@ -1,3 +1,4 @@
+import { ChampFlottant, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { CorrectionQuestion } from "@/lib/courses/progression";
 import { lireTypeQuestion, type TypeQuestion } from "@/lib/courses/questions";
 
@@ -21,26 +22,13 @@ export function ChampReponse({
 
   if (type === "short_answer") {
     return (
-      <input
-        type="text"
-        name={nom}
-        maxLength={300}
-        autoComplete="off"
-        placeholder="Votre réponse en quelques mots"
-        className="block min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15"
-      />
+      <ChampFlottant type="text" name={nom} maxLength={300} autoComplete="off" label="Votre réponse en quelques mots" icone="crayon" />
     );
   }
 
   if (type === "open") {
     return (
-      <textarea
-        name={nom}
-        rows={5}
-        maxLength={4000}
-        placeholder={placeholder ?? "Rédigez votre réponse."}
-        className="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15"
-      />
+      <ZoneFlottante name={nom} rows={5} maxLength={4000} label={placeholder ?? "Rédigez votre réponse."} icone="crayon" />
     );
   }
 

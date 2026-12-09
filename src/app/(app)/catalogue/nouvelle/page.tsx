@@ -1,3 +1,4 @@
+import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -6,7 +7,7 @@ import { organizationsForCourseCreation } from "@/lib/courses/statuts";
 import { creerFormation } from "@/app/(app)/catalogue/actions";
 import { createClient } from "@/lib/supabase/server";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Card, Input, Label, PageTitle, Retour, Select, Textarea } from "@/components/ui";
+import { Card, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Créer une formation" };
 
@@ -49,65 +50,52 @@ export default async function NouvelleFormationPage() {
           pendingLabel="Création en cours…"
         >
           <div>
-            <Label htmlFor="organization_id">Organisation</Label>
-            <Select id="organization_id" name="organization_id" required>
+            <ListeFlottante label="Organisation" icone="organisation" id="organization_id" name="organization_id" required>
               {organisations.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
                 </option>
               ))}
-            </Select>
+            </ListeFlottante>
           </div>
           <div>
-            <Label htmlFor="title">Titre</Label>
-            <Input
+            <ChampFlottant label="Titre" aide="Ex. : Gestion des conflits internes pour managers débutants" icone="crayon"
               id="title"
               name="title"
-              required
-              placeholder="Ex. : Gestion des conflits internes pour managers débutants"
-            />
+              required />
           </div>
           <div>
-            <Label htmlFor="description">Description</Label>
-            <Textarea
+            <ZoneFlottante label="Description" aide="Objectif général, résultat attendu…"
               id="description"
               name="description"
-              rows={4}
-              placeholder="Objectif général, résultat attendu…"
-            />
+              rows={4} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="context_type">Contexte</Label>
-              <Select id="context_type" name="context_type" defaultValue="generic">
+              <ListeFlottante label="Contexte" id="context_type" name="context_type" defaultValue="generic">
                 <option value="generic">Générique</option>
                 <option value="sector">Sectoriel</option>
                 <option value="organization">Entreprise</option>
                 <option value="brand">Marque</option>
                 <option value="confidential">Confidentiel</option>
-              </Select>
+              </ListeFlottante>
             </div>
             <div>
-              <Label htmlFor="sector">Secteur (facultatif)</Label>
-              <Input id="sector" name="sector" placeholder="Ex. : santé, banque…" />
+              <ChampFlottant label="Secteur (facultatif)" aide="Ex. : santé, banque…" icone="mallette" id="sector" name="sector" />
             </div>
             <div>
-              <Label htmlFor="format">Format</Label>
-              <Select id="format" name="format" defaultValue="online">
+              <ListeFlottante label="Format" icone="session" id="format" name="format" defaultValue="online">
                 <option value="online">En ligne</option>
                 <option value="in_person">Présentiel</option>
                 <option value="hybrid">Hybride</option>
-              </Select>
+              </ListeFlottante>
             </div>
             <div>
-              <Label htmlFor="duration_minutes">Durée estimée (minutes)</Label>
-              <Input
+              <ChampFlottant label="Durée estimée (minutes)" aide="Ex. : 240" icone="horloge"
                 id="duration_minutes"
                 name="duration_minutes"
                 type="number"
-                min={0}
-                placeholder="Ex. : 240"
-              />
+                min={0} />
             </div>
           </div>
         </AuthForm>

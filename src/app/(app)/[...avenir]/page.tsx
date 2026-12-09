@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, SecondaryLink } from "@/components/ui";
+import { Card, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Écran à venir" };
 
@@ -20,7 +20,7 @@ export default function EcranAVenirPage() {
           validation, conformément au plan de développement progressif.
         </p>
         <div className="mt-4">
-          <SecondaryLink href="/accueil">Retour à l&apos;accueil</SecondaryLink>
+          <Retour href="/accueil" historique={false} className="mb-0!">Retour à l&apos;accueil</Retour>
         </div>
       </Card>
     </div>

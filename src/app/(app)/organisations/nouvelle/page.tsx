@@ -1,10 +1,11 @@
+import { ChampFlottant, ListeFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { canCreateOrganization } from "@/lib/auth/roles";
 import { creerOrganisation } from "@/app/(app)/organisations/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Card, Input, Label, PageTitle, Retour, Select } from "@/components/ui";
+import { Card, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Créer une organisation" };
 
@@ -24,26 +25,21 @@ export default async function NouvelleOrganisationPage() {
           pendingLabel="Création en cours…"
         >
           <div>
-            <Label htmlFor="name">Nom de l&apos;organisation</Label>
-            <Input id="name" name="name" type="text" required />
+            <ChampFlottant label="Nom de l'organisation" icone="organisation" id="name" name="name" type="text" required />
           </div>
           <div>
-            <Label htmlFor="type">Type</Label>
-            <Select id="type" name="type" required defaultValue="entreprise">
+            <ListeFlottante label="Type" id="type" name="type" required defaultValue="entreprise">
               <option value="entreprise">Entreprise</option>
               <option value="ecole">École ou université</option>
               <option value="centre_formation">Centre de formation</option>
               <option value="institution">Institution publique</option>
-            </Select>
+            </ListeFlottante>
           </div>
           <div>
-            <Label htmlFor="sector">Secteur (facultatif)</Label>
-            <Input
+            <ChampFlottant label="Secteur (facultatif)" aide="Ex. : santé, banque, restauration…" icone="mallette"
               id="sector"
               name="sector"
-              type="text"
-              placeholder="Ex. : santé, banque, restauration…"
-            />
+              type="text" />
           </div>
         </AuthForm>
       </Card>

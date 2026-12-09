@@ -1,0 +1,521 @@
+/* ==================================================================
+   Vitrine de la plateforme (VitrinePlateforme.tsx)
+   Composition du modèle « mode.txt » aux couleurs de la charte :
+   fond blanc de la page, lumière orange #e85a2b.
+   Grand écran : toile fixe de 1172 × 740 px de conception, mise à
+   l'échelle par --k (largeur du bloc / 1172, calculé en JS).
+   ================================================================== */
+
+.vitrine {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  aspect-ratio: 1172 / 692;
+  color: var(--encre);
+  background: var(--blanc);
+}
+
+.v-toile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1172px;
+  height: 692px;
+  transform: scale(var(--k, 1));
+  transform-origin: 0 0;
+}
+.v-toile > * {
+  position: absolute;
+}
+
+/* ---------- Titre et chapeau ---------- */
+.v-titre {
+  left: 0;
+  top: 0;
+  width: 1172px;
+  height: 0;
+  margin: 0;
+  font-size: 66px;
+  line-height: 1;
+  color: var(--encre);
+  --graisse: 500;
+  --approche: -0.015em;
+}
+.v-l1,
+.v-l2 {
+  position: absolute;
+  left: 586px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.v-l1 {
+  top: 20px;
+}
+.v-l2 {
+  top: 88px;
+}
+.v-titre em {
+  font-style: italic;
+  color: var(--orange);
+}
+
+.v-chapeau {
+  left: 586px;
+  top: 170px;
+  transform: translateX(-50%);
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 28px;
+  color: var(--gris);
+}
+.v-chapeau span {
+  display: block;
+}
+
+/* ---------- Bouton : orange plein (orange des boutons, texte blanc
+   lisible à 4,7:1). ---------- */
+.accueil .v-bouton {
+  left: 488px;
+  top: 240px;
+  width: 196px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  background: var(--orange-bouton);
+  box-shadow: 0 10px 24px -12px rgb(200 74 28 / 0.6);
+  transition:
+    transform 0.25s,
+    background-color 0.25s;
+}
+.accueil .v-bouton:hover {
+  transform: translateY(-1px);
+  background: var(--orange-fonce);
+}
+
+/* ---------- L'anneau 3D ---------- */
+.v-vitrine {
+  inset: 0;
+}
+.v-anneau {
+  position: absolute;
+  left: 0;
+  top: 0;
+  top: -138px;
+  width: 1172px;
+  height: 830px;
+  perspective: 891px;
+  perspective-origin: 586px 918px;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.v-carte {
+  position: absolute;
+  left: 586px;
+  top: 616px;
+  width: 130px;
+  height: 300px;
+  margin: -150px 0 0 -65px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--perle);
+  box-shadow:
+    0 24px 46px -18px rgb(13 11 10 / 0.35),
+    0 3px 8px rgb(13 11 10 / 0.12);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.v-carte img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.v-carte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    inset 0 16px 30px rgb(255 255 255 / 0.05);
+}
+.v-carte.casse img {
+  display: none;
+}
+
+/* ---------- Le navigateur, DEVANT l'anneau ---------- */
+.v-navigateur {
+  position: absolute;
+  left: 165px;
+  top: 420px;
+  width: 842px;
+  height: 272px;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: 26px 26px 0 0;
+  background: rgb(247 245 243 / 0.85);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  box-shadow:
+    0 -14px 44px -12px rgb(13 11 10 / 0.25),
+    inset 0 0 0 1px var(--trait);
+}
+.v-barre {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.v-points {
+  position: absolute;
+  left: 26px;
+  top: 16px;
+  display: flex;
+  gap: 5px;
+}
+.v-points i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(13 11 10 / 0.16);
+}
+.v-adresse {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--blanc);
+  font-size: 11px;
+  color: var(--gris);
+}
+.v-page {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 40px;
+  bottom: 0;
+  overflow: hidden;
+  padding: 0 24px;
+  border-radius: 12px 12px 0 0;
+  background: #fff;
+  color: var(--encre);
+}
+.v-entete {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 50px;
+  border-bottom: 1px solid var(--trait);
+}
+.v-entete b {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+}
+.v-onglets {
+  display: flex;
+  gap: 22px;
+  font-size: 12.5px;
+  color: var(--gris);
+}
+.v-onglets u {
+  text-decoration: none;
+  color: #111;
+  font-weight: 500;
+  box-shadow: inset 0 -2px 0 var(--orange);
+  padding-bottom: 3px;
+}
+.v-avatar {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--orange-bouton);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+.v-corps {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+.v-reprendre {
+  position: relative;
+  height: 156px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--noir);
+}
+.v-reprendre img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.v-voile {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(13 11 10 / 0.75) 0%, rgb(13 11 10 / 0.4) 50%, rgb(13 11 10 / 0) 80%);
+}
+.v-texte {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #fff;
+}
+.v-texte u {
+  text-decoration: none;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--orange-200);
+}
+.v-texte em {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.v-texte span {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.v-texte i {
+  margin-top: 12px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  background: var(--orange-bouton);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+.v-progres {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--trait);
+  border-radius: 10px;
+}
+.v-progres u {
+  text-decoration: none;
+  font-size: 12px;
+  color: var(--gris);
+}
+.v-progres b {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+}
+.v-progres > span:last-child {
+  font-size: 12px;
+  color: var(--gris);
+}
+.v-jauge {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--orange-100);
+}
+.v-jauge span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+.v-rubrique {
+  margin: 20px 0 10px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+}
+.v-grille {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.v-formation img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.v-formation b {
+  display: block;
+  margin: 8px 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- Entrée, une seule fois à l'arrivée à l'écran ----------
+   On anime `translate` et `clip-path`, pas `transform` : `transform` sert
+   déjà au centrage et au placement de l'anneau, les deux se composent. */
+.vitrine .v-entre {
+  transition:
+    opacity 0.8s var(--sortie) var(--d, 0ms),
+    translate 0.95s var(--sortie) var(--d, 0ms),
+    clip-path 1s var(--sortie) var(--d, 0ms);
+}
+.vitrine.pret:not(.vu) .v-entre {
+  opacity: 0;
+  translate: 0 14px;
+}
+.vitrine.pret:not(.vu) .v-anneau {
+  translate: 0 22px;
+}
+.vitrine.pret:not(.vu) .v-navigateur {
+  translate: 0 30px;
+}
+/* Le titre monte de sa propre ligne de base, comme un rideau. */
+.vitrine.pret .v-balaye {
+  clip-path: inset(-30% -10% -30% -10%);
+}
+.vitrine.pret:not(.vu) .v-balaye {
+  clip-path: inset(100% -10% -30% -10%);
+}
+
+/* ---------- Téléphone et tablette : une vraie colonne ---------- */
+@media (max-width: 1023.98px) {
+  .vitrine {
+    aspect-ratio: auto;
+  }
+  .v-toile {
+    position: relative;
+    width: auto;
+    height: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 20px 0;
+    text-align: center;
+  }
+  .v-toile > * {
+    position: relative;
+    left: auto;
+    top: auto;
+  }
+  .v-titre {
+    width: auto;
+    height: auto;
+    margin-top: 0;
+    font-size: clamp(2.5rem, 9vw, 4rem);
+    line-height: 1.04;
+  }
+  .v-l1,
+  .v-l2 {
+    position: static;
+    display: block;
+    transform: none;
+    white-space: normal;
+  }
+  .v-chapeau {
+    transform: none;
+    max-width: 32rem;
+    margin-top: 16px;
+    white-space: normal;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .v-chapeau span {
+    display: inline;
+  }
+  .accueil .v-bouton {
+    left: auto;
+    top: auto;
+    margin-top: 26px;
+    width: auto;
+    min-width: 200px;
+    height: 52px;
+    padding: 0 26px;
+  }
+  /* L'anneau garde sa géométrie 3D complète, recentré et rogné. */
+  .v-vitrine {
+    width: calc(100% + 40px);
+    height: clamp(560px, 150vw, 680px);
+    margin-top: 32px;
+    overflow: hidden;
+  }
+  .v-anneau {
+    left: 50%;
+    margin-left: -586px;
+    top: -446px;
+  }
+  .v-navigateur {
+    left: 14px;
+    right: 14px;
+    top: 196px;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    border-radius: 20px 20px 0 0;
+    text-align: left;
+  }
+  .v-page {
+    padding: 0 14px;
+  }
+  .v-texte {
+    left: 16px;
+    right: 16px;
+  }
+  .v-texte em {
+    font-size: 21px;
+  }
+  .v-onglets span {
+    display: none;
+  }
+  .v-corps {
+    grid-template-columns: 1fr;
+  }
+  .v-progres {
+    display: none;
+  }
+  .v-grille {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .v-entete {
+    gap: 16px;
+  }
+  .v-onglets {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vitrine .v-entre {
+    transition: none;
+  }
+}

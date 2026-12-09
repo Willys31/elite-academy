@@ -21,18 +21,29 @@ import { Icone } from "@/components/icons";
  * ailleurs. `href` désigne donc le parent hiérarchique, qui sert de
  * porte de sortie au premier chargement.
  *
+ * Forme : une pastille ronde avec une flèche. Au survol ou au clavier,
+ * elle s'allonge et déroule son libellé (la colonne passe de 0fr à
+ * 1fr). Sur un écran tactile, sans survol, le libellé se déroule seul à
+ * l'arrivée puis se replie (`revele-retour` dans globals.css). Le texte
+ * reste dans l'arbre d'accessibilité même replié : il nomme le lien.
+ *
+ * `historique={false}` garde la cible exacte au lieu du retour arrière,
+ * pour les liens qui nomment leur destination (« Éditeur de … »).
+ *
  * `ton` est conservé pour compatibilité : les deux chartes ont
- * fusionné, les deux valeurs rendent désormais le même lien discret.
+ * fusionné, les deux valeurs rendent désormais le même lien.
  */
 export function Retour({
   href,
   children = "Retour",
   className = "",
+  historique = true,
 }: {
   href: string;
   children?: React.ReactNode;
   ton?: "or" | "sobre";
   className?: string;
+  historique?: boolean;
 }) {
   const router = useRouter();
 
@@ -50,14 +61,22 @@ export function Retour({
   return (
     <Link
       href={href}
-      onClick={auClic}
-      className={`group -ml-2.5 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-500 transition-colors duration-150 hover:bg-sand-100 hover:text-ink-900 ${className}`}
+      onClick={historique ? auClic : undefined}
+      className={`group mb-3 inline-flex h-11 max-w-full items-center rounded-full bg-sand-100 text-ink-900 transition-colors duration-200 hover:bg-sand-200 active:bg-sand-200 ${className}`}
     >
-      <Icone
-        nom="flecheGauche"
-        className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5"
-      />
-      {children}
+      <span className="flex size-11 shrink-0 items-center justify-center">
+        <Icone
+          nom="flecheGauche"
+          className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+        />
+      </span>
+      <span className="revele-retour grid min-w-0 grid-cols-[0fr] transition-[grid-template-columns] duration-300 ease-out group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] motion-reduce:transition-none">
+        <span className="min-w-0 overflow-hidden">
+          <span className="block max-w-[18rem] truncate pr-4 text-sm font-medium opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+            {children}
+          </span>
+        </span>
+      </span>
     </Link>
   );
 }

@@ -1,3 +1,4 @@
+import { ChampFlottant, ListeFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ import { ajouterMembre } from "@/app/(app)/organisations/actions";
 import { lireUsageStockage } from "@/lib/stockage/usage";
 import { JaugeStockage } from "@/components/stockage/JaugeStockage";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Badge, Card, EmptyState, Input, Label, PageTitle, Retour, Select } from "@/components/ui";
+import { Badge, Card, EmptyState, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Organisation" };
 
@@ -173,27 +174,23 @@ export default async function OrganisationPage({
               >
                 <input type="hidden" name="organization_id" value={org.id} />
                 <div>
-                  <Label htmlFor="email">Adresse e-mail du membre</Label>
-                  <Input
+                  <ChampFlottant label="Adresse e-mail du membre" aide="membre@exemple.com"
                     id="email"
                     name="email"
                     type="email"
-                    required
-                    placeholder="membre@exemple.com"
-                  />
+                    required />
                   <p className="mt-1 text-xs text-slate-500">
                     La personne doit d&apos;abord avoir créé son compte.
                   </p>
                 </div>
                 <div>
-                  <Label htmlFor="role">Rôle</Label>
-                  <Select id="role" name="role" required defaultValue="learner">
+                  <ListeFlottante label="Rôle" icone="bouclier" id="role" name="role" required defaultValue="learner">
                     <option value="learner">Apprenant</option>
                     <option value="trainer">Formateur</option>
                     <option value="designer">Concepteur pédagogique</option>
                     <option value="manager">Responsable d&apos;organisation</option>
                     <option value="admin">Administrateur</option>
-                  </Select>
+                  </ListeFlottante>
                 </div>
               </AuthForm>
             </Card>

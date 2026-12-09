@@ -1,3 +1,4 @@
+import { ChampFlottant, ListeFlottante } from "@/components/public/ChampFlottant";
 import type { AuthState } from "@/app/(auth)/actions";
 import { PORTEE_DESCRIPTIONS, PORTEE_LABELS, PORTEES, recommandationPortee, type Portee } from "@/lib/partage/visibilite";
 import {
@@ -13,8 +14,6 @@ import {
 } from "@/lib/situations/situations";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { ChampCompte } from "@/components/ui/ChampCompte";
-import { CLASSES_CHAMP, Input } from "@/components/ui";
-import { Champ } from "@/components/app";
 
 /**
  * Formulaire CSRR, partagé entre la soumission et la correction. Rendu
@@ -62,26 +61,23 @@ export function FormulaireSituation({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Champ htmlFor="course_id">Formation</Champ>
-          <select id="course_id" name="course_id" required className={CLASSES_CHAMP} defaultValue={formationChoisie?.id ?? ""}>
+          <ListeFlottante label="Formation" icone="formation" id="course_id" name="course_id" required defaultValue={formationChoisie?.id ?? ""}>
             {formations.map((f) => (
               <option key={f.id} value={f.id}>{f.title}</option>
             ))}
-          </select>
+          </ListeFlottante>
         </div>
         <div>
-          <Champ htmlFor="sector">Secteur</Champ>
-          <select id="sector" name="sector" required className={CLASSES_CHAMP} defaultValue={secteurInitial}>
+          <ListeFlottante label="Secteur" icone="mallette" id="sector" name="sector" required defaultValue={secteurInitial}>
             {SECTEURS.map((s) => (
               <option key={s} value={s}>{SECTEUR_LABELS[s]}</option>
             ))}
-          </select>
+          </ListeFlottante>
         </div>
       </div>
 
       <div>
-        <Champ htmlFor="title" hint={`${LIMITES_CSRR.title[0]} à ${LIMITES_CSRR.title[1]} caractères`}>Titre</Champ>
-        <Input id="title" name="title" required minLength={LIMITES_CSRR.title[0]} maxLength={LIMITES_CSRR.title[1]} defaultValue={valeurs?.title ?? ""} placeholder={AIDES_CSRR.title} />
+        <ChampFlottant label="Titre" aide={`${LIMITES_CSRR.title[0]} à ${LIMITES_CSRR.title[1]} caractères`} icone="crayon" id="title" name="title" required minLength={LIMITES_CSRR.title[0]} maxLength={LIMITES_CSRR.title[1]} defaultValue={valeurs?.title ?? ""} />
       </div>
 
       <ChampCompte name="context" label="Contexte" aide={AIDES_CSRR.context} min={LIMITES_CSRR.context[0]} max={LIMITES_CSRR.context[1]} rows={3} defaultValue={valeurs?.context ?? ""} />
@@ -129,8 +125,7 @@ export function FormulaireSituation({
       </label>
 
       <div>
-        <Champ htmlFor="tags" hint={`facultatif · ${MAX_TAGS} max, séparés par des virgules`}>Mots-clés</Champ>
-        <Input id="tags" name="tags" defaultValue={(valeurs?.tags ?? []).join(", ")} placeholder="client VIP, réclamation, fidélisation" />
+        <ChampFlottant label="Mots-clés" aide={`facultatif · ${MAX_TAGS} max, séparés par des virgules`} icone="crayon" id="tags" name="tags" defaultValue={(valeurs?.tags ?? []).join(", ")} />
       </div>
     </AuthForm>
   );

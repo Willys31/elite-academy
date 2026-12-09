@@ -47,13 +47,13 @@ export function PublicHeading({
   intro?: ReactNode;
 }) {
   return (
-    <div className="mb-7">
-      {eyebrow ? <p className="text-sm font-medium text-brand-700">{eyebrow}</p> : null}
-      <h1 className="mt-1.5 text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-ink-950">
+    <div className="mb-7 ecran-bas:mb-4 lg:mb-4">
+      {eyebrow ? <p className="micro-titre">{eyebrow}</p> : null}
+      <h1 className={`${eyebrow ? "mt-2 ecran-bas:mt-1" : ""} text-[2rem] leading-tight tracking-[-0.02em] text-ink-950 ecran-bas:text-[1.75rem] lg:text-[1.75rem]`}>
         {children}
       </h1>
       {intro ? (
-        <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{intro}</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-slate-600 ecran-bas:hidden">{intro}</p>
       ) : null}
     </div>
   );
@@ -83,6 +83,8 @@ export function PublicLabel({
 export function PublicInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${CLASSES_CHAMP} ${props.className ?? ""}`} />;
 }
+
+export { ChampFlottant, ListeFlottante, ZoneFlottante } from "./ChampFlottant";
 
 /** Bouton principal public. Le nom date de l'ancienne charte. */
 export function GoldButton({
@@ -144,25 +146,23 @@ export function BrandPanel({
   preuves: string[];
 }) {
   return (
-    <aside className="relative hidden overflow-hidden bg-brand-900 text-white lg:flex lg:flex-col">
+    <aside className="relative hidden overflow-hidden border-r border-ink-950/5 bg-sand-100 text-ink-950 lg:flex lg:flex-col">
       <div className="px-12 pt-10">
         <Link
           href="/"
           className="inline-flex rounded-lg transition-opacity duration-150 hover:opacity-85"
         >
-          <Marque clair />
+          <Marque />
         </Link>
       </div>
 
       <div className="px-12 pt-16 xl:pt-20">
-        <h2 className="max-w-md text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.035em]">
-          {titre}
-        </h2>
-        <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/70">{argument}</p>
+        <h2 className="max-w-md text-[2.4rem] leading-[1.08] tracking-[-0.03em]">{titre}</h2>
+        <p className="mt-5 max-w-md text-[15px] leading-relaxed text-slate-600">{argument}</p>
         <ul className="mt-8 space-y-3">
           {preuves.map((preuve) => (
-            <li key={preuve} className="flex gap-3 text-sm text-white/85">
-              <Icone nom="coche" className="mt-0.5 size-4 shrink-0 text-brand-300" epaisseur={2.25} />
+            <li key={preuve} className="flex gap-3 text-sm text-slate-700">
+              <Icone nom="coche" className="mt-0.5 size-4 shrink-0 text-gold-500" epaisseur={2} />
               {preuve}
             </li>
           ))}
@@ -170,7 +170,7 @@ export function BrandPanel({
       </div>
 
       <div aria-hidden className="mt-auto px-12 pt-12">
-        <div className="translate-y-6 rounded-t-xl bg-white p-5 text-ink-900 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.45)]">
+        <div className="translate-y-6 rounded-t-xl bg-white p-5 text-ink-900 ring-1 ring-ink-950/5 shadow-[0_-20px_60px_-24px_rgba(28,20,40,0.25)]">
           <div className="flex items-center justify-between gap-3 border-b border-sand-200 pb-3">
             <p className="text-sm font-semibold">Gestion des conflits en équipe</p>
             <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-inset ring-brand-200">

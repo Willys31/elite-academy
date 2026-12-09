@@ -79,13 +79,13 @@ export default async function NotificationsPage({
         <Vide
           titre="Aucune notification"
           texte="Vous serez prévenu ici quand un badge tombe, qu'un pair vous aide ou qu'une session se termine."
-          action={<LienSobre href="/accueil">Retour à l'accueil</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour à l'accueil</Retour>}
         />
       ) : (
         <div className="space-y-8">
           {groupes.map((g) => (
             <section key={g.cle}>
-              <h2 className="mb-3 text-sm font-semibold text-slate-500 first-letter:uppercase">
+              <h2 className="mb-3 font-sans text-sm font-semibold text-slate-500 first-letter:uppercase">
                 {g.libelle}
               </h2>
               <Panneau flush>

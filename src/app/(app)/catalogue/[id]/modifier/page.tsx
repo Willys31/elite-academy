@@ -1,3 +1,4 @@
+import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -51,7 +52,7 @@ import { lireUsageStockage } from "@/lib/stockage/usage";
 import { ACCEPT_SUPPORTS, formaterTaille, TAILLE_MAX_FICHIER } from "@/lib/stockage/limites";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { DangerForm } from "@/components/ui/DangerForm";
-import { Alert, Badge, Card, Input, Label, LienTexte, PageTitle, Retour, SecondaryLink, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Card, LienTexte, PageTitle, Retour, SecondaryLink } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Éditeur de formation" };
 
@@ -273,72 +274,59 @@ export default async function EditeurFormationPage({
               >
                 <input type="hidden" name="course_id" value={formation.id} />
                 <div>
-                  <Label htmlFor="title">Titre</Label>
-                  <Input id="title" name="title" required defaultValue={formation.title} />
+                  <ChampFlottant label="Titre" icone="crayon" id="title" name="title" required defaultValue={formation.title} />
                 </div>
                 <div>
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
+                  <ZoneFlottante label="Description"
                     id="description"
                     name="description"
                     rows={3}
-                    defaultValue={formation.description ?? ""}
-                  />
+                    defaultValue={formation.description ?? ""} />
                 </div>
                 <div>
-                  <Label htmlFor="target_audience">Public cible</Label>
-                  <Textarea
+                  <ZoneFlottante label="Public cible"
                     id="target_audience"
                     name="target_audience"
                     rows={2}
-                    defaultValue={formation.target_audience ?? ""}
-                  />
+                    defaultValue={formation.target_audience ?? ""} />
                 </div>
                 <div>
-                  <Label htmlFor="prerequisites">Prérequis</Label>
-                  <Textarea
+                  <ZoneFlottante label="Prérequis"
                     id="prerequisites"
                     name="prerequisites"
                     rows={2}
-                    defaultValue={formation.prerequisites ?? ""}
-                  />
+                    defaultValue={formation.prerequisites ?? ""} />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="context_type">Contexte</Label>
-                    <Select
+                    <ListeFlottante label="Contexte"
                       id="context_type"
                       name="context_type"
-                      defaultValue={formation.context_type}
-                    >
+                      defaultValue={formation.context_type}>
                       <option value="generic">Générique</option>
                       <option value="sector">Sectoriel</option>
                       <option value="organization">Entreprise</option>
                       <option value="brand">Marque</option>
                       <option value="confidential">Confidentiel</option>
-                    </Select>
+                    </ListeFlottante>
                   </div>
                   <div>
-                    <Label htmlFor="sector">Secteur</Label>
-                    <Input id="sector" name="sector" defaultValue={formation.sector ?? ""} />
+                    <ChampFlottant label="Secteur" icone="mallette" id="sector" name="sector" defaultValue={formation.sector ?? ""} />
                   </div>
                   <div>
-                    <Label htmlFor="format">Format</Label>
-                    <Select id="format" name="format" defaultValue={formation.format}>
+                    <ListeFlottante label="Format" icone="session" id="format" name="format" defaultValue={formation.format}>
                       <option value="online">En ligne</option>
                       <option value="in_person">Présentiel</option>
                       <option value="hybrid">Hybride</option>
-                    </Select>
+                    </ListeFlottante>
                   </div>
                   <div>
-                    <Label htmlFor="duration_minutes">Durée (minutes)</Label>
-                    <Input
+                    <ChampFlottant label="Durée (minutes)" icone="horloge"
                       id="duration_minutes"
                       name="duration_minutes"
                       type="number"
                       min={0}
-                      defaultValue={formation.duration_minutes ?? ""}
-                    />
+                      defaultValue={formation.duration_minutes ?? ""} />
                   </div>
                 </div>
               </AuthForm>
@@ -396,12 +384,10 @@ export default async function EditeurFormationPage({
                           <input type="hidden" name="course_id" value={formation.id} />
                           <input type="hidden" name="module_id" value={m.id} />
                           <div>
-                            <Label htmlFor={`titre-module-${m.id}`}>Titre</Label>
-                            <Input id={`titre-module-${m.id}`} name="title" required defaultValue={m.title} />
+                            <ChampFlottant label="Titre" icone="crayon" id={`titre-module-${m.id}`} name="title" required defaultValue={m.title} />
                           </div>
                           <div>
-                            <Label htmlFor={`description-module-${m.id}`}>Description</Label>
-                            <Textarea id={`description-module-${m.id}`} name="description" rows={2} defaultValue={m.description ?? ""} />
+                            <ZoneFlottante label="Description" id={`description-module-${m.id}`} name="description" rows={2} defaultValue={m.description ?? ""} />
                           </div>
                         </AuthForm>
                       </div>
@@ -473,14 +459,13 @@ export default async function EditeurFormationPage({
                                     <input type="hidden" name="course_id" value={formation.id} />
                                     <input type="hidden" name="lesson_id" value={l.id} />
                                     <div>
-                                      <Label htmlFor={`module-cible-${l.id}`}>Module de destination</Label>
-                                      <Select id={`module-cible-${l.id}`} name="module_id" required>
+                                      <ListeFlottante label="Module de destination" icone="livre" id={`module-cible-${l.id}`} name="module_id" required>
                                         {autresModules.map((autre) => (
                                           <option key={autre.id} value={autre.id}>
                                             {autre.title}
                                           </option>
                                         ))}
-                                      </Select>
+                                      </ListeFlottante>
                                     </div>
                                   </AuthForm>
                                 </div>
@@ -587,8 +572,7 @@ export default async function EditeurFormationPage({
                                       <input type="hidden" name="course_id" value={formation.id} />
                                       <input type="hidden" name="lesson_id" value={l.id} />
                                       <div>
-                                        <Label htmlFor={`titre-qcm-${l.id}`}>Titre du QCM</Label>
-                                        <Input id={`titre-qcm-${l.id}`} name="title" required />
+                                        <ChampFlottant label="Titre du QCM" icone="crayon" id={`titre-qcm-${l.id}`} name="title" required />
                                       </div>
                                       <label className="mt-2 flex items-start gap-2 text-xs text-slate-600">
                                         <input type="checkbox" name="placement" className="mt-0.5 size-4 accent-brand-700" />
@@ -615,45 +599,38 @@ export default async function EditeurFormationPage({
                                       <input type="hidden" name="lesson_id" value={l.id} />
                                       <div className="grid gap-3 sm:grid-cols-2">
                                         <div>
-                                          <Label htmlFor={`type-ar-${l.id}`}>Type</Label>
-                                          <Select id={`type-ar-${l.id}`} name="type" defaultValue="exercise">
+                                          <ListeFlottante label="Type" id={`type-ar-${l.id}`} name="type" defaultValue="exercise">
                                             {TYPES_ACTIVITE_REDIGEE.map((t) => (
                                               <option key={t} value={t}>
                                                 {TYPE_ACTIVITE_REDIGEE_LABELS[t]}
                                               </option>
                                             ))}
-                                          </Select>
+                                          </ListeFlottante>
                                         </div>
                                         <div>
-                                          <Label htmlFor={`diff-ar-${l.id}`}>Difficulté</Label>
-                                          <Select id={`diff-ar-${l.id}`} name="difficulty" defaultValue="2">
+                                          <ListeFlottante label="Difficulté" icone="flamme" id={`diff-ar-${l.id}`} name="difficulty" defaultValue="2">
                                             {[1, 2, 3, 4, 5].map((d) => (
                                               <option key={d} value={d}>
                                                 {d}/5
                                               </option>
                                             ))}
-                                          </Select>
+                                          </ListeFlottante>
                                         </div>
                                       </div>
                                       <div>
-                                        <Label htmlFor={`titre-ar-${l.id}`}>Titre</Label>
-                                        <Input id={`titre-ar-${l.id}`} name="title" required />
+                                        <ChampFlottant label="Titre" icone="crayon" id={`titre-ar-${l.id}`} name="title" required />
                                       </div>
                                       <div>
-                                        <Label htmlFor={`consigne-ar-${l.id}`}>Consigne</Label>
-                                        <Textarea id={`consigne-ar-${l.id}`} name="instructions" rows={5} required placeholder={TYPE_ACTIVITE_REDIGEE_AIDES.exercise} />
+                                        <ZoneFlottante label="Consigne" aide={TYPE_ACTIVITE_REDIGEE_AIDES.exercise} icone="livre" id={`consigne-ar-${l.id}`} name="instructions" rows={5} required />
                                       </div>
                                       <div>
-                                        <Label htmlFor={`attendu-ar-${l.id}`}>Résultat attendu</Label>
-                                        <Textarea id={`attendu-ar-${l.id}`} name="expected_outcome" rows={2} placeholder="Ce que l'apprenant doit produire, en une ou deux phrases." />
+                                        <ZoneFlottante label="Résultat attendu" aide="Ce que l'apprenant doit produire, en une ou deux phrases." id={`attendu-ar-${l.id}`} name="expected_outcome" rows={2} />
                                       </div>
                                       <div>
-                                        <Label htmlFor={`criteres-ar-${l.id}`}>Critères d'évaluation (obligatoire)</Label>
-                                        <Textarea id={`criteres-ar-${l.id}`} name="evaluation" rows={3} required placeholder="Critères observables : la correction automatique s'appuie sur eux." />
+                                        <ZoneFlottante label="Critères d'évaluation (obligatoire)" aide="Critères observables : la correction automatique s'appuie sur eux." id={`criteres-ar-${l.id}`} name="evaluation" rows={3} required />
                                       </div>
                                       <div>
-                                        <Label htmlFor={`comp-ar-${l.id}`}>Compétence évaluée</Label>
-                                        <Select id={`comp-ar-${l.id}`} name="competency_id" defaultValue="">
+                                        <ListeFlottante label="Compétence évaluée" icone="cible" id={`comp-ar-${l.id}`} name="competency_id" defaultValue="">
                                           <option value="">— Aucune —</option>
                                           {(liees ?? []).map((c) => {
                                             const comp = Array.isArray(c.competency) ? c.competency[0] : c.competency;
@@ -663,7 +640,7 @@ export default async function EditeurFormationPage({
                                               </option>
                                             );
                                           })}
-                                        </Select>
+                                        </ListeFlottante>
                                       </div>
                                     </AuthForm>
                                   </div>
@@ -716,21 +693,17 @@ export default async function EditeurFormationPage({
                           <input type="hidden" name="course_id" value={formation.id} />
                           <input type="hidden" name="module_id" value={m.id} />
                           <div>
-                            <Label htmlFor={`titre-lecon-${m.id}`}>Titre</Label>
-                            <Input id={`titre-lecon-${m.id}`} name="title" required />
+                            <ChampFlottant label="Titre" icone="crayon" id={`titre-lecon-${m.id}`} name="title" required />
                           </div>
                           <div>
-                            <Label htmlFor={`texte-lecon-${m.id}`}>Contenu (texte)</Label>
-                            <Textarea id={`texte-lecon-${m.id}`} name="texte" rows={4} />
+                            <ZoneFlottante label="Contenu (texte)" icone="livre" id={`texte-lecon-${m.id}`} name="texte" rows={4} />
                           </div>
                           <div>
-                            <Label htmlFor={`minutes-lecon-${m.id}`}>Durée estimée (minutes)</Label>
-                            <Input
+                            <ChampFlottant label="Durée estimée (minutes)" icone="horloge"
                               id={`minutes-lecon-${m.id}`}
                               name="estimated_minutes"
                               type="number"
-                              min={0}
-                            />
+                              min={0} />
                           </div>
                         </AuthForm>
                       </div>
@@ -750,12 +723,10 @@ export default async function EditeurFormationPage({
                   >
                     <input type="hidden" name="course_id" value={formation.id} />
                     <div>
-                      <Label htmlFor="titre-module">Titre du module</Label>
-                      <Input id="titre-module" name="title" required />
+                      <ChampFlottant label="Titre du module" icone="crayon" id="titre-module" name="title" required />
                     </div>
                     <div>
-                      <Label htmlFor="description-module">Description (facultatif)</Label>
-                      <Textarea id="description-module" name="description" rows={2} />
+                      <ZoneFlottante label="Description (facultatif)" id="description-module" name="description" rows={2} />
                     </div>
                   </AuthForm>
                 </Card>
@@ -817,24 +788,22 @@ export default async function EditeurFormationPage({
                 >
                   <input type="hidden" name="course_id" value={formation.id} />
                   <div>
-                    <Label htmlFor="competency_id">Compétence</Label>
-                    <Select id="competency_id" name="competency_id" required>
+                    <ListeFlottante label="Compétence" icone="cible" id="competency_id" name="competency_id" required>
                       {disponibles.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                           {c.domain ? ` (${c.domain})` : ""}
                         </option>
                       ))}
-                    </Select>
+                    </ListeFlottante>
                   </div>
                   <div>
-                    <Label htmlFor="target_level">Niveau visé</Label>
-                    <Select id="target_level" name="target_level" defaultValue="fundamentals">
+                    <ListeFlottante label="Niveau visé" icone="progression" id="target_level" name="target_level" defaultValue="fundamentals">
                       <option value="fundamentals">Fondamentaux</option>
                       <option value="operational">Opérationnel</option>
                       <option value="advanced">Avancé</option>
                       <option value="elite">Elite</option>
-                    </Select>
+                    </ListeFlottante>
                   </div>
                 </AuthForm>
                 <p className="mt-2 text-xs text-slate-400">

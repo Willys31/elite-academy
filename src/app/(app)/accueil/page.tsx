@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -29,6 +30,8 @@ import {
   SectionTitre,
   Vide,
 } from "@/components/app";
+import { Rail } from "@/components/mobile";
+import { Icone, iconePourLien, type NomIcone } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Accueil" };
 
@@ -162,175 +165,404 @@ export default async function AccueilPage() {
     }
   }
 
+  /* Leçons terminées par semaine, sur les huit dernières : la courbe de
+     la carte « Ma progression ». */
+  const parSemaine = compterParSemaine((leconsFaites ?? []).map((l) => l.updated_at));
+  const nbLecons = (leconsFaites ?? []).length;
+
   return (
     <div>
-      <EcranTitre
-        eyebrow={`Espace apprenant${
-          memberships[0]?.organization?.name
-            ? ` · ${memberships[0].organization.name}`
-            : ""
-        }`}
-        intro="Votre maîtrise est mesurée compétence par compétence, à partir de vos meilleurs résultats."
-      >
-        Bonjour{prenom ? ` ${prenom}` : ""}
-      </EcranTitre>
+      <EcranTitre>Bonjour{prenom ? ` ${prenom}` : ""}</EcranTitre>
 
-      {/* ---------- Reprendre ---------- */}
-      {aReprendre ? (
-        <Panneau ton="encre" className="relative overflow-hidden !p-0">
-          <div className="relative flex flex-col gap-6 p-6 sm:p-7 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-brand-200">
-                Reprendre où vous en étiez
-              </p>
-              <h2 className="mt-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                {aReprendre.course.title}
-              </h2>
-              <div className="mt-4 max-w-sm">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gold-400 transition-[width] duration-500"
-                    style={{ width: `${completionReprise}%` }}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-white/50">
-                  {completionReprise} % des leçons terminées
-                </p>
-              </div>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <LienOr
-                href={`/formations/${aReprendre.course.id}`}
-                className="!bg-white !text-brand-900 hover:!bg-brand-50"
-              >
-                Continuer
-              </LienOr>
-              <LienSobre
-                href="/formations"
-                className="!border-white/20 !bg-transparent !text-white hover:!border-white/40 hover:!bg-white/5"
-              >
-                Toutes mes formations
-              </LienSobre>
+      {/* ---------- Ligne 1 : progression (courbe) et chiffres ---------- */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <section aria-labelledby="titre-progression">
+          <h2 id="titre-progression" className="mb-4 flex min-h-10 items-center font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+            Ma progression
+          </h2>
+          <Courbe
+            valeur={`${nbLecons} leçon${nbLecons > 1 ? "s" : ""}`}
+            legende="terminées depuis le début"
+            parSemaine={parSemaine}
+            unite={["leçon", "leçons"]}
+          />
+        </section>
+
+        <section aria-labelledby="titre-chiffres">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 id="titre-chiffres" className="font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+              Mes acquis
+            </h2>
+            <Link
+              href="/progression"
+              aria-label="Voir le détail de ma progression"
+              className="flex size-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-sand-100"
+            >
+              <Icone nom="filtre" className="size-5" epaisseur={2} />
+            </Link>
+          </div>
+          <Rail libelle="Mes acquis" grille="sm:grid-cols-3" largeur="w-[62%]" ecart="gap-3 sm:gap-4">
+            <TuileAcquis
+              fond="bg-brand-100"
+              accent="text-brand-700"
+              valeur={`${enCours.length} en cours`}
+              detail={terminees.length > 0 ? `${terminees.length} terminée${terminees.length > 1 ? "s" : ""}` : "formations suivies"}
+              icone="formation"
+              note="Mes formations"
+              href="/formations"
+            />
+            <TuileAcquis
+              fond="bg-[#f5efe8]"
+              accent="text-brand-800"
+              valeur={`${nbCompetencesAcquises} compétence${nbCompetencesAcquises > 1 ? "s" : ""}`}
+              detail="avec un niveau attribué"
+              icone="cible"
+              note="Progrès"
+              href="/progression"
+            />
+            <TuileAcquis
+              fond="bg-sand-100"
+              accent="text-ink-900"
+              valeur={`${nbCertificats ?? 0} certificat${(nbCertificats ?? 0) > 1 ? "s" : ""}`}
+              detail="valides et vérifiables"
+              icone="certificat"
+              note="Certificats"
+              href="/certificats"
+            />
+          </Rail>
+        </section>
+      </div>
+
+      {/* ---------- Ligne 2 : tableau des formations et encart sombre ---------- */}
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section aria-labelledby="titre-formations">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titre-formations" className="font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+              {aRevoir.length > 0 ? (
+                <>
+                  Mes formations · <span className="text-brand-600">{aRevoir.length} à revoir</span>
+                </>
+              ) : (
+                "Mes formations"
+              )}
+            </h2>
+            <div className="flex gap-2">
+              {aRevoir.length > 0 ? (
+                <Link href="/revision" className="inline-flex min-h-10 items-center rounded-full bg-sand-100 px-4 text-sm font-medium text-ink-900 transition-colors hover:bg-sand-200">
+                  Réviser
+                </Link>
+              ) : null}
+              <Link href="/catalogue" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sand-100 px-4 text-sm font-medium text-ink-900 transition-colors hover:bg-sand-200">
+                Catalogue
+                <Icone nom="chevronBas" className="size-4 -rotate-90" epaisseur={2} />
+              </Link>
             </div>
           </div>
-        </Panneau>
-      ) : (
-        <Vide
-          titre="Vous n'avez pas encore de formation"
-          texte="Parcourez le catalogue de votre organisation et inscrivez-vous à une formation publiée pour commencer."
-          action={<LienOr href="/catalogue">Parcourir le catalogue</LienOr>}
-        />
-      )}
 
-      {/* ---------- Chiffres ---------- */}
-      <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Chiffre
-          valeur={enCours.length}
-          libelle="En cours"
-          detail={
-            terminees.length > 0
-              ? `${terminees.length} terminée${terminees.length > 1 ? "s" : ""}`
-              : "formations suivies"
-          }
-          href="/formations"
-        />
-        <Chiffre
-          valeur={(leconsFaites ?? []).length}
-          libelle="Leçons"
-          detail="terminées à ce jour"
-        />
-        <Chiffre
-          valeur={nbCompetencesAcquises}
-          libelle="Compétences"
-          detail="avec un niveau attribué"
-          href="/progression"
-        />
-        <Chiffre
-          valeur={nbCertificats ?? 0}
-          libelle="Certificats"
-          detail="valides et vérifiables"
-          href="/certificats"
-        />
-      </dl>
+          {lignes.length > 0 ? (
+            <table className="w-full table-fixed text-left text-sm">
+              <thead className="text-xs text-slate-500">
+                <tr>
+                  <th scope="col" className="pb-3 font-normal">Formation</th>
+                  <th scope="col" className="hidden w-20 whitespace-nowrap pb-3 font-normal sm:table-cell">Leçons</th>
+                  <th scope="col" className="hidden w-28 whitespace-nowrap pb-3 font-normal md:table-cell">Statut</th>
+                  <th scope="col" className="w-12 pb-3 text-right font-normal">
+                    <span className="sr-only">Action</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lignes.slice(0, 6).map((l) => {
+                  const faites = faitesParCours.get(l.course.id) ?? 0;
+                  const finie = l.statut === "completed";
+                  return (
+                    <tr key={l.course.id} className="align-middle">
+                      <td className="py-2.5 pr-4">
+                        <div className="flex items-center gap-3">
+                          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white">
+                            <Icone nom={finie ? "certificat" : "livre"} className="size-5" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="line-clamp-1 font-semibold text-ink-900">{l.course.title}</p>
+                            <p className="text-xs text-slate-500 sm:hidden">{compteLecons(faites)}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hidden py-2.5 pr-4 tabular-nums text-ink-900 sm:table-cell">{faites}</td>
+                      <td className="hidden py-2.5 pr-4 md:table-cell">
+                        <span className={`whitespace-nowrap font-medium ${finie ? "text-emerald-700" : "text-brand-700"}`}>
+                          {finie ? "Terminée" : "En cours"}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <Link
+                          href={`/formations/${l.course.id}`}
+                          aria-label={`${finie ? "Revoir" : "Continuer"} : ${l.course.title}`}
+                          className="inline-flex size-10 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-sand-100 hover:text-brand-600"
+                        >
+                          <Icone nom="flecheDroite" className="size-5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <Vide
+              titre="Vous n'avez pas encore de formation"
+              texte="Parcourez le catalogue de votre organisation et inscrivez-vous à une formation publiée pour commencer."
+              action={<LienOr href="/catalogue">Parcourir le catalogue</LienOr>}
+            />
+          )}
+        </section>
+
+        {/* Encart sombre : reprendre la formation en cours, sinon rejoindre
+            une session en salle. Cartes au trait en décor. */}
+        <aside className="relative isolate overflow-hidden rounded-[1.75rem] bg-ink-950 p-7 text-white sm:p-8">
+          <svg aria-hidden viewBox="0 0 200 160" className="absolute -bottom-6 -right-6 -z-10 w-56 text-white/25" fill="none" stroke="currentColor" strokeWidth="1.2">
+            <rect x="60" y="20" width="120" height="150" rx="14" transform="rotate(-14 120 95)" />
+            <rect x="40" y="35" width="120" height="150" rx="14" transform="rotate(-6 100 110)" />
+          </svg>
+          {aReprendre ? (
+            <>
+              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                Reprenez où vous en étiez
+              </p>
+              <p className="mt-4 line-clamp-2 text-sm text-white/70">{aReprendre.course.title}</p>
+              <div className="mt-4 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/15">
+                <div className="h-full rounded-full bg-brand-500" style={{ width: `${completionReprise}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-white/55">{completionReprise} % des leçons terminées</p>
+              <Link
+                href={`/formations/${aReprendre.course.id}`}
+                className="mt-7 inline-flex min-h-12 items-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgb(200_74_28/0.8)] transition-colors hover:bg-brand-500"
+              >
+                Continuer
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                Une session{" "}
+                <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">en salle</span>{" "}
+                aujourd&apos;hui ?
+              </p>
+              <p className="mt-4 text-sm text-white/70">
+                Rejoignez l&apos;atelier de votre formateur avec le code ou le QR code affiché en salle.
+              </p>
+              <Link
+                href="/rejoindre"
+                className="mt-7 inline-flex min-h-12 items-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+              >
+                Rejoindre une session
+              </Link>
+            </>
+          )}
+        </aside>
+      </div>
 
       {/* ---------- Niveau, prochain badge, série (lot 14) ---------- */}
       <PanneauJeu userId={user.id} />
-
-      {/* ---------- Deux colonnes : révision et session ---------- */}
-      <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <Panneau>
-          <SectionTitre
-            action={
-              aRevoir.length > 0 ? (
-                <Etiquette ton="alerte">{aRevoir.length} à revoir</Etiquette>
-              ) : (
-                <Etiquette ton="succes">à jour</Etiquette>
-              )
-            }
-          >
-            Ma révision
-          </SectionTitre>
-          {aRevoir.length > 0 ? (
-            <>
-              <p className="text-sm leading-relaxed text-slate-600">
-                {aRevoir.length === 1
-                  ? "Une question est restée fausse à votre dernier essai."
-                  : `${aRevoir.length} questions sont restées fausses à vos derniers essais.`}{" "}
-                Chacune est reprise avec son explication.
-              </p>
-              <div className="mt-4">
-                <LienSobre href="/revision">Réviser maintenant</LienSobre>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm leading-relaxed text-slate-600">
-              Rien à retravailler pour l&apos;instant : vos dernières
-              tentatives sont toutes justes.
-            </p>
-          )}
-        </Panneau>
-
-        <Panneau>
-          <SectionTitre>Session présentielle</SectionTitre>
-          <p className="text-sm leading-relaxed text-slate-600">
-            Votre formateur anime un atelier ? Rejoignez sa session avec le
-            code ou le QR code affiché en salle.
-          </p>
-          <div className="mt-4">
-            <LienSobre href="/rejoindre">Rejoindre une session</LienSobre>
-          </div>
-        </Panneau>
-      </div>
-
-      {/* ---------- Formations en cours ---------- */}
-      {enCours.length > 0 ? (
-        <section className="mt-10">
-          <SectionTitre
-            compte={enCours.length}
-            action={<LienSobre href="/catalogue">Catalogue</LienSobre>}
-          >
-            Mes formations en cours
-          </SectionTitre>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {enCours.slice(0, 6).map((l) => (
-              <PanneauLien key={l.course.id} href={`/formations/${l.course.id}`}>
-                <h3 className="font-display text-base font-semibold text-ink-900">
-                  {l.course.title}
-                </h3>
-                {/* Un décompte, pas une barre : le total de leçons d'une
-                    formation demande deux requêtes de plus par carte, et
-                    afficher une jauge sans connaître le total reviendrait
-                    à inventer un pourcentage. Le taux exact est sur la
-                    fiche de la formation et dans « Mes formations ». */}
-                <p className="mt-3 text-sm text-slate-500">
-                  {compteLecons(faitesParCours.get(l.course.id) ?? 0)}
-                </p>
-              </PanneauLien>
-            ))}
-          </div>
-        </section>
-      ) : null}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------
+   Briques du tableau de bord (modèle fourni le 7 décembre 2026) :
+   courbe sur fond orange pâle, tuiles pastel, tableau à pastilles
+   noires, encart noir. Partagées par tous les rôles.
+   ------------------------------------------------------------------ */
+
+const NB_SEMAINES = 8;
+
+/** Nombre d'événements par semaine (lundi), des huit dernières semaines. */
+function compterParSemaine(dates: Array<string | null | undefined>): number[] {
+  const debut = (d: Date) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x.getTime();
+  };
+  const cetteSemaine = debut(new Date());
+  const compte = Array.from({ length: NB_SEMAINES }, () => 0);
+  for (const d of dates) {
+    if (!d) continue;
+    const ecart = Math.round((cetteSemaine - debut(new Date(d))) / (7 * 86400000));
+    if (ecart >= 0 && ecart < NB_SEMAINES) compte[NB_SEMAINES - 1 - ecart] += 1;
+  }
+  return compte;
+}
+
+/** Titre de rubrique du tableau de bord, avec une action à droite. */
+function Rubrique({ id, children, action }: { id: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-3">
+      <h2 id={id} className="font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+        {children}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
+/** Bouton-pilule gris clair (« Catalogue », « Réviser »…). */
+function Pilule({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sand-100 px-4 text-sm font-medium text-ink-900 transition-colors hover:bg-sand-200"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Carte à courbe : total, courbe des huit dernières semaines, bulle sombre
+ *  sur la meilleure semaine. Pur SVG, sans bibliothèque. */
+function Courbe({
+  valeur,
+  legende,
+  parSemaine,
+  unite,
+}: {
+  valeur: string;
+  legende: string;
+  parSemaine: number[];
+  unite: [string, string];
+}) {
+  const L = 320;
+  const H = 120;
+  const max = Math.max(1, ...parSemaine);
+  const pts = parSemaine.map((v, i) => [
+    (i / (parSemaine.length - 1)) * L,
+    H - 10 - (v / max) * (H - 30),
+  ]);
+  const ligne = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const aire = `${ligne} L${L} ${H} L0 ${H} Z`;
+  const iMax = parSemaine.indexOf(Math.max(...parSemaine));
+  const [xm, ym] = pts[iMax];
+  const meilleure = parSemaine[iMax];
+
+  return (
+    <div className="relative overflow-hidden rounded-[1.75rem] bg-brand-50 pt-6">
+      <div className="px-6">
+        <p className="text-[1.75rem] font-bold tracking-[-0.02em] text-ink-950 tabular-nums">{valeur}</p>
+        <p className="mt-0.5 text-sm text-slate-600">{legende}</p>
+      </div>
+      <div className="relative mt-4">
+        <svg viewBox={`0 0 ${L} ${H}`} preserveAspectRatio="none" className="block h-36 w-full" aria-hidden>
+          <path d={aire} className="fill-brand-200/50" />
+          <path d={ligne} fill="none" className="stroke-brand-500" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          {meilleure > 0 ? (
+            <line x1={xm} x2={xm} y1={ym} y2={H} className="stroke-brand-400" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          ) : null}
+        </svg>
+        {meilleure > 0 ? (
+          <>
+            <span
+              aria-hidden
+              className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500 ring-4 ring-white"
+              style={{ left: `${(xm / L) * 100}%`, top: `${(ym / H) * 100}%` }}
+            />
+            <span
+              className="absolute -translate-x-1/2 -translate-y-[calc(100%+0.9rem)] whitespace-nowrap rounded-xl bg-ink-950 px-3 py-1.5 text-xs font-semibold text-white"
+              style={{ left: `clamp(6rem, ${(xm / L) * 100}%, calc(100% - 6rem))`, top: `${(ym / H) * 100}%` }}
+            >
+              {meilleure} {meilleure > 1 ? unite[1] : unite[0]} cette semaine-là
+            </span>
+          </>
+        ) : null}
+        <div className="absolute inset-x-0 bottom-3 flex justify-between px-6 text-[11px] text-slate-500">
+          <span>il y a 8 semaines</span>
+          <span className="font-semibold text-ink-900">cette semaine</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Encart noir du tableau de bord, cartes au trait en décor. */
+function EncartSombre({ children }: { children: ReactNode }) {
+  return (
+    <aside className="relative isolate overflow-hidden rounded-[1.75rem] bg-ink-950 p-7 text-white sm:p-8">
+      <svg aria-hidden viewBox="0 0 200 160" className="absolute -bottom-6 -right-6 -z-10 w-56 text-white/25" fill="none" stroke="currentColor" strokeWidth="1.2">
+        <rect x="60" y="20" width="120" height="150" rx="14" transform="rotate(-14 120 95)" />
+        <rect x="40" y="35" width="120" height="150" rx="14" transform="rotate(-6 100 110)" />
+      </svg>
+      {children}
+    </aside>
+  );
+}
+
+/** Bouton orange arrondi de l'encart noir. */
+function BoutonEncart({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="mt-7 inline-flex min-h-12 items-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgb(200_74_28/0.8)] transition-colors hover:bg-brand-500"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/** Pastille noire carrée d'une ligne de tableau. */
+function PastilleNoire({ icone }: { icone: NomIcone }) {
+  return (
+    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white">
+      <Icone nom={icone} className="size-5" />
+    </span>
+  );
+}
+
+/** Flèche ronde en bout de ligne. */
+function FlecheLigne({ href, libelle }: { href: string; libelle: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={libelle}
+      className="inline-flex size-10 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-sand-100 hover:text-brand-600"
+    >
+      <Icone nom="flecheDroite" className="size-5" />
+    </Link>
+  );
+}
+
+/** Tuile pastel de « Mes acquis » : chiffre, précision, pastille blanche. */
+function TuileAcquis({
+  fond,
+  accent,
+  valeur,
+  detail,
+  icone,
+  note,
+  href,
+}: {
+  fond: string;
+  accent: string;
+  valeur: string;
+  detail: string;
+  icone: NomIcone;
+  note: string;
+  href: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex h-full min-h-[11.5rem] flex-col justify-between rounded-[1.75rem] p-5 transition-transform duration-200 hover:-translate-y-0.5 ${fond}`}
+    >
+      <div>
+        <p className="text-lg font-bold leading-tight tracking-[-0.015em] text-ink-950">{valeur}</p>
+        <p className="mt-1 text-sm text-slate-600">{detail}</p>
+      </div>
+      <div className="mt-6 flex items-center justify-between gap-2">
+        <span className="flex size-11 items-center justify-center rounded-xl bg-white text-ink-950 shadow-sm">
+          <Icone nom={icone} className="size-5" epaisseur={2} />
+        </span>
+        <span className={`text-xs font-medium ${accent}`}>{note} →</span>
+      </div>
+    </Link>
   );
 }
 
@@ -352,8 +584,8 @@ async function PanneauJeu({ userId }: { userId: string }) {
   const prefs = lirePreferences(profil?.preferences);
 
   return (
-    <div className="mt-6 grid gap-4 lg:grid-cols-3">
-      <Panneau className="lg:col-span-1">
+    <Rail libelle="Niveau, prochain badge et série" className="mt-6" grille="lg:grid-cols-3" largeur="w-[80%]" ecart="gap-3 md:gap-4">
+      <Panneau className="h-full">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-sm font-medium text-slate-500">Niveau global</p>
           <Link href="/badges" className="text-xs font-medium text-brand-700 hover:text-brand-800">
@@ -368,7 +600,7 @@ async function PanneauJeu({ userId }: { userId: string }) {
         </div>
       </Panneau>
 
-      <Panneau>
+      <Panneau className="h-full">
         <p className="text-sm font-medium text-slate-500">Prochain badge</p>
         {resume.prochain ? (
           <>
@@ -386,7 +618,7 @@ async function PanneauJeu({ userId }: { userId: string }) {
         )}
       </Panneau>
 
-      <Panneau>
+      <Panneau className="h-full">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-sm font-medium text-slate-500">Série en cours</p>
           {prefs.classement.visible ? (
@@ -404,7 +636,7 @@ async function PanneauJeu({ userId }: { userId: string }) {
             : "Une leçon ou un QCM par jour suffit à la prolonger."}
         </p>
       </Panneau>
-    </div>
+    </Rail>
   );
 }
 
@@ -472,155 +704,157 @@ async function VueFormateur({
 
   const enCours = ouvertes[0] ?? null;
 
+  const parSemaine = compterParSemaine(liste.map((s) => s.date));
+  const dateCourte = (d: string | null) =>
+    d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—";
+
   return (
     <div>
-      <EcranTitre
-        eyebrow="Espace formateur"
-        intro="Ouvrez une session, affichez son code en salle, et suivez les réponses en direct."
-      >
-        Bonjour{prenom ? ` ${prenom}` : ""}
-      </EcranTitre>
+      <EcranTitre>Bonjour{prenom ? ` ${prenom}` : ""}</EcranTitre>
 
-      {/* Session ouverte : le code est l'information la plus urgente,
-          il est donc en très grand et en monospace — un formateur le
-          lit à voix haute depuis le fond de la salle. */}
-      {enCours ? (
-        <Panneau ton="encre" className="relative overflow-hidden !p-0">
-          <div className="relative flex flex-col gap-6 p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-brand-200">
-                Session ouverte
-              </p>
-              <h2 className="mt-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                {enCours.titre}
-              </h2>
-              {enCours.formation ? (
-                <p className="mt-1 text-sm text-white/50">{enCours.formation}</p>
-              ) : null}
-              <p className="mt-5 font-mono text-3xl font-semibold tracking-[0.25em] text-white sm:text-4xl">
-                {enCours.code}
-              </p>
-              <p className="mt-1.5 text-xs text-white/40">
-                Code à annoncer ou à afficher en salle
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <LienOr
-                href={`/sessions/${enCours.id}`}
-                className="!bg-white !text-brand-900 hover:!bg-brand-50"
+      {/* ---------- Ligne 1 : activité (courbe) et chiffres ---------- */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <section aria-labelledby="titre-activite">
+          <Rubrique id="titre-activite">Mon activité</Rubrique>
+          <Courbe
+            valeur={`${liste.length} session${liste.length > 1 ? "s" : ""}`}
+            legende="animées à ce jour"
+            parSemaine={parSemaine}
+            unite={["session", "sessions"]}
+          />
+        </section>
+
+        <section aria-labelledby="titre-suivi">
+          <Rubrique
+            id="titre-suivi"
+            action={
+              <Link
+                href="/resultats"
+                aria-label="Analyser les résultats"
+                className="flex size-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-sand-100"
               >
-                Piloter la session
-              </LienOr>
-              <LienSobre
-                href="/sessions"
-                className="!border-white/20 !bg-transparent !text-white hover:!border-white/40 hover:!bg-white/5"
-              >
-                Toutes mes sessions
-              </LienSobre>
-            </div>
-          </div>
-        </Panneau>
-      ) : (
-        <Vide
-          titre="Aucune session ouverte"
-          texte="Créez une session : les participants la rejoignent avec un code ou un QR code, et vous voyez leurs réponses arriver en direct."
-          action={<LienOr href="/sessions">Créer une session</LienOr>}
-        />
-      )}
-
-      <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Chiffre
-          valeur={ouvertes.length}
-          libelle="Ouvertes"
-          detail="en ce moment"
-          href="/sessions"
-        />
-        <Chiffre
-          valeur={liste.length}
-          libelle="Sessions"
-          detail="animées à ce jour"
-          href="/sessions"
-        />
-        <Chiffre
-          valeur={apprenantsDistincts}
-          libelle="Apprenants"
-          detail="rencontrés, sans doublon"
-          href="/groupes"
-        />
-        <Chiffre
-          valeur={alertesBlocage ?? 0}
-          libelle="Alertes de blocage"
-          detail={alertesBlocage ? "compétences à ≥ 0,6 — à traiter" : "aucun blocage important"}
-          href="/resultats"
-        />
-      </dl>
-
-      <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <Panneau>
-          <SectionTitre>Résultats</SectionTitre>
-          <p className="text-sm leading-relaxed text-slate-600">
-            Où le groupe bute, qui décroche, et quelles compétences restent
-            fragiles — formation par formation.
-          </p>
-          <div className="mt-4">
-            <LienSobre href="/resultats">Analyser une formation</LienSobre>
-          </div>
-        </Panneau>
-        <Panneau>
-          <SectionTitre>Mes groupes</SectionTitre>
-          <p className="text-sm leading-relaxed text-slate-600">
-            Les apprenants rencontrés en session, et ceux qui reviennent
-            d&apos;une séance à l&apos;autre.
-          </p>
-          <div className="mt-4">
-            <LienSobre href="/groupes">Voir mes groupes</LienSobre>
-          </div>
-        </Panneau>
+                <Icone nom="filtre" className="size-5" epaisseur={2} />
+              </Link>
+            }
+          >
+            Mon suivi
+          </Rubrique>
+          <Rail libelle="Mon suivi" grille="sm:grid-cols-3" largeur="w-[62%]" ecart="gap-3 sm:gap-4">
+            <TuileAcquis
+              fond="bg-brand-100"
+              accent="text-brand-700"
+              valeur={`${ouvertes.length} ouverte${ouvertes.length > 1 ? "s" : ""}`}
+              detail="sessions en ce moment"
+              icone="qrcode"
+              note="Sessions"
+              href="/sessions"
+            />
+            <TuileAcquis
+              fond="bg-[#f5efe8]"
+              accent="text-brand-800"
+              valeur={`${apprenantsDistincts} apprenant${apprenantsDistincts > 1 ? "s" : ""}`}
+              detail="rencontrés, sans doublon"
+              icone="groupe"
+              note="Groupes"
+              href="/groupes"
+            />
+            <TuileAcquis
+              fond="bg-sand-100"
+              accent="text-ink-900"
+              valeur={`${alertesBlocage ?? 0} alerte${(alertesBlocage ?? 0) > 1 ? "s" : ""}`}
+              detail={alertesBlocage ? "blocages à traiter" : "aucun blocage important"}
+              icone="cible"
+              note="Résultats"
+              href="/resultats"
+            />
+          </Rail>
+        </section>
       </div>
 
-      {liste.length > 0 ? (
-        <section className="mt-10">
-          <SectionTitre
-            compte={liste.length}
-            action={<LienSobre href="/sessions">Toutes les sessions</LienSobre>}
+      {/* ---------- Ligne 2 : sessions récentes et encart sombre ---------- */}
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section aria-labelledby="titre-sessions">
+          <Rubrique
+            id="titre-sessions"
+            action={
+              <Pilule href="/sessions">
+                Toutes les sessions
+                <Icone nom="chevronBas" className="size-4 -rotate-90" epaisseur={2} />
+              </Pilule>
+            }
           >
             Sessions récentes
-          </SectionTitre>
-          <Panneau flush>
-            <ul className="divide-y divide-sand-200">
-              {liste.slice(0, 6).map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`/sessions/${s.id}`}
-                    className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 transition duration-200 hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium text-ink-900">{s.titre}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        {[
-                          s.formation,
-                          `code ${s.code}`,
-                          s.date
-                            ? new Date(s.date).toLocaleDateString("fr-FR", {
-                                day: "numeric",
-                                month: "long",
-                              })
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <Etiquette ton={s.statut === "open" ? "succes" : "neutre"}>
-                      {SESSION_STATUS_LABELS[s.statut] ?? s.statut}
-                    </Etiquette>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Panneau>
+          </Rubrique>
+          {liste.length > 0 ? (
+            <table className="w-full table-fixed text-left text-sm">
+              <thead className="text-xs text-slate-500">
+                <tr>
+                  <th scope="col" className="pb-3 font-normal">Session</th>
+                  <th scope="col" className="hidden w-24 whitespace-nowrap pb-3 font-normal sm:table-cell">Code</th>
+                  <th scope="col" className="hidden w-20 whitespace-nowrap pb-3 font-normal md:table-cell">Date</th>
+                  <th scope="col" className="hidden w-24 whitespace-nowrap pb-3 font-normal md:table-cell">Statut</th>
+                  <th scope="col" className="w-12 pb-3"><span className="sr-only">Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {liste.slice(0, 6).map((s) => (
+                  <tr key={s.id} className="align-middle">
+                    <td className="py-2.5 pr-4">
+                      <div className="flex items-center gap-3">
+                        <PastilleNoire icone="qrcode" />
+                        <div className="min-w-0">
+                          <p className="line-clamp-1 font-semibold text-ink-900">{s.titre}</p>
+                          <p className="line-clamp-1 text-xs text-slate-500">{s.formation ?? "Sans formation liée"}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="hidden py-2.5 pr-4 font-mono tracking-[0.15em] text-ink-900 sm:table-cell">{s.code}</td>
+                    <td className="hidden whitespace-nowrap py-2.5 pr-4 text-ink-900 md:table-cell">{dateCourte(s.date)}</td>
+                    <td className="hidden py-2.5 pr-4 md:table-cell">
+                      <span className={`whitespace-nowrap font-medium ${s.statut === "open" ? "text-emerald-700" : "text-slate-500"}`}>
+                        {SESSION_STATUS_LABELS[s.statut] ?? s.statut}
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <FlecheLigne href={`/sessions/${s.id}`} libelle={`Ouvrir la session ${s.titre}`} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <Vide
+              titre="Aucune session pour l'instant"
+              texte="Créez une session : les participants la rejoignent avec un code ou un QR code, et vous voyez leurs réponses arriver en direct."
+            />
+          )}
         </section>
-      ) : null}
+
+        {/* Session ouverte : le code en très grand, lisible depuis le fond
+            de la salle. Sinon, l'invitation à en ouvrir une. */}
+        <EncartSombre>
+          {enCours ? (
+            <>
+              <p className="text-sm font-medium text-brand-300">Session ouverte</p>
+              <p className="mt-2 line-clamp-2 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em]">{enCours.titre}</p>
+              <p className="mt-5 font-mono text-4xl font-semibold tracking-[0.25em]">{enCours.code}</p>
+              <p className="mt-1.5 text-xs text-white/55">Code à annoncer ou à afficher en salle</p>
+              <BoutonEncart href={`/sessions/${enCours.id}`}>Piloter la session</BoutonEncart>
+            </>
+          ) : (
+            <>
+              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                Ouvrez une session{" "}
+                <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">en direct</span>
+              </p>
+              <p className="mt-4 text-sm text-white/70">
+                Les participants la rejoignent avec un code ou un QR code, et leurs réponses arrivent en temps réel.
+              </p>
+              <BoutonEncart href="/sessions">Créer une session</BoutonEncart>
+            </>
+          )}
+        </EncartSombre>
+      </div>
     </div>
   );
 }
@@ -645,56 +879,109 @@ function VueRoleNonApprenant({
      qui finirait par diverger. */
   const raccourcis = navigationFor(role).filter((n) => n.href !== "/accueil");
 
+  const FONDS = [
+    ["bg-brand-100", "text-brand-700"],
+    ["bg-[#f5efe8]", "text-brand-800"],
+    ["bg-sand-100", "text-ink-900"],
+  ] as const;
+  const principaux = raccourcis.slice(0, 3);
+
   return (
     <div>
-      <EcranTitre eyebrow={ROLE_LABELS[role]}>
-        Bonjour{prenom ? ` ${prenom}` : ""}
-      </EcranTitre>
+      <EcranTitre>Bonjour{prenom ? ` ${prenom}` : ""}</EcranTitre>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Panneau>
-          <SectionTitre>Votre rôle</SectionTitre>
-          <p className="font-display text-xl font-semibold text-ink-900">
-            {ROLE_LABELS[role]}
-          </p>
-          {admin ? (
-            <p className="mt-1 text-sm text-slate-500">
-              Administrateur de la plateforme Elite Experience
-            </p>
-          ) : null}
-        </Panneau>
-
-        <Panneau>
-          <SectionTitre>Vos organisations</SectionTitre>
-          {organisations.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              Vous n&apos;êtes rattaché à aucune organisation pour le moment.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {organisations.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-ink-900">{o.nom}</span>
-                  <Etiquette>{o.role}</Etiquette>
-                </li>
-              ))}
+      {/* ---------- Ligne 1 : le rôle et trois accès principaux ---------- */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <section aria-labelledby="titre-role">
+          <Rubrique id="titre-role">Mon rôle</Rubrique>
+          <div className="flex min-h-[15.5rem] flex-col justify-between rounded-[1.75rem] bg-brand-50 p-6">
+            <div>
+              <p className="text-[1.75rem] font-bold leading-tight tracking-[-0.02em] text-ink-950">{ROLE_LABELS[role]}</p>
+              <p className="mt-1 text-sm text-slate-600">
+                {admin
+                  ? "Administrateur de la plateforme Elite Experience"
+                  : `${organisations.length} organisation${organisations.length > 1 ? "s" : ""} rattachée${organisations.length > 1 ? "s" : ""}`}
+              </p>
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {organisations.length === 0 ? (
+                <li className="text-sm text-slate-500">Aucune organisation pour le moment.</li>
+              ) : (
+                organisations.map((o) => (
+                  <li key={o.id} className="inline-flex min-h-9 items-center gap-2 rounded-full bg-white px-3.5 text-sm text-ink-900 shadow-sm">
+                    <span className="font-semibold">{o.nom}</span>
+                    <span className="text-slate-500">{o.role}</span>
+                  </li>
+                ))
+              )}
             </ul>
-          )}
-        </Panneau>
+          </div>
+        </section>
+
+        <section aria-labelledby="titre-acces">
+          <Rubrique id="titre-acces">Accès rapides</Rubrique>
+          <Rail libelle="Accès rapides" grille="sm:grid-cols-3" largeur="w-[62%]" ecart="gap-3 sm:gap-4">
+            {principaux.map((r, i) => (
+              <TuileAcquis
+                key={r.href}
+                fond={FONDS[i][0]}
+                accent={FONDS[i][1]}
+                valeur={r.label}
+                detail="Ouvrir cet espace"
+                icone={iconePourLien(r.href)}
+                note="Ouvrir"
+                href={r.href}
+              />
+            ))}
+          </Rail>
+        </section>
       </div>
 
-      <section className="mt-8">
-        <SectionTitre>Vos espaces</SectionTitre>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {raccourcis.map((r) => (
-            <PanneauLien key={r.href} href={r.href}>
-              <p className="font-display text-base font-semibold text-ink-900">
-                {r.label}
+      {/* ---------- Ligne 2 : tous les espaces et encart sombre ---------- */}
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section aria-labelledby="titre-espaces">
+          <Rubrique id="titre-espaces">Mes espaces</Rubrique>
+          <ul>
+            {raccourcis.map((r) => (
+              <li key={r.href} className="flex items-center gap-3 py-2.5">
+                <PastilleNoire icone={iconePourLien(r.href)} />
+                <Link href={r.href} className="min-w-0 flex-1 truncate font-semibold text-ink-900 hover:text-brand-700">
+                  {r.label}
+                </Link>
+                <FlecheLigne href={r.href} libelle={`Ouvrir : ${r.label}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <EncartSombre>
+          {admin ? (
+            <>
+              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                Concevez une{" "}
+                <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">formation</span>
               </p>
-            </PanneauLien>
-          ))}
-        </div>
-      </section>
+              <p className="mt-4 text-sm text-white/70">
+                Partez d&apos;un besoin ou d&apos;un document : l&apos;assistant propose le parcours, les leçons et les activités.
+              </p>
+              <BoutonEncart href="/catalogue/nouvelle">Nouvelle formation</BoutonEncart>
+            </>
+          ) : (
+            <>
+              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                Suivez vos{" "}
+                <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">équipes</span>
+              </p>
+              <p className="mt-4 text-sm text-white/70">
+                Progression, compétences acquises et certificats : tout est réuni dans les rapports.
+              </p>
+              <BoutonEncart href={raccourcis.find((r) => r.href === "/rapports")?.href ?? raccourcis[0]?.href ?? "/profil"}>
+                {raccourcis.some((r) => r.href === "/rapports") ? "Voir les rapports" : "Commencer"}
+              </BoutonEncart>
+            </>
+          )}
+        </EncartSombre>
+      </div>
     </div>
   );
 }

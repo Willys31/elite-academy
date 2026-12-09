@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Retour } from "@/components/nav/Retour";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -316,11 +317,9 @@ export default async function LeconPage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="mb-2 text-sm">
-        <Link href={`/formations/${formation.id}`} className="text-brand-600 hover:underline">
-          ← {formation.title}
-        </Link>
-      </p>
+      <Retour href={`/formations/${formation.id}`} historique={false}>
+        {formation.title}
+      </Retour>
       <PageTitle action={terminee ? <Badge>Terminée</Badge> : undefined}>
         {lecon.title}
       </PageTitle>

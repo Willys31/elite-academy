@@ -1,3 +1,4 @@
+import { ChampFlottant } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -5,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/profile";
 import { codeValide, normaliserCode } from "@/lib/sessions/sessions";
 import { rejoindreParCode } from "@/app/(app)/sessions/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, Card, Input, Label, PageTitle, Retour } from "@/components/ui";
+import { Alert, Card, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Rejoindre une session" };
 
@@ -64,17 +65,14 @@ export default async function RejoindrePage({
           pendingLabel="Connexion à la session…"
         >
           <div>
-            <Label htmlFor="code">Code de session</Label>
-            <Input
+            <ChampFlottant label="Code de session" aide="Ex. : ABC234" icone="qrcode"
               id="code"
               name="code"
               required
               defaultValue={params.code ?? ""}
-              placeholder="Ex. : ABC234"
               autoComplete="off"
               className="text-center text-xl font-bold uppercase tracking-[0.3em]"
-              maxLength={8}
-            />
+              maxLength={8} />
           </div>
           {session?.mode === "hybrid" ? (
             <fieldset>

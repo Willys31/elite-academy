@@ -44,7 +44,7 @@ export default async function GroupesPage() {
         <Vide
           titre="Vous n'animez aucune session"
           texte="Cet écran rassemble les apprenants rencontrés en session. Il se remplit dès que vous en animez une."
-          action={<LienSobre href="/accueil">Retour au tableau de bord</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour au tableau de bord</Retour>}
         />
       </div>
     );

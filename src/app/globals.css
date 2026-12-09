@@ -1,21 +1,53 @@
 @import "tailwindcss";
-@import "@fontsource-variable/instrument-sans/index.css";
 
+/* Téléphone à l'écran bas (iPhone SE, Android compacts, ou barre du
+   navigateur affichée) : les écrans qui doivent tenir sans défilement
+   (bienvenue, connexion, inscription) resserrent leurs espacements. */
+@custom-variant ecran-bas (@media (max-width: 1023.98px) and (max-height: 760px));
+
+/* Réactivité au toucher : pas d'attente « double appui pour zoomer »
+   sur les éléments cliquables, la réaction part dès l'appui. */
+a,
+button,
+summary,
+label,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
 /* ------------------------------------------------------------
    Elite Academy – système visuel
-   Surfaces claires, texte presque noir, un vert profond pour
-   l'action et l'ambre réservé à la certification.
-   Une seule famille (Instrument Sans) : la hiérarchie tient à
-   la taille, à la graisse et à l'espace, pas à un effet.
+   Charte du groupe Elite Experience (eliteexperience-group.com),
+   appliquée à toute la plateforme depuis le 6 décembre 2026.
 
-   Les noms de jetons historiques sont conservés — `brand`,
-   `ink`, `sand`, `gold` — pour que les écrans existants suivent
-   sans réécriture. Seules les valeurs ont changé :
-   - brand : vert d'action (boutons, liens, progression) ;
-   - ink   : texte principal ;
-   - sand  : neutres des surfaces et des bordures ;
-   - gold  : ambre des réussites (niveau Elite, certificats).
+   Répartition :
+   - le blanc domine (fonds, cartes) ;
+   - l'orange de la marque est la couleur secondaire : actions,
+     états actifs, progression, repères ;
+   - le noir chaud intervient par touches (texte, quelques aplats).
+
+   Deux familles : Cormorant pour les titres, Inter pour tout le
+   reste (chargées par next/font dans src/app/polices.ts).
+
+   Les noms de jetons historiques sont conservés pour que les écrans
+   suivent sans réécriture. Correspondance :
+   - brand  → orange d'action (600 : boutons, texte blanc 4,7:1) ;
+   - gold   → orange des repères (600 : petits textes, 5,4:1) ;
+   - sand   → blancs et gris perle (surfaces, bordures) ;
+   - ink    → noir chaud (texte principal) ;
+   - slate  → gris neutres du texte secondaire et des fonds.
+   Familles à usage strictement sémantique :
+   - succes       → bonne réponse, validation, compte vérifié ;
+   - or, bronze   → médailles du classement et paliers de badges,
+                    et rien d'autre.
    ------------------------------------------------------------ */
+
+/* Les polices viennent de next/font, sous forme de variables posées sur
+   <html> : `inline` fait pointer les utilitaires directement dessus. */
+@theme inline {
+  --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--police-titre), ui-serif, Georgia, serif;
+}
 
 @theme {
   /* Point de rupture supplémentaire : beaucoup de téléphones utilisés
@@ -23,48 +55,83 @@
      très étroits du reste du mobile (Tailwind commence à 640 px). */
   --breakpoint-xs: 25rem;
 
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  /* `font-display` reste disponible pour les titres, sur la même famille. */
-  --font-display: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
 
-  --color-brand-50: #eff6f1;
-  --color-brand-100: #dbece1;
-  --color-brand-200: #b5d8c3;
-  --color-brand-300: #85bd9e;
-  --color-brand-400: #519d76;
-  --color-brand-500: #2f8058;
-  --color-brand-600: #216a48;
-  --color-brand-700: #1a573b;
-  --color-brand-800: #164731;
-  --color-brand-900: #123a29;
-  --color-brand-950: #0a2117;
+  /* Graisses allégées : une écriture fine et épurée (Inter est variable,
+     ces valeurs intermédiaires existent). */
+  --font-weight-medium: 450;
+  --font-weight-semibold: 550;
+  --font-weight-bold: 650;
 
-  --color-ink-900: #1b1f1c;
-  --color-ink-950: #111412;
+  /* Orange d'action. 600 : boutons et liens (blanc dessus : 4,7:1 ;
+     sur blanc : 4,7:1). 500 : l'orange de la marque, grands aplats,
+     barres de progression, icônes. */
+  --color-brand-50: #fff5f0;
+  --color-brand-100: #ffe7dc;
+  --color-brand-200: #ffcdb8;
+  --color-brand-300: #ffa98a;
+  --color-brand-400: #f47d55;
+  --color-brand-500: #e85a2b;
+  --color-brand-600: #c84a1c;
+  --color-brand-700: #a83d17;
+  --color-brand-800: #873213;
+  --color-brand-900: #6e2a11;
+  --color-brand-950: #3d1608;
 
-  --color-sand-50: #f8f8f6;
-  --color-sand-100: #f1f0ec;
-  --color-sand-200: #e6e4df;
-  --color-sand-300: #d5d2cb;
+  /* Noir chaud de la charte. */
+  --color-ink-900: #111111;
+  --color-ink-950: #0d0b0a;
 
-  --color-gold-300: #f4cd8a;
-  --color-gold-400: #e9a43f;
-  --color-gold-500: #d2861d;
-  --color-gold-600: #a4620f;
+  /* Blancs : 50 est le fond général, un blanc à peine chaud ; les cartes
+     sont blanc pur dessus. 200–300 : bordures. */
+  --color-sand-50: #faf9f7;
+  --color-sand-100: #f3f1ee;
+  --color-sand-200: #e7e4e0;
+  --color-sand-300: #d5d1cc;
 
-  /* Gris de texte : la gamme `slate` de Tailwind tire vers le bleu et
-     jurait avec les surfaces chaudes. Même échelle, teinte neutre. */
-  --color-slate-50: #fafaf9;
-  --color-slate-100: #f4f3f1;
-  --color-slate-200: #e6e4e1;
-  --color-slate-300: #d4d1cc;
-  --color-slate-400: #9b958f;
-  --color-slate-500: #716b65;
-  --color-slate-600: #56514c;
-  --color-slate-700: #423e3a;
-  --color-slate-800: #2a2724;
-  --color-slate-900: #1c1a18;
+  /* Orange des repères (micro-titres, marqueurs) : la même famille que
+     l'action, la charte n'a qu'un accent. 600 pour les petits textes. */
+  --color-gold-50: #fff5f0;
+  --color-gold-100: #ffe7dc;
+  --color-gold-200: #ffcdb8;
+  --color-gold-300: #ffa98a;
+  --color-gold-400: #f47d55;
+  --color-gold-500: #e85a2b;
+  --color-gold-600: #b8441c;
+  --color-gold-700: #923515;
+
+  /* Gris neutres, à peine chauds. slate-500 sur le fond : 5,6:1. */
+  --color-slate-50: #f8f7f6;
+  --color-slate-100: #f1efed;
+  --color-slate-200: #e5e2df;
+  --color-slate-300: #d1cdc9;
+  --color-slate-400: #9a958f;
+  --color-slate-500: #66615c;
+  --color-slate-600: #4a4a4a;
+  --color-slate-700: #383532;
+  --color-slate-800: #252321;
+  --color-slate-900: #161514;
+
+  /* Réussite : bonne réponse, validation. Jamais pour une action. */
+  --color-succes-50: #eaf7f0;
+  --color-succes-100: #d2eedf;
+  --color-succes-200: #a6dbbf;
+  --color-succes-500: #1f9a63;
+  --color-succes-600: #157f50;
+  --color-succes-700: #106641;
+  --color-succes-800: #0c5034;
+
+  /* Médailles et paliers de badges uniquement. */
+  --color-or-100: #fbefc9;
+  --color-or-300: #efd27a;
+  --color-or-700: #8a6410;
+  --color-bronze-100: #f6e2d3;
+  --color-bronze-300: #e3bfa2;
+  --color-bronze-700: #8a4b12;
+
+  /* Ombres teintées de noir chaud, jamais de noir pur. */
+  --shadow-surface: 0 1px 2px rgb(13 11 10 / 0.05);
+  --shadow-survol: 0 8px 24px -12px rgb(13 11 10 / 0.22);
 }
 
 /* ------------------------------------------------------------
@@ -91,17 +158,56 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
-  font-feature-settings: "ss01", "cv11";
+  font-feature-settings: "cv11";
   @apply bg-sand-50 font-sans text-ink-900 antialiased;
 }
 
 /* Les titres se resserrent légèrement : à grande taille, l'approche
-   par défaut d'une police d'interface paraît lâche. */
+   par défaut paraît lâche. */
 h1,
 h2,
 h3 {
   letter-spacing: -0.015em;
   text-wrap: balance;
+}
+
+/* Titres principaux et titres de section en Cormorant : c'est la voix
+   éditoriale de la plateforme. Les titres de rang inférieur restent
+   dans la police de lecture.
+   La famille est posée dans la couche de base : une classe `font-sans`
+   sur un titre la remplace. */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+}
+
+/* Tout ce qui est en Cormorant (titres et textes `font-display`) :
+   - graisse 500, quelle que soit la classe posée (beaucoup d'écrans
+     écrivent `font-semibold`, pensé pour l'ancienne police) : Cormorant
+     plus fin devient illisible aux petites tailles de l'interface ;
+   - `font-size-adjust` : Cormorant a un très petit œil. On le ramène
+     à la hauteur d'Inter, pour que les tailles prévues par les écrans
+     restent justes.
+   Règle volontairement hors couche pour primer sur les utilitaires. */
+h1:not(.font-sans),
+h2:not(.font-sans),
+.font-display {
+  font-weight: 500;
+  font-size-adjust: 0.5;
+}
+
+/* Micro-titre : le repère orange de la charte, au-dessus d'un
+   titre ou en tête d'un bloc. Une ou deux occurrences par écran. */
+@utility micro-titre {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-gold-600);
 }
 
 /* Les mots très longs (URL, codes, e-mails) coupent au lieu
@@ -146,7 +252,7 @@ iframe {
 
 /* ------------------------------------------------------------
    Mise au point clavier
-   Un anneau vert unique sur tout le site : la navigation au
+   Un anneau orange unique sur tout le site : la navigation au
    clavier doit être aussi lisible que la navigation à la souris.
    ------------------------------------------------------------ */
 
@@ -181,6 +287,18 @@ iframe {
   animation: lever 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Entrée douce d'une page de compte, sous le voile de transition. */
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
     .reveal {
@@ -208,12 +326,44 @@ iframe {
   animation: entree-ligne 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Bandeau défilant (page publique) : la liste est dupliquée, on la fait
+   glisser de la moitié de sa largeur pour une boucle sans couture. */
+@keyframes defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.defile {
+  animation: defile 48s linear infinite;
+}
+
+.defile:hover {
+  animation-play-state: paused;
+}
+
+/* Repère « Défiler » de la page publique : un trait qui descend en boucle. */
+@keyframes descente {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(200%);
+  }
+}
+
+.descente {
+  animation: descente 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .lever,
-  .entree-ligne {
+  .entree-ligne,
+  .defile,
+  .descente {
     animation: none;
   }
 }
@@ -245,5 +395,341 @@ iframe {
   .print-plain {
     border: 0 !important;
     box-shadow: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Champ à libellé flottant (écrans de compte) — voir ChampFlottant.
+   Le trait du haut passe au milieu du <legend> : le fieldset remonte
+   donc d'une demi-hauteur de légende pour que ce trait tombe pile sur
+   le bord du champ, là où se pose le libellé.
+   ------------------------------------------------------------------ */
+@layer components {
+  .champ-flottant {
+    position: relative;
+  }
+  .champ-flottant .champ-saisie {
+    display: block;
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.625rem 1rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: #fff; /* blanc, pour ressortir sur la carte crème */
+    color: var(--color-ink-950);
+    font-size: 16px; /* évite le zoom automatique d'iOS */
+    outline: none;
+    transition: background-color 180ms ease;
+  }
+  @media (min-width: 640px) {
+    .champ-flottant .champ-saisie {
+      font-size: 15px;
+    }
+  }
+  .champ-flottant .champ-saisie::placeholder {
+    color: transparent;
+  }
+  /* Au clic, le fond du champ se remplit d'orange clair et la bordure
+     s'efface : c'est l'aplat qui signale le focus, sans aucun trait. */
+  .champ-flottant .champ-saisie:focus {
+    background-color: var(--color-brand-100);
+  }
+  .champ-flottant .champ-saisie:focus ~ fieldset {
+    border-color: transparent;
+  }
+  .champ-flottant .champ-saisie:focus ~ label {
+    color: var(--color-brand-600);
+  }
+  /* Remplissage automatique : pas d'aplat jaune ou bleu du navigateur. */
+  .champ-flottant .champ-saisie:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 100px #fff inset;
+    -webkit-text-fill-color: var(--color-ink-950);
+  }
+  .champ-flottant fieldset {
+    position: absolute;
+    inset: -0.5rem 0 0;
+    margin: 0;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-sand-300);
+    border-radius: 0.75rem;
+    pointer-events: none;
+    min-width: 0;
+    transition: border-color 160ms ease;
+  }
+  .champ-flottant legend {
+    float: none;
+    width: auto;
+    max-width: 0.01px;
+    height: 1rem;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    transition: max-width 60ms ease;
+  }
+  .champ-flottant legend span {
+    display: inline-block;
+    padding: 0 0.3rem;
+  }
+  .champ-flottant label {
+    position: absolute;
+    top: 1.4375rem;
+    left: 1rem;
+    max-width: calc(100% - 2rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transform: translateY(-50%);
+    color: var(--color-slate-500);
+    font-size: 15px;
+    line-height: 1rem;
+    pointer-events: none;
+    transition:
+      top 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      left 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      font-size 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      color 180ms ease;
+  }
+  /* Dès qu'il y a du texte : le libellé monte sur la bordure, en orange. */
+  .champ-flottant .champ-saisie:not(:placeholder-shown) ~ label,
+  .champ-flottant .champ-saisie:autofill ~ label {
+    top: 0;
+    left: 1.05rem;
+    color: var(--color-brand-600);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .champ-flottant .champ-saisie:-webkit-autofill ~ label {
+    top: 0;
+    left: 1.05rem;
+    color: var(--color-brand-600);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .champ-flottant .champ-saisie:not(:placeholder-shown) ~ fieldset legend,
+  .champ-flottant .champ-saisie:autofill ~ fieldset legend {
+    max-width: 100%;
+    transition: max-width 120ms ease 40ms;
+  }
+  .champ-flottant .champ-saisie:-webkit-autofill ~ fieldset legend {
+    max-width: 100%;
+  }
+  /* Icône de début : le texte et le libellé au repos se décalent. Une
+     fois le libellé monté sur la bordure, il revient à gauche, au-dessus
+     de l'icône, dans l'encoche. */
+  .champ-flottant .champ-saisie:disabled {
+    cursor: not-allowed;
+    background-color: var(--color-sand-100);
+    color: var(--color-slate-500);
+  }
+  .champ-flottant.avec-icone .champ-saisie {
+    padding-left: 2.75rem;
+  }
+  .champ-flottant.avec-icone label {
+    left: 2.75rem;
+    max-width: calc(100% - 4rem);
+  }
+  .champ-flottant.avec-oeil .champ-saisie {
+    padding-right: 3rem;
+  }
+  .champ-icone {
+    position: absolute;
+    top: 1.4375rem;
+    left: 1rem;
+    display: flex;
+    transform: translateY(-50%);
+    color: var(--color-slate-400);
+    pointer-events: none;
+    transition: color 160ms ease;
+  }
+  .champ-flottant .champ-saisie:focus ~ .champ-icone,
+  .champ-flottant .champ-saisie:not(:placeholder-shown) ~ .champ-icone {
+    color: var(--color-brand-600);
+  }
+  .champ-oeil {
+    position: absolute;
+    top: 1.4375rem;
+    right: 0.375rem;
+    display: flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: var(--color-slate-500);
+    transform: translateY(-50%);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+  .champ-oeil:hover {
+    color: var(--color-ink-900);
+    background-color: rgb(13 11 10 / 0.05);
+  }
+  /* Zone de texte : même rythme que le champ, la première ligne tombe
+     à la hauteur de l'icône et du libellé au repos. */
+  .champ-flottant.zone .champ-saisie {
+    min-height: 6.5rem;
+    padding-top: 0.6875rem;
+    line-height: 1.5rem;
+    resize: vertical;
+  }
+  /* Liste déroulante : flèche du navigateur remplacée par un chevron. Elle
+     n'a jamais d'indication vide, donc son libellé reste sur la bordure. */
+  .champ-flottant.liste .champ-saisie {
+    appearance: none;
+    padding-right: 2.75rem;
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  .champ-chevron {
+    position: absolute;
+    top: 1.4375rem;
+    right: 1rem;
+    display: flex;
+    transform: translateY(-50%);
+    color: var(--color-slate-500);
+    pointer-events: none;
+  }
+  .champ-flottant .champ-saisie:focus ~ .champ-chevron {
+    color: var(--color-brand-600);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .champ-flottant label,
+    .champ-flottant legend {
+      transition: none;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+   Pages de compte sur téléphone et tablette : le formulaire est posé
+   sur la photo (FondMobile). Écriture blanche et fine, champs en verre
+   léger à fin trait blanc ; seul le bouton reste plein, en orange.
+   Hors couche : ces règles doivent battre les utilitaires de couleur.
+   ------------------------------------------------------------------ */
+@media (max-width: 1023.98px) {
+  .auth-photo {
+    color: #fff;
+  }
+  .auth-photo h1 {
+    color: #fff;
+    font-weight: 300;
+    letter-spacing: -0.025em;
+  }
+  .auth-photo p,
+  .auth-photo .text-slate-600,
+  .auth-photo .text-slate-500 {
+    color: rgb(255 255 255 / 0.78);
+    font-weight: 300;
+  }
+  .auth-photo .border-sand-200 {
+    border-color: rgb(255 255 255 / 0.18);
+  }
+  .auth-photo a.text-brand-700 {
+    color: #fff;
+    font-weight: 400;
+    text-decoration: underline;
+    text-decoration-color: var(--color-brand-400);
+    text-underline-offset: 4px;
+  }
+  /* La pastille « Retour » : du verre sur la photo. */
+  .auth-photo a.bg-sand-100 {
+    background: rgb(255 255 255 / 0.16);
+    color: #fff;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .auth-photo .champ-flottant .champ-saisie {
+    background: rgb(255 255 255 / 0.07);
+    color: #fff;
+    font-weight: 300;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .auth-photo .champ-flottant .champ-saisie:focus {
+    background: rgb(255 255 255 / 0.14);
+  }
+  .auth-photo .champ-flottant fieldset {
+    border-color: rgb(255 255 255 / 0.38);
+  }
+  .auth-photo .champ-flottant .champ-saisie:focus ~ fieldset {
+    border-color: rgb(255 255 255 / 0.85);
+  }
+  .auth-photo .champ-flottant label {
+    color: rgb(255 255 255 / 0.72);
+    font-weight: 300;
+  }
+  .auth-photo .champ-flottant .champ-saisie:focus ~ label,
+  .auth-photo .champ-flottant .champ-saisie:not(:placeholder-shown) ~ label,
+  .auth-photo .champ-flottant .champ-saisie:-webkit-autofill ~ label {
+    color: #fff;
+    font-weight: 400;
+  }
+  .auth-photo .champ-icone,
+  .auth-photo .champ-oeil {
+    color: rgb(255 255 255 / 0.7);
+  }
+  .auth-photo .champ-flottant .champ-saisie:focus ~ .champ-icone,
+  .auth-photo .champ-flottant .champ-saisie:not(:placeholder-shown) ~ .champ-icone {
+    color: #fff;
+  }
+  .auth-photo .champ-oeil:hover {
+    color: #fff;
+    background-color: rgb(255 255 255 / 0.12);
+  }
+  .auth-photo .champ-flottant .champ-saisie:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 100px rgb(38 33 30) inset;
+    -webkit-text-fill-color: #fff;
+  }
+}
+
+/* Hors couche, comme l'anneau global qu'elle doit battre : le champ
+   flottant signale son focus par la teinte et le libellé, sans anneau. */
+.champ-flottant .champ-saisie:focus-visible,
+.champ-sans-anneau:focus-visible {
+  outline: none;
+}
+
+/* Boutons « Retour » (composant Retour, pages de compte) : faute de survol,
+   le libellé se déroule à l'arrivée puis se replie. `backwards` et non
+   `both` : une fois l'animation finie, le survol reprend la main. */
+@keyframes revele-retour {
+  0%,
+  100% {
+    grid-template-columns: 0fr;
+  }
+  22%,
+  78% {
+    grid-template-columns: 1fr;
+  }
+}
+@keyframes revele-retour-texte {
+  0%,
+  12%,
+  88%,
+  100% {
+    opacity: 0;
+  }
+  28%,
+  72% {
+    opacity: 1;
+  }
+}
+/* Seulement sans survol (écrans tactiles) : avec une souris, le libellé
+   se révèle au passage du pointeur. */
+@media (hover: none) {
+  .revele-retour {
+    animation: revele-retour 2.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.7s backwards;
+  }
+  .revele-retour > span > span {
+    animation: revele-retour-texte 2.6s ease 0.7s backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .revele-retour,
+  .revele-retour > span > span {
+    animation: none;
   }
 }

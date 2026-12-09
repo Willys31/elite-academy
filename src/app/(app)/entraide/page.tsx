@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -15,8 +16,9 @@ import {
   TON_STATUT_BLOCAGE,
 } from "@/lib/entraide/entraide";
 import { Icone } from "@/components/icons";
-import { Alert, CLASSES_CHAMP } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { EcranTitre, Etiquette, LienOr, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { VoletMobile } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Entraide" };
 
@@ -124,31 +126,33 @@ export default async function EntraidePage({
       ) : null}
 
       {/* ---------- Filtres ---------- */}
-      <form method="get" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto]">
-        <select name="formation" defaultValue={filtres.formation ?? ""} className={CLASSES_CHAMP} aria-label="Formation">
+      {/* Sur téléphone, les filtres se replient derrière un bouton. */}
+      <VoletMobile libelle="Filtrer les points bloquants" className="mb-6">
+      <form method="get" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto_auto]">
+        <ListeFlottante label="Formation" icone="formation" name="formation" defaultValue={filtres.formation ?? ""}>
           <option value="">Toutes les formations</option>
           {[...formations.entries()].map(([id, titre]) => (
             <option key={id} value={id}>{titre}</option>
           ))}
-        </select>
-        <select name="competence" defaultValue={filtres.competence ?? ""} className={CLASSES_CHAMP} aria-label="Compétence">
+        </ListeFlottante>
+        <ListeFlottante label="Compétence" icone="cible" name="competence" defaultValue={filtres.competence ?? ""}>
           <option value="">Toutes les compétences</option>
           {[...competences.entries()].map(([id, nom]) => (
             <option key={id} value={id}>{nom}</option>
           ))}
-        </select>
-        <select name="statut" defaultValue={filtres.statut ?? ""} className={CLASSES_CHAMP} aria-label="Statut">
+        </ListeFlottante>
+        <ListeFlottante label="Statut" icone="validation" name="statut" defaultValue={filtres.statut ?? ""}>
           <option value="">Tous les statuts</option>
           {Object.entries(STATUT_BLOCAGE_LABELS).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
-        </select>
-        <select name="portee" defaultValue={filtres.portee ?? ""} className={CLASSES_CHAMP} aria-label="Portée">
+        </ListeFlottante>
+        <ListeFlottante label="Portée" icone="groupe" name="portee" defaultValue={filtres.portee ?? ""}>
           <option value="">Toutes les portées</option>
           {PORTEES.map((p) => (
             <option key={p} value={p}>{PORTEE_LABELS[p]}</option>
           ))}
-        </select>
+        </ListeFlottante>
         <div className="flex gap-2">
           <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">
             Filtrer
@@ -160,6 +164,7 @@ export default async function EntraidePage({
           ) : null}
         </div>
       </form>
+      </VoletMobile>
 
       <SectionTitre compte={visibles.length}>Points bloquants</SectionTitre>
       {visibles.length === 0 ? (
@@ -176,7 +181,7 @@ export default async function EntraidePage({
               <li key={b.id}>
                 <Link
                   href={`/entraide/${b.id}`}
-                  className="group block h-full rounded-xl border border-sand-200 bg-white p-5 shadow-[0_1px_2px_rgba(17,20,18,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                  className="group block h-full rounded-xl border border-sand-200 bg-white p-5 shadow-[0_1px_2px_rgba(28,20,40,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(28,20,40,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <Etiquette ton={TON_STATUT_BLOCAGE[b.status] ?? "neutre"}>

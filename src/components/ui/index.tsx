@@ -2,8 +2,8 @@
  * Primitives d'interface partagées – volontairement simples.
  * Chaque composant sépare structure et affichage, sans logique métier.
  *
- * Habillage : surfaces blanches à bordure fine, vert d'action, ambre
- * pour les réussites. L'API n'a pas bougé : c'est ce qui permet de
+ * Habillage (charte Elite Experience) : surfaces blanches sur fond blanc,
+ * orange pour l'action, orange foncé pour les repères. L'API n'a pas bougé : c'est ce qui permet de
  * rhabiller tous les écrans sans toucher à leur structure, donc sans
  * risquer d'en casser la logique.
  *
@@ -21,6 +21,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { IconeAnimee } from "@/components/IconeAnimee";
 
 /**
  * Bouton de retour standard : présent en tête de chaque écran, y compris
@@ -30,11 +31,44 @@ import type { ReactNode } from "react";
 export { Retour } from "@/components/nav/Retour";
 
 /**
- * Carte de contenu. `flush` supprime la marge intérieure pour les cartes
- * qui contiennent un tableau ou un média bord à bord : passer `p-0` par
- * `className` ne suffit pas, Tailwind n'arbitre pas les conflits de
- * classes et l'ordre du fichier CSS généré l'emporte.
+ * Surface de contenu : la seule implémentation des cartes du site
+ * (`Card` ici, `Panneau` dans `@/components/app`).
+ *
+ * `flush` supprime la marge intérieure pour les cartes qui contiennent un
+ * tableau ou un média bord à bord : passer `p-0` par `className` ne
+ * suffit pas, Tailwind n'arbitre pas les conflits de classes et l'ordre
+ * du fichier CSS généré l'emporte.
  */
+export function Panneau({
+  children,
+  className = "",
+  flush = false,
+  ton = "papier",
+}: {
+  children: ReactNode;
+  className?: string;
+  flush?: boolean;
+  /**
+   * `papier` : surface blanche courante.
+   * `or` : surface de réussite (certificats, maîtrise atteinte), teintée
+   *   orange des repères — le nom date de l'ancienne charte.
+   * `encre` : surface d'appel d'un écran, noir profond — une seule par écran.
+   */
+  ton?: "papier" | "or" | "encre";
+}) {
+  const tons = {
+    papier: "border-sand-200 bg-white shadow-surface",
+    or: "border-gold-200 bg-gold-50",
+    encre: "border-ink-950 bg-ink-950 text-white",
+  }[ton];
+  return (
+    <div className={`rounded-xl border ${tons} ${flush ? "" : "p-5 sm:p-6"} ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+/** Carte de contenu : `Panneau` sur papier, sous son nom historique. */
 export function Card({
   children,
   className = "",
@@ -45,13 +79,9 @@ export function Card({
   flush?: boolean;
 }) {
   return (
-    <div
-      className={`rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(17,20,18,0.04)] ${
-        flush ? "" : "p-4 sm:p-6"
-      } ${className}`}
-    >
+    <Panneau className={className} flush={flush}>
       {children}
-    </div>
+    </Panneau>
   );
 }
 
@@ -83,8 +113,8 @@ export function Label({ htmlFor, children }: { htmlFor: string; children: ReactN
 /** Base commune aux champs : 16 px sur mobile (pas de zoom iOS), 14 px ensuite. */
 export const CLASSES_CHAMP =
   "block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 " +
-  "shadow-[0_1px_2px_rgba(17,20,18,0.04)] placeholder:text-slate-400 outline-none transition duration-150 " +
-  "hover:border-slate-300 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15 " +
+  "shadow-[0_1px_2px_rgba(28,20,40,0.04)] placeholder:text-slate-400 outline-none transition duration-150 " +
+  "hover:border-slate-300 focus:border-transparent focus:bg-brand-100 champ-sans-anneau " +
   "disabled:cursor-not-allowed disabled:bg-sand-100 disabled:text-slate-500 sm:text-sm";
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
@@ -107,10 +137,10 @@ export const BASE_BOUTON =
   "disabled:cursor-not-allowed disabled:opacity-55";
 
 export const BOUTON_PRINCIPAL =
-  "bg-brand-700 text-white shadow-[0_1px_2px_rgba(17,20,18,0.16),inset_0_1px_0_rgba(255,255,255,0.1)] hover:bg-brand-800";
+  "bg-brand-600 text-white shadow-[0_1px_2px_rgb(28_20_40/0.2),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-brand-700";
 
 export const BOUTON_SOBRE =
-  "border border-sand-300 bg-white font-medium text-ink-900 shadow-[0_1px_2px_rgba(17,20,18,0.05)] hover:border-slate-300 hover:bg-sand-50";
+  "border border-sand-300 bg-white font-medium text-ink-900 shadow-[0_1px_2px_rgba(28,20,40,0.05)] hover:border-slate-300 hover:bg-sand-50";
 
 export function PrimaryButton(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -190,7 +220,7 @@ export function LienTexte({
 
 /** Réaction au survol d'une carte cliquable. Même geste que `PanneauLien`. */
 export const SURVOL_CARTE =
-  "transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)]";
+  "transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-survol";
 
 export function Alert({
   kind,
@@ -201,7 +231,7 @@ export function Alert({
 }) {
   const styles = {
     error: "border-red-200 bg-red-50 text-red-800",
-    success: "border-brand-200 bg-brand-50 text-brand-900",
+    success: "border-succes-200 bg-succes-50 text-succes-800",
     info: "border-sand-300 bg-sand-100 text-ink-900",
   }[kind];
   return (
@@ -214,17 +244,34 @@ export function Alert({
   );
 }
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+/**
+ * État vide : la seule implémentation du site (`EmptyState` ici, `Vide`
+ * dans `@/components/app`). Il ne se contente pas de constater
+ * l'absence : quand c'est possible, il propose l'action qui la fait
+ * disparaître, sinon l'écran est un cul-de-sac.
+ */
+export function Vide({
+  titre,
+  texte,
+  action,
+}: {
+  titre: string;
+  texte?: string;
+  action?: ReactNode;
+}) {
   return (
-    <div className="rounded-xl border border-dashed border-sand-300 bg-white px-6 py-10 text-center sm:py-12">
-      <p className="text-base font-semibold text-ink-900">{title}</p>
-      {hint ? (
-        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
-          {hint}
-        </p>
+    <div className="rounded-xl border border-dashed border-sand-300 bg-white/70 px-6 py-12 text-center">
+      <p className="text-base font-semibold text-ink-900">{titre}</p>
+      {texte ? (
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500">{texte}</p>
       ) : null}
+      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
     </div>
   );
+}
+
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return <Vide titre={title} texte={hint} />;
 }
 
 /**
@@ -233,9 +280,9 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
  * apprenant.
  */
 export const TONS_PASTILLE = {
-  neutre: "bg-sand-100 text-slate-700 ring-sand-300/70",
-  or: "bg-gold-300/25 text-gold-600 ring-gold-400/40",
-  succes: "bg-brand-50 text-brand-700 ring-brand-200",
+  neutre: "bg-slate-100 text-slate-700 ring-slate-200",
+  or: "bg-gold-50 text-gold-600 ring-gold-200",
+  succes: "bg-succes-50 text-succes-700 ring-succes-200",
   alerte: "bg-red-50 text-red-700 ring-red-200",
 } as const;
 
@@ -253,6 +300,48 @@ export function Badge({
       {children}
     </span>
   );
+}
+
+/**
+ * Pastille d'avancement d'une étape (leçon, activité, module) :
+ * - `a_faire` : anneau neutre, rien à signaler ;
+ * - `en_cours` : anneau orange, c'est là que l'on reprend ;
+ * - `termine` : disque vert coché.
+ * La forme change avec l'état (anneau vide, point, coche) : l'état se lit
+ * sans dépendre des couleurs. Décorative : le texte voisin doit dire
+ * l'état (badge « Terminée », libellé d'action…).
+ */
+export function StatutEtape({
+  etat,
+  className = "",
+}: {
+  etat: "a_faire" | "en_cours" | "termine";
+  className?: string;
+}) {
+  const base = `inline-flex size-5 shrink-0 items-center justify-center rounded-full ${className}`;
+  if (etat === "termine") {
+    return (
+      <span aria-hidden className={`${base} bg-succes-500 text-white`}>
+        {/* La coche se trace à l'apparition : petit moment de réussite. */}
+        <IconeAnimee
+          nom="coche"
+          repli="coche"
+          lecture="apparition"
+          teinte={{ trait: "#ffffff", accent: "#ffffff" }}
+          className="size-3.5"
+          epaisseurRepli={3}
+        />
+      </span>
+    );
+  }
+  if (etat === "en_cours") {
+    return (
+      <span aria-hidden className={`${base} border-2 border-brand-600`}>
+        <span className="size-2 rounded-full bg-brand-600" />
+      </span>
+    );
+  }
+  return <span aria-hidden className={`${base} border-2 border-slate-300`} />;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -59,7 +60,7 @@ export default async function ResultatsPage({
         <Vide
           titre="Vous n'encadrez aucune formation"
           texte="Les résultats sont réservés aux formateurs, concepteurs et responsables d'une organisation. Si c'est une erreur, demandez à votre administrateur de vérifier votre rôle."
-          action={<LienSobre href="/accueil">Retour au tableau de bord</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour au tableau de bord</Retour>}
         />
       </div>
     );
@@ -220,24 +221,13 @@ export default async function ResultatsPage({
       <Panneau className="mb-6">
         <form method="get" className="flex flex-wrap items-end gap-3">
           <div className="min-w-56 flex-1">
-            <label
-              htmlFor="formation"
-              className="mb-1.5 block text-sm font-medium text-ink-900"
-            >
-              Formation
-            </label>
-            <select
-              id="formation"
-              name="formation"
-              defaultValue={choisie.id}
-              className="block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15 sm:text-sm"
-            >
+            <ListeFlottante label="Formation" icone="formation" id="formation" name="formation" defaultValue={choisie.id}>
               {formations.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.title}
                 </option>
               ))}
-            </select>
+            </ListeFlottante>
           </div>
           <button
             type="submit"

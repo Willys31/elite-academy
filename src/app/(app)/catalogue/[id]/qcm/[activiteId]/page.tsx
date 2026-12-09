@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import Link from "next/link";
+import { Retour } from "@/components/nav/Retour";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,17 +27,7 @@ import {
   supprimerQuestion,
 } from "@/app/(app)/catalogue/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import {
-  Alert,
-  Badge,
-  Card,
-  EmptyState,
-  Input,
-  Label,
-  PageTitle,
-  Select,
-  Textarea,
-} from "@/components/ui";
+import { Alert, Badge, Card, EmptyState, PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Éditeur de QCM" };
 
@@ -103,14 +95,9 @@ export default async function EditeurQcmPage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="mb-2 text-sm">
-        <Link
-          href={`/catalogue/${formation.id}/modifier`}
-          className="text-brand-600 hover:underline"
-        >
-          ← Éditeur de {formation.title}
-        </Link>
-      </p>
+      <Retour href={`/catalogue/${formation.id}/modifier`} historique={false}>
+        Éditeur de {formation.title}
+      </Retour>
       <PageTitle>QCM — {activite.title}</PageTitle>
       <div className="-mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">
         <Badge>{STATUS_LABELS[statut]}</Badge>
@@ -246,15 +233,7 @@ export default async function EditeurQcmPage({
             <input type="hidden" name="activity_id" value={activite.id} />
             <input type="hidden" name="type" value={typeChoisi} />
             <div>
-              <Label htmlFor="prompt">
-                {typeChoisi === "true_false" ? "Affirmation" : "Énoncé"}
-              </Label>
-              <Textarea
-                id="prompt"
-                name="prompt"
-                rows={typeChoisi === "open" ? 3 : 2}
-                required
-                placeholder={
+              <ZoneFlottante label={typeChoisi === "true_false" ? "Affirmation" : "Énoncé"} aide={
                   typeChoisi === "true_false"
                     ? "Ex. : Un entretien de recadrage se prépare par écrit."
                     : typeChoisi === "short_answer"
@@ -262,42 +241,38 @@ export default async function EditeurQcmPage({
                       : typeChoisi === "open"
                         ? "Ex. : Décrivez comment vous aborderiez ce conflit, en justifiant vos choix."
                         : undefined
-                }
-              />
+                } icone="ampoule"
+                id="prompt"
+                name="prompt"
+                rows={typeChoisi === "open" ? 3 : 2}
+                required />
             </div>
 
             <ChampsDuType type={typeChoisi} />
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <Label htmlFor="difficulty">Difficulté</Label>
-                <Select id="difficulty" name="difficulty" defaultValue="1">
+                <ListeFlottante label="Difficulté" icone="flamme" id="difficulty" name="difficulty" defaultValue="1">
                   {[1, 2, 3, 4, 5].map((d) => (
                     <option key={d} value={d}>
                       {d}/5
                     </option>
                   ))}
-                </Select>
+                </ListeFlottante>
               </div>
               <div>
-                <Label htmlFor="competency_id">Compétence évaluée</Label>
-                <Select id="competency_id" name="competency_id" defaultValue="">
+                <ListeFlottante label="Compétence évaluée" icone="cible" id="competency_id" name="competency_id" defaultValue="">
                   <option value="">— Aucune —</option>
                   {(competences ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
-                </Select>
+                </ListeFlottante>
               </div>
             </div>
             <div>
-              <Label htmlFor="explanation">
-                {typeChoisi === "open"
-                  ? "Explication (affichée à l'apprenant une fois la question notée)"
-                  : "Explication (affichée après correction)"}
-              </Label>
-              <Textarea id="explanation" name="explanation" rows={2} />
+              <ZoneFlottante label={typeChoisi === "open" ? "Explication (affichée à l'apprenant une fois la question notée)" : "Explication (affichée après correction)"} icone="ampoule" id="explanation" name="explanation" rows={2} />
             </div>
           </AuthForm>
         </Card>
@@ -314,22 +289,23 @@ function ChampsDuType({ type }: { type: TypeQuestion }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
             <div key={i}>
-              <Label htmlFor={`opt_${i}`}>
-                Option {i + 1}
-                {i < 2 ? " (obligatoire)" : " (facultatif)"}
-              </Label>
-              <Input id={`opt_${i}`} name={`opt_${i}`} required={i < 2} />
+              <ChampFlottant
+                id={`opt_${i}`}
+                name={`opt_${i}`}
+                required={i < 2}
+                label={`Option ${i + 1}${i < 2 ? "" : " (facultatif)"}`}
+                icone="coche"
+              />
             </div>
           ))}
         </div>
         <div className="sm:max-w-xs">
-          <Label htmlFor="bonne">Bonne réponse</Label>
-          <Select id="bonne" name="bonne" required defaultValue="0">
+          <ListeFlottante label="Bonne réponse" icone="coche" id="bonne" name="bonne" required defaultValue="0">
             <option value="0">Option 1</option>
             <option value="1">Option 2</option>
             <option value="2">Option 3</option>
             <option value="3">Option 4</option>
-          </Select>
+          </ListeFlottante>
         </div>
       </>
     );
@@ -367,14 +343,11 @@ function ChampsDuType({ type }: { type: TypeQuestion }) {
   if (type === "short_answer") {
     return (
       <div>
-        <Label htmlFor="accepted">Réponses acceptées (une par ligne)</Label>
-        <Textarea
+        <ZoneFlottante label="Réponses acceptées (une par ligne)" aide={"Ex. :\nméthode DESC\nDESC"} icone="crayon"
           id="accepted"
           name="accepted"
           rows={3}
-          required
-          placeholder={"Ex. :\nméthode DESC\nDESC"}
-        />
+          required />
         <p className="mt-1 text-xs text-slate-500">
           La comparaison ignore majuscules, accents et espaces. La première
           ligne est la réponse montrée à l&apos;apprenant après correction.
@@ -385,13 +358,10 @@ function ChampsDuType({ type }: { type: TypeQuestion }) {
 
   return (
     <div>
-      <Label htmlFor="rubric">Éléments attendus (grille du correcteur, facultatif)</Label>
-      <Textarea
+      <ZoneFlottante label="Éléments attendus (grille du correcteur, facultatif)" aide="Ex. : nomme le conflit sans juger ; propose un temps d'écoute ; fixe une règle commune."
         id="rubric"
         name="rubric"
-        rows={3}
-        placeholder="Ex. : nomme le conflit sans juger ; propose un temps d'écoute ; fixe une règle commune."
-      />
+        rows={3} />
       <p className="mt-1 text-xs text-slate-500">
         Visible du correcteur seulement, jamais de l&apos;apprenant. La
         réponse est corrigée automatiquement sur cette base.

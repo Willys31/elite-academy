@@ -1,12 +1,13 @@
 "use client";
 
+import { ChampFlottant, ListeFlottante } from "@/components/public/ChampFlottant";
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/app/(app)/catalogue/actions";
 import { importerDocument } from "@/app/(app)/catalogue/importer/actions";
 import { TeleverseurFichier, type FichierTermine } from "@/components/stockage/TeleverseurFichier";
 import { JaugeStockage } from "@/components/stockage/JaugeStockage";
 import { ACCEPT_IMPORT, formaterTaille, TAILLE_MAX_EXTRACTION } from "@/lib/stockage/limites";
-import { Alert, Input, Label, Select } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { GoldButton } from "@/components/public";
 
 export interface OrganisationImport {
@@ -64,8 +65,7 @@ export function FormulaireImport({ organisations }: { organisations: Organisatio
       {state.success ? <Alert kind="success">{state.success}</Alert> : null}
 
       <div>
-        <Label htmlFor="organization_id">Organisation</Label>
-        <Select
+        <ListeFlottante label="Organisation" icone="organisation"
           id="organization_id"
           name="organization_id"
           required
@@ -78,7 +78,7 @@ export function FormulaireImport({ organisations }: { organisations: Organisatio
               {o.name}
             </option>
           ))}
-        </Select>
+        </ListeFlottante>
         {/* Un <select> désactivé n'est pas soumis : le champ caché porte la valeur. */}
         {verrouille ? <input type="hidden" name="organization_id" value={orgId} /> : null}
         {org ? (
@@ -178,8 +178,7 @@ export function FormulaireImport({ organisations }: { organisations: Organisatio
       </fieldset>
 
       <div>
-        <Label htmlFor="title">Titre de la formation (facultatif)</Label>
-        <Input id="title" name="title" placeholder="Par défaut : le nom du fichier" />
+        <ChampFlottant label="Titre de la formation (facultatif)" aide="Par défaut : le nom du fichier" icone="crayon" id="title" name="title" />
       </div>
 
       <GoldButton type="submit" disabled={pending || !source} className="w-full">

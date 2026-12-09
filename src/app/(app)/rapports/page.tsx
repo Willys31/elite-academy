@@ -12,6 +12,7 @@ import {
   type InscriptionBrute,
 } from "@/lib/rapports/rapports";
 import { TableScroll } from "@/components/ui";
+import { Onglets } from "@/components/mobile";
 import {
   Chiffre,
   EcranTitre,
@@ -69,7 +70,7 @@ export default async function RapportsPage({
         <Vide
           titre="Aucune organisation à suivre"
           texte="Les rapports sont réservés aux responsables et administrateurs d'organisation. Un formateur suit ses propres groupes depuis l'écran Résultats."
-          action={<LienSobre href="/accueil">Retour au tableau de bord</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour au tableau de bord</Retour>}
         />
       </div>
     );
@@ -209,99 +210,119 @@ export default async function RapportsPage({
             />
           </dl>
 
-          <section aria-label="Par formation" className="mb-8">
-            <SectionTitre compte={formations.length}>
-              Par formation
-            </SectionTitre>
-            <p className="-mt-2 mb-4 text-sm text-slate-500">
-              Les formations les moins abouties sont en tête : c&apos;est là que
-              votre attention vaut le plus.
-            </p>
-            <Panneau flush>
-              <TableScroll>
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-sand-200 text-left">
-                      <Th>Formation</Th>
-                      <Th>Inscrits</Th>
-                      <Th>En cours</Th>
-                      <Th>Achevées</Th>
-                      <Th>Certificats</Th>
-                      <Th>Achèvement</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {formations.map((f) => (
-                      <tr
-                        key={f.courseId}
-                        className="border-b border-sand-100 align-top last:border-0"
-                      >
-                        <td className="px-5 py-4">
-                          <p className="font-medium text-ink-900">{f.titre}</p>
-                          {f.desinscriptions > 0 ? (
-                            <p className="mt-0.5 text-xs text-slate-500">
-                              {f.desinscriptions} désinscription
-                              {f.desinscriptions > 1 ? "s" : ""}
-                            </p>
-                          ) : null}
-                        </td>
-                        <Td>{f.inscrits}</Td>
-                        <Td>{f.enCours}</Td>
-                        <Td>{f.achevees}</Td>
-                        <Td>{f.certificats}</Td>
-                        <td className="min-w-[8rem] px-5 py-4">
-                          <CelluleTaux taux={f.tauxAchevement} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableScroll>
-            </Panneau>
-          </section>
-
-          <section aria-label="Par apprenant">
-            <SectionTitre compte={apprenants.length}>Par apprenant</SectionTitre>
-            <p className="-mt-2 mb-4 text-sm text-slate-500">
-              Même classement : ceux qui avancent le moins apparaissent en
-              premier.
-            </p>
-            <Panneau flush>
-              <TableScroll>
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-sand-200 text-left">
-                      <Th>Apprenant</Th>
-                      <Th>Inscriptions</Th>
-                      <Th>En cours</Th>
-                      <Th>Achevées</Th>
-                      <Th>Certificats</Th>
-                      <Th>Achèvement</Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {apprenants.map((a) => (
-                      <tr
-                        key={a.userId}
-                        className="border-b border-sand-100 align-top last:border-0"
-                      >
-                        <td className="px-5 py-4 font-medium text-ink-900">
-                          {a.nom}
-                        </td>
-                        <Td>{a.inscriptions}</Td>
-                        <Td>{a.enCours}</Td>
-                        <Td>{a.achevees}</Td>
-                        <Td>{a.certificats}</Td>
-                        <td className="min-w-[8rem] px-5 py-4">
-                          <CelluleTaux taux={a.tauxAchevement} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableScroll>
-            </Panneau>
-          </section>
+          {/* Téléphone : une table à la fois (onglets) ; sur grand écran,
+              les deux tables restent l'une sous l'autre. */}
+          <Onglets
+            libelle="Vues du rapport"
+            onglets={[
+              {
+                id: "formations",
+                libelle: "Par formation",
+                compte: formations.length,
+                contenu: (
+                <section aria-label="Par formation" className="mb-8">
+                  <SectionTitre compte={formations.length}>
+                    Par formation
+                  </SectionTitre>
+                  <p className="-mt-2 mb-4 text-sm text-slate-500">
+                    Les formations les moins abouties sont en tête : c&apos;est là que
+                    votre attention vaut le plus.
+                  </p>
+                  <Panneau flush>
+                    <TableScroll>
+                      <table className="min-w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-sand-200 text-left">
+                            <Th>Formation</Th>
+                            <Th>Inscrits</Th>
+                            <Th>En cours</Th>
+                            <Th>Achevées</Th>
+                            <Th>Certificats</Th>
+                            <Th>Achèvement</Th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {formations.map((f) => (
+                            <tr
+                              key={f.courseId}
+                              className="border-b border-sand-100 align-top last:border-0"
+                            >
+                              <td className="px-5 py-4">
+                                <p className="font-medium text-ink-900">{f.titre}</p>
+                                {f.desinscriptions > 0 ? (
+                                  <p className="mt-0.5 text-xs text-slate-500">
+                                    {f.desinscriptions} désinscription
+                                    {f.desinscriptions > 1 ? "s" : ""}
+                                  </p>
+                                ) : null}
+                              </td>
+                              <Td>{f.inscrits}</Td>
+                              <Td>{f.enCours}</Td>
+                              <Td>{f.achevees}</Td>
+                              <Td>{f.certificats}</Td>
+                              <td className="min-w-[8rem] px-5 py-4">
+                                <CelluleTaux taux={f.tauxAchevement} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </TableScroll>
+                  </Panneau>
+                </section>
+                ),
+              },
+              {
+                id: "apprenants",
+                libelle: "Par apprenant",
+                compte: apprenants.length,
+                contenu: (
+                <section aria-label="Par apprenant">
+                  <SectionTitre compte={apprenants.length}>Par apprenant</SectionTitre>
+                  <p className="-mt-2 mb-4 text-sm text-slate-500">
+                    Même classement : ceux qui avancent le moins apparaissent en
+                    premier.
+                  </p>
+                  <Panneau flush>
+                    <TableScroll>
+                      <table className="min-w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-sand-200 text-left">
+                            <Th>Apprenant</Th>
+                            <Th>Inscriptions</Th>
+                            <Th>En cours</Th>
+                            <Th>Achevées</Th>
+                            <Th>Certificats</Th>
+                            <Th>Achèvement</Th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {apprenants.map((a) => (
+                            <tr
+                              key={a.userId}
+                              className="border-b border-sand-100 align-top last:border-0"
+                            >
+                              <td className="px-5 py-4 font-medium text-ink-900">
+                                {a.nom}
+                              </td>
+                              <Td>{a.inscriptions}</Td>
+                              <Td>{a.enCours}</Td>
+                              <Td>{a.achevees}</Td>
+                              <Td>{a.certificats}</Td>
+                              <td className="min-w-[8rem] px-5 py-4">
+                                <CelluleTaux taux={a.tauxAchevement} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </TableScroll>
+                  </Panneau>
+                </section>
+                ),
+              },
+            ]}
+          />
         </>
       )}
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Retour } from "@/components/nav/Retour";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -85,14 +85,9 @@ export default async function ActiviteSessionPage({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="mb-2 text-sm">
-        <Link
-          href={`/sessions/${session.id}/participer`}
-          className="text-brand-600 hover:underline"
-        >
-          ← {session.title}
-        </Link>
-      </p>
+      <Retour href={`/sessions/${session.id}/participer`} historique={false}>
+        {session.title}
+      </Retour>
       <PageTitle>{activite.title}</PageTitle>
 
       {redigee ? (

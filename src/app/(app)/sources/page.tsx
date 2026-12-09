@@ -14,6 +14,7 @@ import { formaterTaille } from "@/lib/stockage/limites";
 import { JaugeStockage } from "@/components/stockage/JaugeStockage";
 import { DangerForm } from "@/components/ui/DangerForm";
 import { Badge, Card, EmptyState, PageTitle, Retour, SecondaryLink } from "@/components/ui";
+import { Rail } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Sources" };
 
@@ -163,17 +164,18 @@ export default async function SourcesPage({
       {organisationsGerees.length > 0 ? (
         <section aria-label="Stockage" className="mb-6">
           <h2 className="mb-3 text-lg font-semibold">Stockage</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Téléphone : une jauge par organisation, en défilement de côté. */}
+          <Rail libelle="Stockage par organisation" grille="md:grid-cols-2 lg:grid-cols-3" largeur="w-[72%]">
             {organisationsGerees.map((o) => {
               const u = usagesStockage.get(o.id);
               return (
-                <Card key={o.id}>
+                <Card key={o.id} className="h-full">
                   <p className="mb-2 truncate text-sm font-medium">{o.name}</p>
                   <JaugeStockage usage={u?.usage ?? 0} quota={u?.quota ?? 0} compact />
                 </Card>
               );
             })}
-          </div>
+          </Rail>
         </section>
       ) : null}
 
@@ -183,7 +185,10 @@ export default async function SourcesPage({
           hint="Les fichiers versés depuis « Importer un document » ou depuis une leçon apparaîtront ici."
         />
       ) : (
-        <div className="space-y-3">
+        /* Téléphone : les documents défilent de côté (barre de
+           progression) au lieu d'une colonne de plusieurs écrans ; liste
+           verticale inchangée au-delà. */
+        <Rail libelle="Documents" grille="md:grid-cols-1" largeur="w-[86%]">
           {sources.map((s) => {
             const owner = Array.isArray(s.owner) ? s.owner[0] : s.owner;
             const org = Array.isArray(s.organization)
@@ -197,7 +202,7 @@ export default async function SourcesPage({
               s.owner_id === user.id;
 
             return (
-              <Card key={s.id}>
+              <Card key={s.id} className="h-full">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="font-medium break-words">{s.title}</p>
@@ -263,7 +268,7 @@ export default async function SourcesPage({
               </Card>
             );
           })}
-        </div>
+        </Rail>
       )}
     </div>
   );

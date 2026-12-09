@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -20,6 +21,7 @@ import {
   type ProfilBrut,
 } from "@/lib/utilisateurs/annuaire";
 import { TableScroll } from "@/components/ui";
+import { VoletMobile } from "@/components/mobile";
 import {
   Chiffre,
   EcranTitre,
@@ -77,7 +79,7 @@ export default async function UtilisateursPage({
         <Vide
           titre="Annuaire réservé à l'encadrement"
           texte="Seuls les administrateurs Elite Experience et les responsables d'organisation consultent l'annuaire des comptes. Si vous pensez qu'il s'agit d'une erreur, demandez la vérification de votre rôle."
-          action={<LienSobre href="/accueil">Retour au tableau de bord</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour au tableau de bord</Retour>}
         />
       </div>
     );
@@ -164,7 +166,13 @@ export default async function UtilisateursPage({
         />
       </dl>
 
-      <Panneau className="mb-6">
+      {/* Téléphone : la recherche et les filtres se replient derrière un
+          bouton ; la liste des comptes remonte d'un écran. */}
+      <VoletMobile
+        className="mb-6"
+        libelle={filtre ? "Modifier la recherche (filtres actifs)" : "Rechercher et filtrer"}
+      >
+      <Panneau>
         <form method="get" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <label
@@ -221,6 +229,7 @@ export default async function UtilisateursPage({
           </div>
         </form>
       </Panneau>
+      </VoletMobile>
 
       <SectionTitre compte={lignes.length}>
         {filtre ? "Comptes correspondants" : "Tous les comptes"}
@@ -293,17 +302,13 @@ function ChampSelect({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink-900">
-        {label}
-      </label>
-      <select
+      <ListeFlottante label={label}
         id={id}
         name={id}
         defaultValue={valeur}
-        className="block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 outline-none transition duration-200 hover:bg-white focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15 sm:text-sm"
-      >
+        className="block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 outline-none transition duration-200 hover:bg-white focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15 sm:text-sm">
         {children}
-      </select>
+      </ListeFlottante>
     </div>
   );
 }

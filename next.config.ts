@@ -1,9 +1,31 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Dossier de sortie : `.next` par défaut. NEXT_DIST_DIR permet de bâtir
+  // une version de production à côté du serveur de développement, sans
+  // qu'ils s'écrasent l'un l'autre (mesures de vitesse en local).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Sécurité : ne jamais exposer de secrets ici.
   // Seules les variables préfixées NEXT_PUBLIC_ sont visibles côté navigateur.
   poweredByHeader: false,
+  // En développement, un téléphone du même Wi-Fi ouvre le site par l'adresse
+  // locale du PC : on l'autorise à charger les fichiers du serveur de dev.
+  allowedDevOrigins: ["192.168.1.*"],
+  // Application installable : le service worker doit toujours être relu
+  // (sinon une nouvelle version tarde à arriver chez les utilisateurs) et
+  // ne charger que des scripts du site.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   // Analyseurs de documents chargés par Node au runtime, jamais bundlés :
   // pdf-parse embarque un worker pdfjs minifié que webpack casse
   // (« Object.defineProperty called on non-object »). Depuis sa version 2,
@@ -31,6 +53,29 @@ const nextConfig: NextConfig = {
       "./node_modules/@napi-rs/**/*",
       "./node_modules/mammoth/**/*",
     ],
+  },
+  // En développement, Tailwind 4 fait surveiller tout le dossier du projet,
+  // sans tenir compte du .gitignore. Les journaux écrits en continu par les
+  // outils locaux (captures Playwright) relançaient alors la compilation
+  // en boucle : chaque reconstruction écrivait une ligne de journal, qui
+  // déclenchait la reconstruction suivante.
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: [
+          "**/node_modules/**",
+          "**/.git/**",
+          "**/.next/**",
+          "**/.playwright-mcp/**",
+          // Rendus Blender et séquence d'images de la page d'accueil : des
+          // centaines de fichiers binaires, écrits en continu pendant un rendu.
+          "**/3d/**",
+          "**/public/landing/**",
+        ],
+      };
+    }
+    return config;
   },
   experimental: {
     serverActions: {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ import {
   type TriSituations,
 } from "@/lib/situations/situations";
 import { Icone } from "@/components/icons";
-import { Alert, CLASSES_CHAMP } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { EcranTitre, Etiquette, LienOr, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
 
 export const metadata: Metadata = { title: "Situations de travail" };
@@ -175,7 +176,7 @@ export default async function SituationsPage({
       {vedette ? (
         <section className="mb-10">
           <SectionTitre>Situation de la semaine</SectionTitre>
-          <Link href={`/situations/${vedette.id}`} className="block rounded-xl border border-gold-400/60 bg-gradient-to-br from-white to-gold-300/15 p-6 shadow-[0_1px_2px_rgba(17,20,18,0.05)] transition-[box-shadow] duration-150 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)]">
+          <Link href={`/situations/${vedette.id}`} className="block rounded-xl border border-gold-400/60 bg-gradient-to-br from-white to-gold-300/15 p-6 shadow-[0_1px_2px_rgba(28,20,40,0.05)] transition-[box-shadow] duration-150 hover:shadow-[0_6px_20px_-10px_rgba(28,20,40,0.22)]">
             <p className="text-sm font-medium text-gold-600">Choisie par l&apos;encadrement</p>
             <p className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink-950">{vedette.title}</p>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">{vedette.extrait}…</p>
@@ -186,26 +187,26 @@ export default async function SituationsPage({
 
       {/* ---------- Filtres ---------- */}
       <form method="get" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto_auto]">
-        <select name="secteur" defaultValue={filtres.secteur ?? ""} className={CLASSES_CHAMP} aria-label="Secteur">
+        <ListeFlottante label="Secteur" icone="mallette" name="secteur" defaultValue={filtres.secteur ?? ""}>
           <option value="">Tous les secteurs</option>
           {SECTEURS.map((s) => <option key={s} value={s}>{SECTEUR_LABELS[s]}</option>)}
-        </select>
-        <select name="formation" defaultValue={filtres.formation ?? ""} className={CLASSES_CHAMP} aria-label="Formation">
+        </ListeFlottante>
+        <ListeFlottante label="Formation" icone="formation" name="formation" defaultValue={filtres.formation ?? ""}>
           <option value="">Toutes les formations</option>
           {[...formations.entries()].map(([id, t]) => <option key={id} value={id}>{t}</option>)}
-        </select>
-        <select name="competence" defaultValue={filtres.competence ?? ""} className={CLASSES_CHAMP} aria-label="Compétence">
+        </ListeFlottante>
+        <ListeFlottante label="Compétence" icone="cible" name="competence" defaultValue={filtres.competence ?? ""}>
           <option value="">Toutes les compétences</option>
           {[...competences.entries()].map(([id, n]) => <option key={id} value={id}>{n}</option>)}
-        </select>
-        <select name="portee" defaultValue={filtres.portee ?? ""} className={CLASSES_CHAMP} aria-label="Portée">
+        </ListeFlottante>
+        <ListeFlottante label="Portée" icone="groupe" name="portee" defaultValue={filtres.portee ?? ""}>
           <option value="">Toutes les portées</option>
           {PORTEES.map((p) => <option key={p} value={p}>{PORTEE_LABELS[p]}</option>)}
-        </select>
-        <select name="tri" defaultValue={tri} className={CLASSES_CHAMP} aria-label="Tri">
+        </ListeFlottante>
+        <ListeFlottante label="Tri" icone="graphique" name="tri" defaultValue={tri}>
           <option value="utiles">Plus utiles</option>
           <option value="recentes">Plus récentes</option>
-        </select>
+        </ListeFlottante>
         <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">
           Filtrer
         </button>
@@ -224,7 +225,7 @@ export default async function SituationsPage({
             const portee = etiquettePortee(s.visibility_scope as "group");
             return (
               <li key={s.id}>
-                <Link href={`/situations/${s.id}`} className="block h-full rounded-xl border border-sand-200 bg-white p-5 shadow-[0_1px_2px_rgba(17,20,18,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                <Link href={`/situations/${s.id}`} className="block h-full rounded-xl border border-sand-200 bg-white p-5 shadow-[0_1px_2px_rgba(28,20,40,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(28,20,40,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
                   <div className="flex flex-wrap items-center gap-2">
                     <Etiquette>{secteurValide(s.sector) ? SECTEUR_LABELS[s.sector] : s.sector}</Etiquette>
                     <Etiquette ton={portee.ton}>{portee.libelle}</Etiquette>

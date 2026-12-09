@@ -52,7 +52,7 @@ export function AuthForm({
           disabled={pending}
           title={titre}
           aria-label={titre}
-          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-sand-300 bg-white px-2 text-xs font-medium text-ink-900 shadow-[0_1px_2px_rgba(17,20,18,0.05)] transition duration-150 hover:border-slate-300 hover:bg-sand-50 disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-sand-300 bg-white px-2 text-xs font-medium text-ink-900 shadow-[0_1px_2px_rgba(28,20,40,0.05)] transition duration-150 hover:border-slate-300 hover:bg-sand-50 disabled:cursor-not-allowed disabled:opacity-55"
         >
           {pending ? pendingLabel : submitLabel}
         </button>
@@ -78,7 +78,7 @@ export function AuthForm({
   );
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-4 ecran-bas:space-y-3 lg:space-y-3">
       {state.error ? <Alert kind="error">{state.error}</Alert> : null}
       {state.success ? <Alert kind="success">{state.success}</Alert> : null}
       {children}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChampFlottant, ZoneFlottante } from "@/components/public/ChampFlottant";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -25,8 +26,8 @@ import {
 } from "@/app/(app)/entraide/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { Icone } from "@/components/icons";
-import { Alert, Input, Textarea } from "@/components/ui";
-import { Champ, EcranTitre, Etiquette, Panneau, Retour, SectionTitre } from "@/components/app";
+import { Alert } from "@/components/ui";
+import { EcranTitre, Etiquette, Panneau, Retour, SectionTitre } from "@/components/app";
 
 export const metadata: Metadata = { title: "Point bloquant" };
 
@@ -144,7 +145,7 @@ export default async function BlocagePage({ params }: { params: Promise<{ id: st
                 <div className="mt-2 max-w-sm">
                   <AuthForm action={masquerBlocage} submitLabel="Masquer" pendingLabel="…" ton="sobre">
                     <input type="hidden" name="id" value={post.id} />
-                    <Input name="reason" required minLength={3} placeholder="Motif transmis à l'auteur" />
+                    <ChampFlottant id="motif-blocage" name="reason" required minLength={3} label="Motif transmis à l'auteur" icone="drapeau" />
                   </AuthForm>
                 </div>
               </details>
@@ -206,7 +207,7 @@ export default async function BlocagePage({ params }: { params: Promise<{ id: st
                           <div className="mt-2 max-w-sm">
                             <AuthForm action={signalerContribution} submitLabel="Envoyer le signalement" pendingLabel="…" ton="sobre">
                               <input type="hidden" name="contribution_id" value={c.id} />
-                              <Input name="reason" required minLength={3} placeholder="Spam, hors sujet, réponse directe…" />
+                              <ChampFlottant id={`signal-${c.id}`} name="reason" required minLength={3} label="Motif du signalement" aide="Spam, hors sujet, réponse directe…" icone="drapeau" />
                             </AuthForm>
                           </div>
                         </details>
@@ -222,7 +223,7 @@ export default async function BlocagePage({ params }: { params: Promise<{ id: st
                             <div className="mt-2 max-w-sm">
                               <AuthForm action={masquerContribution} submitLabel="Masquer" pendingLabel="…" ton="sobre">
                                 <input type="hidden" name="id" value={c.id} />
-                                <Input name="reason" required minLength={3} placeholder="Motif transmis à l'auteur" />
+                                <ChampFlottant id={`motif-${c.id}`} name="reason" required minLength={3} label="Motif transmis à l'auteur" icone="drapeau" />
                               </AuthForm>
                             </div>
                           </details>
@@ -255,10 +256,7 @@ export default async function BlocagePage({ params }: { params: Promise<{ id: st
               <AuthForm action={proposerAide} submitLabel="Publier mon aide" pendingLabel="Publication…">
                 <input type="hidden" name="post_id" value={post.id} />
                 <div>
-                  <Champ htmlFor="contribution" hint={`${MIN_CONTRIBUTION} à ${LIMITE_CONTRIBUTION} caractères`}>
-                    Mon aide
-                  </Champ>
-                  <Textarea id="contribution" name="contribution" required minLength={MIN_CONTRIBUTION} maxLength={LIMITE_CONTRIBUTION} rows={5} placeholder="Un indice, une méthode, un exemple…" />
+                  <ZoneFlottante label="Mon aide" aide={`${MIN_CONTRIBUTION} à ${LIMITE_CONTRIBUTION} caractères`} icone="crayon" id="contribution" name="contribution" required minLength={MIN_CONTRIBUTION} maxLength={LIMITE_CONTRIBUTION} rows={5} />
                 </div>
               </AuthForm>
             </Panneau>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -8,8 +9,8 @@ import { PORTEE_DESCRIPTIONS, PORTEE_LABELS, PORTEES, recommandationPortee } fro
 import { entraideActive, LIMITE_BLOCAGE, MIN_BLOCAGE } from "@/lib/entraide/entraide";
 import { partagerBlocage } from "@/app/(app)/entraide/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, CLASSES_CHAMP, Textarea } from "@/components/ui";
-import { Champ, EcranTitre, LienSobre, Panneau, Retour } from "@/components/app";
+import { Alert } from "@/components/ui";
+import { EcranTitre, LienSobre, Panneau, Retour } from "@/components/app";
 
 export const metadata: Metadata = { title: "Partager un blocage" };
 
@@ -91,21 +92,19 @@ export default async function NouveauBlocagePage({
             {activite ? <input type="hidden" name="activity_id" value={activite.id} /> : null}
 
             <div>
-              <Champ htmlFor="course_id">Formation</Champ>
-              <select id="course_id" name="course_id" required className={CLASSES_CHAMP} defaultValue={formationChoisie?.id ?? ""}>
+              <ListeFlottante label="Formation" icone="formation" id="course_id" name="course_id" required defaultValue={formationChoisie?.id ?? ""}>
                 <option value="" disabled>Choisir…</option>
                 {formations.map((f) => (
                   <option key={f.id} value={f.id}>{f.title}</option>
                 ))}
-              </select>
+              </ListeFlottante>
               {activite ? (
                 <p className="mt-1.5 text-xs text-slate-500">Depuis l&apos;activité « {activite.title} ».</p>
               ) : null}
             </div>
 
             <div>
-              <Champ htmlFor="competency_id" hint="facultatif">Compétence concernée</Champ>
-              <select id="competency_id" name="competency_id" className={CLASSES_CHAMP} defaultValue={params.competence ?? ""}>
+              <ListeFlottante label="Compétence concernée" aide="facultatif" icone="cible" id="competency_id" name="competency_id" defaultValue={params.competence ?? ""}>
                 <option value="">Je ne sais pas / plusieurs</option>
                 {(formationChoisie ? [formationChoisie] : formations).map((f) => (
                   <optgroup key={f.id} label={f.title}>
@@ -114,22 +113,17 @@ export default async function NouveauBlocagePage({
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </ListeFlottante>
             </div>
 
             <div>
-              <Champ htmlFor="description" hint={`${MIN_BLOCAGE} à ${LIMITE_BLOCAGE} caractères`}>
-                Mon blocage
-              </Champ>
-              <Textarea
+              <ZoneFlottante label="Mon blocage" aide={`${MIN_BLOCAGE} à ${LIMITE_BLOCAGE} caractères`}
                 id="description"
                 name="description"
                 required
                 minLength={MIN_BLOCAGE}
                 maxLength={LIMITE_BLOCAGE}
-                rows={3}
-                placeholder="Je bloque sur … car …"
-              />
+                rows={3} />
             </div>
 
             <fieldset>

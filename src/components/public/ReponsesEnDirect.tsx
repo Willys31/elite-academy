@@ -57,7 +57,7 @@ export function ReponsesEnDirect() {
   const dernieres = arrivees.slice(-4).reverse();
 
   return (
-    <div className="overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(17,20,18,0.04),0_24px_48px_-24px_rgba(17,20,18,0.18)]">
+    <div className="overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(28,20,40,0.04),0_24px_48px_-24px_rgba(28,20,40,0.18)]">
       <div className="flex items-center justify-between gap-3 border-b border-sand-200 px-5 py-3">
         <p className="flex items-center gap-2 text-sm font-medium text-ink-900">
           <span className="relative flex size-2">
@@ -92,7 +92,7 @@ export function ReponsesEnDirect() {
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sand-100">
                   <div
                     className={`h-full rounded-full transition-[width] duration-500 ease-out ${
-                      bonne ? "bg-brand-600" : "bg-slate-300"
+                      bonne ? "bg-succes-500" : "bg-slate-300"
                     }`}
                     style={{ width: `${part}%` }}
                   />
@@ -129,7 +129,7 @@ export function ReponsesEnDirect() {
               <span
                 className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs font-medium ${
                   p.choix === BONNE
-                    ? "bg-brand-50 text-brand-700"
+                    ? "bg-succes-50 text-succes-700"
                     : "bg-sand-100 text-slate-600"
                 }`}
               >

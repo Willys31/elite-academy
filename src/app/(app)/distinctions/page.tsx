@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -10,8 +11,7 @@ import {
   validerDistinction,
 } from "@/app/(app)/distinctions/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { CLASSES_CHAMP, Textarea } from "@/components/ui";
-import { Champ, EcranTitre, Etiquette, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { EcranTitre, Etiquette, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
 
 export const metadata: Metadata = { title: "Distinctions" };
 
@@ -121,11 +121,11 @@ export default async function DistinctionsPage() {
                       <div className="mt-4 grid gap-3 sm:grid-cols-2">
                         <AuthForm action={validerDistinction} submitLabel="Valider" pendingLabel="Validation…">
                           <input type="hidden" name="mention_id" value={m.id} />
-                          <Textarea name="comment" rows={2} placeholder="Commentaire (facultatif)" />
+                          <ZoneFlottante label="Commentaire (facultatif)" icone="crayon" name="comment" rows={2} />
                         </AuthForm>
                         <AuthForm action={refuserDistinction} submitLabel="Refuser" pendingLabel="Refus…" ton="sobre">
                           <input type="hidden" name="mention_id" value={m.id} />
-                          <Textarea name="comment" rows={2} required placeholder="Motif du refus (transmis à l'apprenant)" />
+                          <ZoneFlottante label="Motif du refus (transmis à l'apprenant)" icone="drapeau" name="comment" rows={2} required />
                         </AuthForm>
                       </div>
                     </Panneau>
@@ -168,8 +168,7 @@ export default async function DistinctionsPage() {
           <Panneau>
             <AuthForm action={proposerDistinctionManuelle} submitLabel="Proposer" pendingLabel="Envoi…">
               <div>
-                <Champ htmlFor="user_id">Apprenant</Champ>
-                <select id="user_id" name="user_id" required className={CLASSES_CHAMP} defaultValue="">
+                <ListeFlottante label="Apprenant" icone="profil" id="user_id" name="user_id" required defaultValue="">
                   <option value="" disabled>
                     Choisir…
                   </option>
@@ -181,33 +180,28 @@ export default async function DistinctionsPage() {
                       </option>
                     );
                   })}
-                </select>
+                </ListeFlottante>
               </div>
               <div>
-                <Champ htmlFor="organization_id">Organisation</Champ>
-                <select id="organization_id" name="organization_id" required className={CLASSES_CHAMP}>
+                <ListeFlottante label="Organisation" icone="organisation" id="organization_id" name="organization_id" required>
                   {(organisations ?? []).map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
                     </option>
                   ))}
-                </select>
+                </ListeFlottante>
               </div>
               <div>
-                <Champ htmlFor="badge_key">Distinction</Champ>
-                <select id="badge_key" name="badge_key" required className={CLASSES_CHAMP}>
+                <ListeFlottante label="Distinction" icone="medaille" id="badge_key" name="badge_key" required>
                   {distinctions().map((d) => (
                     <option key={d.key} value={d.key}>
                       {d.nom}
                     </option>
                   ))}
-                </select>
+                </ListeFlottante>
               </div>
               <div>
-                <Champ htmlFor="justification" hint="10 caractères minimum">
-                  Justification
-                </Champ>
-                <Textarea id="justification" name="justification" rows={3} required minLength={10} />
+                <ZoneFlottante label="Justification" aide="10 caractères minimum" icone="drapeau" id="justification" name="justification" rows={3} required minLength={10} />
               </div>
             </AuthForm>
           </Panneau>

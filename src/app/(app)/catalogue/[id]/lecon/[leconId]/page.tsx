@@ -1,3 +1,4 @@
+import { ChampFlottant, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -16,7 +17,7 @@ import {
 import { supprimerSupport } from "@/app/(app)/catalogue/importer/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { DangerForm } from "@/components/ui/DangerForm";
-import { Alert, Badge, Card, Input, Label, PageTitle, Retour, Textarea } from "@/components/ui";
+import { Alert, Badge, Card, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Leçon — éditeur" };
 
@@ -150,25 +151,21 @@ export default async function EditeurLeconPage({
             <input type="hidden" name="course_id" value={formation.id} />
             <input type="hidden" name="lesson_id" value={lecon.id} />
             <div>
-              <Label htmlFor="title">Titre</Label>
-              <Input id="title" name="title" required defaultValue={lecon.title} />
+              <ChampFlottant label="Titre" icone="crayon" id="title" name="title" required defaultValue={lecon.title} />
             </div>
             <div>
-              <Label htmlFor="texte">Texte</Label>
-              <Textarea id="texte" name="texte" rows={14} defaultValue={contenu.text ?? ""} />
+              <ZoneFlottante label="Texte" icone="livre" id="texte" name="texte" rows={14} defaultValue={contenu.text ?? ""} />
               <p className="mt-1 text-xs text-slate-500">
                 Texte issu du document importé, relu et corrigé par vos soins. Les sauts de ligne sont conservés.
               </p>
             </div>
             <div className="max-w-xs">
-              <Label htmlFor="estimated_minutes">Durée estimée (minutes)</Label>
-              <Input
+              <ChampFlottant label="Durée estimée (minutes)" icone="horloge"
                 id="estimated_minutes"
                 name="estimated_minutes"
                 type="number"
                 min={0}
-                defaultValue={lecon.estimated_minutes ?? ""}
-              />
+                defaultValue={lecon.estimated_minutes ?? ""} />
             </div>
           </AuthForm>
         ) : (
@@ -230,12 +227,10 @@ export default async function EditeurLeconPage({
                 {sourceProposee ? <input type="hidden" name="source_id" value={sourceProposee} /> : null}
                 <div className="grid max-w-sm grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="from">{unite === "slides" ? "Première diapositive" : "Première page"}</Label>
-                    <Input id="from" name="from" type="number" min={1} required defaultValue={source?.from ?? ""} />
+                    <ChampFlottant label={unite === "slides" ? "Première diapositive" : "Première page"} icone="fichierTexte" id="from" name="from" type="number" min={1} required defaultValue={source?.from ?? ""} />
                   </div>
                   <div>
-                    <Label htmlFor="to">{unite === "slides" ? "Dernière diapositive" : "Dernière page"}</Label>
-                    <Input id="to" name="to" type="number" min={1} required defaultValue={source?.to ?? ""} />
+                    <ChampFlottant label={unite === "slides" ? "Dernière diapositive" : "Dernière page"} icone="fichierTexte" id="to" name="to" type="number" min={1} required defaultValue={source?.to ?? ""} />
                   </div>
                 </div>
                 <p className="text-xs text-slate-500">

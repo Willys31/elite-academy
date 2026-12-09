@@ -30,10 +30,16 @@ export function ClocheNotifications({
   userId,
   nonLues,
   recentes,
+  clair = false,
+  rond = false,
 }: {
   userId: string;
   nonLues: number;
   recentes: NotificationResume[];
+  /** Sur un fond orange (bandeau du téléphone) : icône blanche. */
+  clair?: boolean;
+  /** En-tête de l'ordinateur : bouton rond sur fond gris clair. */
+  rond?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -109,13 +115,21 @@ export function ClocheNotifications({
         aria-controls={idPanneau}
         aria-label={libellePastille}
         title={libellePastille}
-        className="relative inline-flex size-11 items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-sand-100 hover:text-ink-900 lg:size-10"
+        className={`relative inline-flex items-center justify-center transition-colors duration-150 ${
+          rond
+            ? "size-12 rounded-full bg-sand-100 text-ink-900 hover:bg-sand-200"
+            : clair
+              ? "size-11 rounded-lg text-white hover:bg-white/15"
+              : "size-11 rounded-lg text-slate-500 hover:bg-sand-100 hover:text-ink-900 lg:size-10"
+        }`}
       >
         <Icone nom="cloche" className="size-5" />
         {nonLues > 0 ? (
           <span
             aria-hidden
-            className="absolute right-1.5 top-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-brand-700 px-1 text-[10px] font-semibold leading-[18px] text-white ring-2 ring-white"
+            className={`absolute right-1.5 top-1.5 flex min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-[18px] ring-2 ${
+              clair ? "bg-white text-brand-700 ring-brand-600" : "bg-brand-700 text-white ring-white"
+            }`}
           >
             {nonLues > 99 ? "99+" : nonLues}
           </span>
@@ -127,7 +141,7 @@ export function ClocheNotifications({
           id={idPanneau}
           role="dialog"
           aria-label="Dernières notifications"
-          className="absolute z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_12px_40px_-12px_rgba(17,20,18,0.3)] max-lg:right-0 lg:bottom-full lg:left-0 lg:mb-2 lg:mt-0"
+          className="absolute z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_12px_40px_-12px_rgba(28,20,40,0.3)] right-0 top-full"
         >
           <div className="flex items-center justify-between gap-3 border-b border-sand-200 px-4 py-2.5">
             <p className="text-sm font-semibold text-ink-900">Notifications</p>

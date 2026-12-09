@@ -2,8 +2,9 @@
  * Composants des écrans CONNECTÉS.
  *
  * Vocabulaire plus riche que `@/components/ui` (chiffres, jauges,
- * panneaux, états vides), sur la même matière : surfaces blanches à
- * bordure fine, vert d'action, ambre des réussites.
+ * panneaux, états vides), sur la même matière : surfaces blanches sur
+ * fond blanc, orange pour l'action, orange foncé pour les repères
+ * (voir l'en-tête de globals.css).
  *
  * Règles conservées : cible tactile d'au moins 44 px, champs à 16 px sous
  * `sm` (pas de zoom iOS), rangées qui se replient plutôt que de comprimer.
@@ -11,13 +12,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  BASE_BOUTON,
-  BOUTON_PRINCIPAL,
-  BOUTON_SOBRE,
-  CLASSES_CHAMP,
-  TONS_PASTILLE,
-} from "@/components/ui";
+import { TexteRepliable } from "@/components/mobile";
 
 /* ------------------------------------------------------------------
    En-têtes
@@ -42,19 +37,15 @@ export function EcranTitre({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 sm:mb-8">
       <div className="min-w-0">
-        {eyebrow ? (
-          <p className="text-sm font-medium text-slate-500">{eyebrow}</p>
-        ) : null}
-        <h1 className="mt-1 text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-ink-950 sm:text-[2rem]">
+        {eyebrow ? <p className="micro-titre">{eyebrow}</p> : null}
+        <h1 className="mt-2 font-sans text-[1.875rem] font-bold leading-[1.1] tracking-[-0.03em] text-ink-950 sm:text-[2.25rem]">
           {children}
         </h1>
-        {intro ? (
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-slate-600">
-            {intro}
-          </p>
-        ) : null}
+        {/* Sur téléphone, l'introduction se replie sur deux lignes
+            (« Lire la suite ») : le contenu de l'écran remonte d'autant. */}
+        {intro ? <TexteRepliable className="mt-3 max-w-2xl">{intro}</TexteRepliable> : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
     </header>
@@ -73,10 +64,10 @@ export function SectionTitre({
 }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em] text-ink-900">
+      <h2 className="flex items-center gap-2 font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
         {children}
         {compte !== undefined ? (
-          <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-medium tabular-nums text-slate-600">
+          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-sans text-xs font-medium tabular-nums text-slate-600">
             {compte}
           </span>
         ) : null}
@@ -90,32 +81,8 @@ export function SectionTitre({
    Surfaces
    ------------------------------------------------------------------ */
 
-export function Panneau({
-  children,
-  className = "",
-  flush = false,
-  ton = "papier",
-}: {
-  children: ReactNode;
-  className?: string;
-  flush?: boolean;
-  /**
-   * `or` marque les surfaces de réussite (certificats, maîtrise atteinte).
-   * `encre` est la surface d'appel d'un écran — une seule par écran.
-   */
-  ton?: "papier" | "or" | "encre";
-}) {
-  const tons = {
-    papier: "border-sand-200 bg-white shadow-[0_1px_2px_rgba(17,20,18,0.04)]",
-    or: "border-gold-400/40 bg-gold-300/10",
-    encre: "border-brand-900 bg-brand-900 text-white",
-  }[ton];
-  return (
-    <div className={`rounded-xl border ${tons} ${flush ? "" : "p-5 sm:p-6"} ${className}`}>
-      {children}
-    </div>
-  );
-}
+/** Surface de contenu : implémentation unique dans `@/components/ui`. */
+export { Panneau } from "@/components/ui";
 
 /** Panneau cliquable : même surface, plus une réaction au survol. */
 export function PanneauLien({
@@ -130,7 +97,7 @@ export function PanneauLien({
   return (
     <Link
       href={href}
-      className={`group block rounded-xl border border-sand-200 bg-white p-5 shadow-[0_1px_2px_rgba(17,20,18,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${className}`}
+      className={`group block rounded-xl border border-sand-200 bg-white p-5 shadow-surface transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-survol focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 ${className}`}
     >
       {children}
     </Link>
@@ -163,12 +130,12 @@ export function Chiffre({
     </>
   );
   const base =
-    "rounded-xl border border-sand-200 bg-white p-4 shadow-[0_1px_2px_rgba(17,20,18,0.04)] sm:p-5";
+    "rounded-xl border border-sand-200 bg-white p-4 shadow-surface sm:p-5";
   if (href) {
     return (
       <Link
         href={href}
-        className={`${base} transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-[0_6px_20px_-10px_rgba(17,20,18,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}
+        className={`${base} transition-[border-color,box-shadow] duration-150 hover:border-sand-300 hover:shadow-survol focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600`}
       >
         {contenu}
       </Link>
@@ -202,7 +169,7 @@ export function Jauge({
       >
         <div
           className={`h-full rounded-full transition-[width] duration-500 ${
-            valeur === 100 ? "bg-gold-500" : "bg-brand-600"
+            valeur === 100 ? "bg-succes-500" : "bg-brand-600"
           }`}
           style={{ width: `${valeur}%` }}
         />
@@ -245,94 +212,32 @@ export function CransMaitrise({ niveau }: { niveau: string | null }) {
    Étiquettes et états
    ------------------------------------------------------------------ */
 
-export function Etiquette({
-  children,
-  ton = "neutre",
-}: {
-  children: ReactNode;
-  ton?: keyof typeof TONS_PASTILLE;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset first-letter:uppercase ${TONS_PASTILLE[ton]}`}
-    >
-      {children}
-    </span>
-  );
-}
-
-/**
- * État vide. Il ne se contente pas de constater l'absence : il propose
- * l'action qui la fait disparaître, sinon l'écran est un cul-de-sac.
+/*
+ * Les composants ci-dessous ont une implémentation unique dans
+ * `@/components/ui` ; ils sont réexportés ici sous les noms qu'emploient
+ * les écrans connectés, pour qu'un même élément ait toujours le même
+ * rendu, quel que soit le module importé.
  */
-export function Vide({
-  titre,
-  texte,
-  action,
-}: {
-  titre: string;
-  texte?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-dashed border-sand-300 bg-white px-6 py-12 text-center">
-      <p className="text-base font-semibold text-ink-900">{titre}</p>
-      {texte ? (
-        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
-          {texte}
-        </p>
-      ) : null}
-      {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
-    </div>
-  );
-}
+
+/** Pastille d'état (= `Badge`). */
+export { Badge as Etiquette } from "@/components/ui";
+
+/** État vide avec action (= `EmptyState`). */
+export { Vide } from "@/components/ui";
 
 /* ------------------------------------------------------------------
    Actions
    ------------------------------------------------------------------ */
 
-/** Action principale d'un écran. Le nom date de l'ancienne charte. */
-export function BoutonOr(props: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      {...props}
-      className={`${BASE_BOUTON} ${BOUTON_PRINCIPAL} ${props.className ?? ""}`}
-    />
-  );
-}
-
-export function LienOr({
-  href,
-  children,
-  className = "",
-}: {
-  href: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <Link href={href} className={`${BASE_BOUTON} ${BOUTON_PRINCIPAL} ${className}`}>
-      {children}
-    </Link>
-  );
-}
-
-export function LienSobre({
-  href,
-  children,
-  className = "",
-}: {
-  href: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <Link href={href} className={`${BASE_BOUTON} ${BOUTON_SOBRE} ${className}`}>
-      {children}
-    </Link>
-  );
-}
-
+/**
+ * Action principale d'un écran, en orange d'action : une seule par zone.
+ * Les noms « Or » datent de l'ancienne charte.
+ */
+export {
+  PrimaryButton as BoutonOr,
+  PrimaryLink as LienOr,
+  SecondaryLink as LienSobre,
+} from "@/components/ui";
 /* ------------------------------------------------------------------
    Formulaires
    ------------------------------------------------------------------ */
@@ -354,6 +259,5 @@ export function Champ({
   );
 }
 
-export function Saisie(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${CLASSES_CHAMP} ${props.className ?? ""}`} />;
-}
+/** Champ de saisie (= `Input`). */
+export { Input as Saisie } from "@/components/ui";

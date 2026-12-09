@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Retour } from "@/components/nav/Retour";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -142,14 +143,9 @@ export default async function ActivitePage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="mb-2 text-sm">
-        <Link
-          href={`/formations/${formation.id}/lecon/${activite.lesson_id}`}
-          className="text-brand-600 hover:underline"
-        >
-          ← Retour à la leçon
-        </Link>
-      </p>
+      <Retour href={`/formations/${formation.id}/lecon/${activite.lesson_id}`} historique={false}>
+        Retour à la leçon
+      </Retour>
       <PageTitle>{activite.title}</PageTitle>
 
       {redigee ? (

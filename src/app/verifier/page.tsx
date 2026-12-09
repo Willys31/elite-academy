@@ -110,7 +110,7 @@ export default async function VerifierPage({
       <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-6 sm:py-16">
         {/* ---------- Présentation ---------- */}
         <div className="text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-xl border border-sand-200 bg-white text-brand-700 shadow-[0_1px_2px_rgba(17,20,18,0.05)]">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-xl border border-sand-200 bg-white text-brand-700 shadow-[0_1px_2px_rgba(28,20,40,0.05)]">
             <Icone nom="bouclier" className="size-6" />
           </span>
           <h1 className="mt-5 text-3xl font-semibold tracking-[-0.035em] text-ink-950 sm:text-[2.25rem]">
@@ -125,7 +125,7 @@ export default async function VerifierPage({
         {/* ---------- Saisie du code ---------- */}
         <form
           method="get"
-          className="mt-8 rounded-xl border border-sand-200 bg-white p-4 shadow-[0_1px_2px_rgba(17,20,18,0.04)] sm:p-5"
+          className="mt-8 rounded-xl border border-sand-200 bg-white p-4 shadow-[0_1px_2px_rgba(28,20,40,0.04)] sm:p-5"
         >
           <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-900">
             Code de vérification
@@ -144,7 +144,7 @@ export default async function VerifierPage({
                0,18 em, les dix-sept caractères de EA-XXXX-XXXX-XXXX
                dépassaient le champ sur un écran de 320 px. 16 px reste le
                minimum sous lequel iOS zoome tout seul à la mise au point. */
-            className="block min-h-14 w-full rounded-lg border border-sand-300 bg-white px-3 py-3 text-center font-mono text-base uppercase tracking-[0.1em] text-ink-900 shadow-[0_1px_2px_rgba(17,20,18,0.04)] outline-none transition duration-150 placeholder:text-slate-300 hover:border-slate-300 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15 sm:px-4 sm:text-xl sm:tracking-[0.16em]"
+            className="block min-h-14 w-full rounded-lg border border-sand-300 bg-white px-3 py-3 text-center font-mono text-base uppercase tracking-[0.1em] text-ink-900 shadow-[0_1px_2px_rgba(28,20,40,0.04)] outline-none transition duration-150 placeholder:text-slate-300 hover:border-slate-300 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15 sm:px-4 sm:text-xl sm:tracking-[0.16em]"
           />
           <button
             type="submit"
@@ -185,13 +185,13 @@ export default async function VerifierPage({
 
         {/* ---------- Certificat rendu ---------- */}
         {resultat ? (
-          <div className="mt-8 overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(17,20,18,0.05),0_24px_48px_-28px_rgba(17,20,18,0.25)]">
+          <div className="mt-8 overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(28,20,40,0.05),0_24px_48px_-28px_rgba(28,20,40,0.25)]">
             {/* Verdict d'abord, en pleine largeur : c'est la seule chose que
                 certains visiteurs liront avant de refermer la page. */}
             <div
               role="status"
               className={`flex items-center gap-3 px-5 py-4 ${
-                valide ? "bg-brand-700 text-white" : "bg-red-700 text-white"
+                valide ? "bg-succes-700 text-white" : "bg-red-700 text-white"
               }`}
             >
               <Icone nom={valide ? "bouclier" : "croix"} className="size-6 shrink-0" />

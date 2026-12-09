@@ -21,9 +21,9 @@ const ICONE_FAMILLE: Record<BadgeDefinition["famille"], NomIcone> = {
 };
 
 const COULEUR_PALIER: Record<string, string> = {
-  bronze: "bg-[#f3e3d3] text-[#8a4b12] ring-[#e0c3a6]",
-  argent: "bg-sand-100 text-slate-700 ring-sand-300",
-  or: "bg-gold-300/30 text-gold-600 ring-gold-400/50",
+  bronze: "bg-bronze-100 text-bronze-700 ring-bronze-300",
+  argent: "bg-slate-100 text-slate-700 ring-slate-300",
+  or: "bg-or-100 text-or-700 ring-or-300",
   platine: "bg-brand-50 text-brand-800 ring-brand-200",
 };
 
@@ -32,6 +32,7 @@ export function CarteBadge({
   obtenuLe,
   actuel,
   nbObtentions = 0,
+  element: Element = "li",
 }: {
   badge: BadgeDefinition;
   /** Date ISO de la première obtention ; null si verrouillé. */
@@ -40,18 +41,20 @@ export function CarteBadge({
   actuel?: number;
   /** Badges répétables : nombre de fois obtenu. */
   nbObtentions?: number;
+  /** `div` quand la carte est rangée dans un `Rail`, qui pose déjà les `li`. */
+  element?: "li" | "div";
 }) {
   const obtenu = obtenuLe !== null;
   const special = badge.special;
   const teinte = badge.palier ? COULEUR_PALIER[badge.palier] : "bg-brand-50 text-brand-800 ring-brand-200";
 
   return (
-    <li
-      className={`flex gap-3 rounded-xl border p-4 ${
+    <Element
+      className={`flex h-full gap-3 rounded-xl border p-4 ${
         special && obtenu
-          ? "border-gold-400/60 bg-gradient-to-br from-white to-gold-300/15 shadow-[0_1px_2px_rgba(17,20,18,0.05)]"
+          ? "border-gold-400/60 bg-gradient-to-br from-white to-gold-300/15 shadow-[0_1px_2px_rgba(28,20,40,0.05)]"
           : obtenu
-            ? "border-sand-200 bg-white shadow-[0_1px_2px_rgba(17,20,18,0.04)]"
+            ? "border-sand-200 bg-white shadow-[0_1px_2px_rgba(28,20,40,0.04)]"
             : "border-dashed border-sand-300 bg-sand-50/60"
       }`}
     >
@@ -94,6 +97,6 @@ export function CarteBadge({
           </div>
         ) : null}
       </div>
-    </li>
+    </Element>
   );
 }

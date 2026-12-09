@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChampFlottant } from "@/components/public/ChampFlottant";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ import {
   traiterSignalement,
 } from "@/app/(app)/entraide/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Input } from "@/components/ui";
+
 import { EcranTitre, Etiquette, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
 
 export const metadata: Metadata = { title: "Modération de l'Entraide" };
@@ -94,7 +95,7 @@ export default async function ModerationPage() {
                         <div className="max-w-sm">
                           <AuthForm action={masquerContribution} submitLabel="Masquer la contribution" pendingLabel="…">
                             <input type="hidden" name="id" value={c.id} />
-                            <Input name="reason" required minLength={3} defaultValue={s.reason} placeholder="Motif transmis à l'auteur" />
+                            <ChampFlottant id={`motif-${s.id}`} name="reason" required minLength={3} defaultValue={s.reason} label="Motif transmis à l'auteur" icone="drapeau" />
                           </AuthForm>
                         </div>
                       ) : null}

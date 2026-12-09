@@ -1,3 +1,4 @@
+import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -8,7 +9,7 @@ import { genererFormation } from "@/app/(app)/catalogue/assistant/actions";
 import { erreurConfigurationIa, iaConfiguree, modeSimulation } from "@/lib/ai/client";
 import { MESSAGE_IA_NON_CONFIGUREE } from "@/lib/ai/ecran";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, Card, Input, Label, PageTitle, Retour, Select, Textarea } from "@/components/ui";
+import { Alert, Card, PageTitle, Retour } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Assistant de création IA" };
 
@@ -85,66 +86,52 @@ export default async function AssistantPage() {
           pendingLabel="Génération en cours — cela peut prendre une à deux minutes…"
         >
           <div>
-            <Label htmlFor="organization_id">Organisation</Label>
-            <Select id="organization_id" name="organization_id" required>
+            <ListeFlottante label="Organisation" icone="organisation" id="organization_id" name="organization_id" required>
               {organisations.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
                 </option>
               ))}
-            </Select>
+            </ListeFlottante>
           </div>
           <div>
-            <Label htmlFor="sujet">Besoin de formation (obligatoire)</Label>
-            <Textarea
+            <ZoneFlottante label="Besoin de formation (obligatoire)" aide="Ex. : Créer une formation pour des managers débutants sur la gestion des conflits internes, avec des exemples adaptés aux entreprises ivoiriennes, des études de cas et une évaluation finale."
               id="sujet"
               name="sujet"
               rows={4}
-              required
-              placeholder="Ex. : Créer une formation pour des managers débutants sur la gestion des conflits internes, avec des exemples adaptés aux entreprises ivoiriennes, des études de cas et une évaluation finale."
-            />
+              required />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="public_cible">Public cible</Label>
-              <Input id="public_cible" name="public_cible" placeholder="Ex. : managers débutants" />
+              <ChampFlottant label="Public cible" aide="Ex. : managers débutants" icone="cible" id="public_cible" name="public_cible" />
             </div>
             <div>
-              <Label htmlFor="secteur">Secteur</Label>
-              <Input id="secteur" name="secteur" placeholder="Ex. : santé, banque, restauration…" />
+              <ChampFlottant label="Secteur" aide="Ex. : santé, banque, restauration…" icone="mallette" id="secteur" name="secteur" />
             </div>
             <div>
-              <Label htmlFor="duree">Durée souhaitée</Label>
-              <Input id="duree" name="duree" placeholder="Ex. : 1 jour, 6 heures…" />
+              <ChampFlottant label="Durée souhaitée" aide="Ex. : 1 jour, 6 heures…" icone="horloge" id="duree" name="duree" />
             </div>
             <div>
-              <Label htmlFor="niveau">Niveau visé</Label>
-              <Select id="niveau" name="niveau" defaultValue="">
+              <ListeFlottante label="Niveau visé" icone="progression" id="niveau" name="niveau" defaultValue="">
                 <option value="">Laisser l&apos;IA proposer</option>
                 <option value="Fondamentaux">Fondamentaux</option>
                 <option value="Opérationnel">Opérationnel</option>
                 <option value="Avancé">Avancé</option>
                 <option value="Elite">Elite</option>
-              </Select>
+              </ListeFlottante>
             </div>
           </div>
           <div>
-            <Label htmlFor="notions_obligatoires">Notions obligatoires (facultatif)</Label>
-            <Textarea
+            <ZoneFlottante label="Notions obligatoires (facultatif)" aide="Notions qui doivent absolument être traitées, séparées par des virgules."
               id="notions_obligatoires"
               name="notions_obligatoires"
-              rows={2}
-              placeholder="Notions qui doivent absolument être traitées, séparées par des virgules."
-            />
+              rows={2} />
           </div>
           <div>
-            <Label htmlFor="contexte">Contexte particulier (facultatif)</Label>
-            <Textarea
+            <ZoneFlottante label="Contexte particulier (facultatif)" aide="Procédures internes, contraintes, environnement de travail…" icone="livre"
               id="contexte"
               name="contexte"
-              rows={2}
-              placeholder="Procédures internes, contraintes, environnement de travail…"
-            />
+              rows={2} />
           </div>
         </AuthForm>
         <p className="mt-4 text-xs text-slate-400">

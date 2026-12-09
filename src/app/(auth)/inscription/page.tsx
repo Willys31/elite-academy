@@ -4,8 +4,7 @@ import { AuthForm } from "@/components/ui/AuthForm";
 import {
   PaperCard,
   PublicHeading,
-  PublicInput,
-  PublicLabel,
+  ChampFlottant,
   QuietLink,
 } from "@/components/public";
 
@@ -14,12 +13,7 @@ export const metadata: Metadata = { title: "Créer un compte" };
 export default function InscriptionPage() {
   return (
     <PaperCard crowned>
-      <PublicHeading
-        eyebrow="Gratuit"
-        intro="Quelques secondes suffisent. Vous décrirez votre premier besoin de formation juste après."
-      >
-        Créer un compte
-      </PublicHeading>
+      <PublicHeading>Créer un compte</PublicHeading>
 
       <AuthForm
         action={sInscrire}
@@ -27,57 +21,55 @@ export default function InscriptionPage() {
         pendingLabel="Création en cours…"
       >
         <div>
-          <PublicLabel htmlFor="full_name">Nom complet</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="full_name"
+            icone="profil"
             name="full_name"
             type="text"
             autoComplete="name"
             required
-            placeholder="Prénom et nom"
+            label="Nom complet"
           />
         </div>
         <div>
-          <PublicLabel htmlFor="email">Adresse e-mail</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             required
-            placeholder="vous@exemple.com"
+            label="Adresse e-mail"
           />
         </div>
         <div>
-          {/* La contrainte passe en indication à droite du libellé : elle
-              reste lue par les lecteurs d'écran (elle est dans le <label>)
-              sans allonger le libellé lui-même. */}
-          <PublicLabel htmlFor="password" hint="8 caractères minimum">
-            Mot de passe
-          </PublicLabel>
-          <PublicInput
+          {/* La contrainte passe en indication sous le champ, reliée par
+              aria-describedby : lue par les lecteurs d'écran sans
+              allonger le libellé flottant. */}
+          <ChampFlottant
             id="password"
             name="password"
             type="password"
             autoComplete="new-password"
             minLength={8}
             required
+            label="Mot de passe"
+            aide="8 caractères minimum"
           />
         </div>
         <div>
-          <PublicLabel htmlFor="confirm">Confirmer le mot de passe</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="confirm"
             name="confirm"
             type="password"
             autoComplete="new-password"
             minLength={8}
             required
+            label="Confirmer le mot de passe"
           />
         </div>
       </AuthForm>
 
-      <p className="mt-6 border-t border-sand-200 pt-5 text-sm text-slate-600">
+      <p className="mt-6 border-t border-sand-200 pt-5 text-sm text-slate-600 lg:mt-4 lg:pt-3 lg:text-center ecran-bas:mt-4 ecran-bas:pt-3">
         Déjà un compte ? <QuietLink href="/connexion">Se connecter</QuietLink>
       </p>
     </PaperCard>

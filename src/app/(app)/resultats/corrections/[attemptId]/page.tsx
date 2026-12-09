@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ZoneFlottante } from "@/components/public/ChampFlottant";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -337,18 +338,13 @@ function ListeQuestions({
                       Non acquise
                     </label>
                   </div>
-                  <label htmlFor={`commentaire_${d.questionId}`} className="mt-3 block text-sm font-medium text-ink-900">
-                    Commentaire pour l&apos;apprenant (facultatif)
-                  </label>
-                  <textarea
+                  <ZoneFlottante label="Commentaire pour l'apprenant (facultatif)" aide="Ce qui est juste, ce qui manque, par quoi continuer." icone="crayon"
                     id={`commentaire_${d.questionId}`}
                     name={`commentaire_${d.questionId}`}
                     rows={preRempli?.commentaire ? 6 : 3}
                     maxLength={2000}
                     defaultValue={preRempli?.commentaire ?? ""}
-                    placeholder="Ce qui est juste, ce qui manque, par quoi continuer."
-                    className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15"
-                  />
+                    className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15" />
                 </fieldset>
               ) : null}
               {d.commentaire ? (

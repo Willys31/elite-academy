@@ -34,7 +34,7 @@ export default async function CorrectionsPage() {
         <Vide
           titre="Vous n'encadrez aucune formation"
           texte="La correction des questions ouvertes est réservée aux formateurs, concepteurs et responsables d'une organisation."
-          action={<LienSobre href="/accueil">Retour au tableau de bord</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour au tableau de bord</Retour>}
         />
       </div>
     );

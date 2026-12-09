@@ -360,7 +360,7 @@ function ChoixVolet({
           const actif = v.cle === vue;
           const tonCompte =
             v.cle === "acquises"
-              ? "bg-brand-100 text-brand-800"
+              ? "bg-succes-100 text-succes-800"
               : "bg-red-50 text-red-700";
           return (
             <li key={v.cle} className="min-w-0">

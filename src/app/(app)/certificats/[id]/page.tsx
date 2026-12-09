@@ -97,7 +97,7 @@ export default async function CertificatPage({
       ) : null}
 
       {/* Certificat imprimable */}
-      <div className="print-plain rounded-xl border border-sand-200 bg-white p-2 shadow-[0_1px_2px_rgba(17,20,18,0.05),0_24px_48px_-28px_rgba(17,20,18,0.25)]">
+      <div className="print-plain rounded-xl border border-sand-200 bg-white p-2 shadow-[0_1px_2px_rgba(28,20,40,0.05),0_24px_48px_-28px_rgba(28,20,40,0.25)]">
         <div className="rounded-lg border border-sand-300 px-6 py-8 sm:px-12 sm:py-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Marque />

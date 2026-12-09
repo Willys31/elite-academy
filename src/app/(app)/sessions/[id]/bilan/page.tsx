@@ -1,3 +1,4 @@
+import { ChampFlottant, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -23,8 +24,8 @@ import {
   traiterJustification,
 } from "@/app/(app)/sessions/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, Badge, Card, PageTitle, Retour, SecondaryLink, TableScroll, Textarea } from "@/components/ui";
-import { Champ, Chiffre, Etiquette, Panneau, Saisie, SectionTitre } from "@/components/app";
+import { Alert, Badge, Card, PageTitle, Retour, SecondaryLink, TableScroll } from "@/components/ui";
+import { Champ, Chiffre, Etiquette, Panneau, SectionTitre } from "@/components/app";
 
 export const metadata: Metadata = { title: "Bilan de session" };
 
@@ -417,7 +418,7 @@ export default async function BilanSessionPage({ params }: { params: Promise<{ i
               </p>
               <AuthForm action={importerTranscription} submitLabel="Importer" pendingLabel="Import…" ton="sobre">
                 <input type="hidden" name="session_id" value={session.id} />
-                <Textarea name="texte" rows={6} placeholder="Marie : Bonjour à tous, aujourd'hui…" />
+                <ZoneFlottante label="Texte de la transcription" aide="Ex. : Marie : Bonjour à tous, aujourd'hui…" icone="micro" name="texte" rows={6} />
                 <div>
                   <Champ htmlFor="fichier" hint="facultatif">Fichier</Champ>
                   <input id="fichier" name="fichier" type="file" accept=".txt,.vtt,.srt,text/plain" className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border file:border-sand-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium" />
@@ -433,8 +434,7 @@ export default async function BilanSessionPage({ params }: { params: Promise<{ i
               <AuthForm action={definirIdentifiantTldv} submitLabel="Enregistrer" pendingLabel="…" ton="sobre">
                 <input type="hidden" name="session_id" value={session.id} />
                 <div>
-                  <Champ htmlFor="tldv_meeting_id">Identifiant de réunion</Champ>
-                  <Saisie id="tldv_meeting_id" name="tldv_meeting_id" defaultValue={(session.tldv_meeting_id as string) ?? ""} placeholder="ex. 64f1c2…" />
+                  <ChampFlottant label="Identifiant de réunion" aide="ex. 64f1c2…" icone="lien" id="tldv_meeting_id" name="tldv_meeting_id" defaultValue={(session.tldv_meeting_id as string) ?? ""} />
                 </div>
               </AuthForm>
             </Panneau>

@@ -1,5 +1,6 @@
+import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Retour } from "@/components/nav/Retour";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,7 +22,7 @@ import {
 } from "@/lib/courses/activites-redigees";
 import { mettreAJourActiviteRedigee, supprimerActivite } from "@/app/(app)/catalogue/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, Badge, Card, Input, Label, PageTitle, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Card, PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Activité rédigée" };
 
@@ -94,11 +95,9 @@ export default async function ActiviteRedigeePage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="mb-2 text-sm">
-        <Link href={`/catalogue/${formation.id}/modifier`} className="text-brand-600 hover:underline">
-          ← Éditeur de {formation.title}
-        </Link>
-      </p>
+      <Retour href={`/catalogue/${formation.id}/modifier`} historique={false}>
+        Éditeur de {formation.title}
+      </Retour>
       <PageTitle action={<Badge>{STATUS_LABELS[statut]}</Badge>}>
         {TYPE_ACTIVITE_REDIGEE_LABELS[activite.type]} — {activite.title}
       </PageTitle>
@@ -155,50 +154,43 @@ export default async function ActiviteRedigeePage({
             <input type="hidden" name="activity_id" value={activite.id} />
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="type">Type</Label>
-                <Select id="type" name="type" defaultValue={activite.type}>
+                <ListeFlottante label="Type" id="type" name="type" defaultValue={activite.type}>
                   {TYPES_ACTIVITE_REDIGEE.map((t) => (
                     <option key={t} value={t}>
                       {TYPE_ACTIVITE_REDIGEE_LABELS[t]}
                     </option>
                   ))}
-                </Select>
+                </ListeFlottante>
               </div>
               <div>
-                <Label htmlFor="difficulty">Difficulté</Label>
-                <Select id="difficulty" name="difficulty" defaultValue={String(activite.difficulty)}>
+                <ListeFlottante label="Difficulté" icone="flamme" id="difficulty" name="difficulty" defaultValue={String(activite.difficulty)}>
                   {[1, 2, 3, 4, 5].map((d) => (
                     <option key={d} value={d}>
                       {d}/5
                     </option>
                   ))}
-                </Select>
+                </ListeFlottante>
               </div>
             </div>
             <div>
-              <Label htmlFor="title">Titre</Label>
-              <Input id="title" name="title" defaultValue={activite.title} required />
+              <ChampFlottant label="Titre" icone="crayon" id="title" name="title" defaultValue={activite.title} required />
             </div>
             <div>
-              <Label htmlFor="instructions">Consigne</Label>
-              <Textarea id="instructions" name="instructions" rows={8} defaultValue={activite.instructions ?? ""} required />
+              <ZoneFlottante label="Consigne" icone="livre" id="instructions" name="instructions" rows={8} defaultValue={activite.instructions ?? ""} required />
               <p className="mt-1 text-xs text-slate-500">{TYPE_ACTIVITE_REDIGEE_AIDES[activite.type]}</p>
             </div>
             <div>
-              <Label htmlFor="expected_outcome">Résultat attendu</Label>
-              <Textarea id="expected_outcome" name="expected_outcome" rows={3} defaultValue={corrige.expected_outcome} />
+              <ZoneFlottante label="Résultat attendu" id="expected_outcome" name="expected_outcome" rows={3} defaultValue={corrige.expected_outcome} />
             </div>
             <div>
-              <Label htmlFor="evaluation">Critères d&apos;évaluation (obligatoire)</Label>
-              <Textarea id="evaluation" name="evaluation" rows={4} defaultValue={corrige.evaluation} required />
+              <ZoneFlottante label="Critères d'évaluation (obligatoire)" id="evaluation" name="evaluation" rows={4} defaultValue={corrige.evaluation} required />
               <p className="mt-1 text-xs text-slate-500">
                 Réservés au correcteur : l&apos;apprenant les découvre après la correction de sa réponse. La
                 correction automatique s&apos;appuie sur eux : plus ils sont observables, plus elle est juste.
               </p>
             </div>
             <div>
-              <Label htmlFor="competency_id">Compétence évaluée</Label>
-              <Select id="competency_id" name="competency_id" defaultValue={competenceActuelle}>
+              <ListeFlottante label="Compétence évaluée" icone="cible" id="competency_id" name="competency_id" defaultValue={competenceActuelle}>
                 <option value="">— Aucune —</option>
                 {(liees ?? []).map((c) => {
                   const comp = Array.isArray(c.competency) ? c.competency[0] : c.competency;
@@ -208,7 +200,7 @@ export default async function ActiviteRedigeePage({
                     </option>
                   );
                 })}
-              </Select>
+              </ListeFlottante>
             </div>
           </AuthForm>
 

@@ -1,3 +1,4 @@
+import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,8 +18,9 @@ import { creerSession } from "@/app/(app)/sessions/actions";
 import { meetConfigure } from "@/lib/sessions/meet";
 import { MODE_DESCRIPTIONS, MODE_LABELS, MODES_SESSION, modeAvecVisio } from "@/lib/sessions/visio";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, Textarea } from "@/components/ui";
-import { Champ, EcranTitre, Etiquette, LienSobre, Panneau, Retour, Saisie, SectionTitre, Vide } from "@/components/app";
+import { Alert } from "@/components/ui";
+import { EcranTitre, Etiquette, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { VoletMobile } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Sessions" };
 
@@ -98,7 +100,7 @@ export default async function SessionsPage({
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr] [&>*]:min-w-0">
         <section aria-label="Sessions">
           {/* Filtre par niveau de partage (addendum Sessions §11.4). */}
           <nav aria-label="Filtrer par portée" className="mb-4 flex flex-wrap gap-2">
@@ -155,7 +157,10 @@ export default async function SessionsPage({
         </section>
 
         {animateur ? (
-          <section aria-label="Créer une session">
+          <section aria-label="Créer une session" className="max-lg:order-first">
+            {/* Sur téléphone, le long formulaire se replie derrière un bouton
+                en tête de page : il ne repousse plus la liste des sessions. */}
+            <VoletMobile libelle="Nouvelle session">
             <Panneau>
               <SectionTitre>Nouvelle session</SectionTitre>
               <AuthForm
@@ -164,69 +169,51 @@ export default async function SessionsPage({
                 pendingLabel="Création…"
               >
                 <div>
-                  <Champ htmlFor="organization_id">Organisation</Champ>
-                  <select
+                  <ListeFlottante label="Organisation" icone="organisation"
                     id="organization_id"
                     name="organization_id"
                     required
-                    className={CLASSES_SELECT}
-                  >
+                    className={CLASSES_SELECT}>
                     {orgsAnimation.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.name}
                       </option>
                     ))}
-                  </select>
+                  </ListeFlottante>
                 </div>
                 <div>
-                  <Champ htmlFor="title">Titre</Champ>
-                  <Saisie
+                  <ChampFlottant label="Titre" aide="Ex. : Atelier gestion des conflits — groupe A" icone="crayon"
                     id="title"
                     name="title"
-                    required
-                    placeholder="Ex. : Atelier gestion des conflits — groupe A"
-                  />
+                    required />
                 </div>
                 <div>
-                  <Champ htmlFor="course_id" hint="facultatif">
-                    Formation liée
-                  </Champ>
-                  <select
+                  <ListeFlottante label="Formation liée" aide="facultatif" icone="formation"
                     id="course_id"
                     name="course_id"
                     defaultValue=""
-                    className={CLASSES_SELECT}
-                  >
+                    className={CLASSES_SELECT}>
                     <option value="">— Aucune —</option>
                     {(formations ?? []).map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.title}
                       </option>
                     ))}
-                  </select>
+                  </ListeFlottante>
                   <p className="mt-1.5 text-xs text-slate-500">
                     Lier une formation publiée permet de lancer ses QCM en
                     direct pendant l&apos;atelier.
                   </p>
                 </div>
                 <div>
-                  <Champ htmlFor="description" hint="facultatif">
-                    Description
-                  </Champ>
-                  <Textarea id="description" name="description" rows={2} maxLength={500} placeholder="Objectifs, déroulé, matériel à prévoir…" />
+                  <ZoneFlottante label="Description" aide="facultatif" id="description" name="description" rows={2} maxLength={500} />
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <Champ htmlFor="starts_at" hint="facultatif">
-                      Début
-                    </Champ>
-                    <Saisie id="starts_at" name="starts_at" type="datetime-local" />
+                    <ChampFlottant label="Début" aide="facultatif" icone="horloge" id="starts_at" name="starts_at" type="datetime-local" />
                   </div>
                   <div>
-                    <Champ htmlFor="ends_at" hint="facultatif">
-                      Fin prévue
-                    </Champ>
-                    <Saisie id="ends_at" name="ends_at" type="datetime-local" />
+                    <ChampFlottant label="Fin prévue" aide="facultatif" icone="horloge" id="ends_at" name="ends_at" type="datetime-local" />
                   </div>
                 </div>
                 <p className="-mt-2 text-xs text-slate-500">
@@ -251,16 +238,10 @@ export default async function SessionsPage({
                   </p>
                 </fieldset>
                 <div>
-                  <Champ htmlFor="location" hint="facultatif">
-                    Lieu
-                  </Champ>
-                  <Saisie id="location" name="location" placeholder="Salle B2" />
+                  <ChampFlottant label="Lieu" aide="facultatif" icone="lieu" id="location" name="location" />
                 </div>
                 <div>
-                  <Champ htmlFor="meet_link" hint="visio ou hybride, facultatif">
-                    Lien Google Meet
-                  </Champ>
-                  <Saisie id="meet_link" name="meet_link" placeholder="https://meet.google.com/abc-defg-hij" />
+                  <ChampFlottant label="Lien Google Meet" aide="visio ou hybride, facultatif" icone="lien" id="meet_link" name="meet_link" />
                   <p className="mt-1.5 text-xs text-slate-500">
                     {meetConfigure()
                       ? "Laissez vide : la salle Meet est créée automatiquement et la présence à distance est reprise à la clôture."
@@ -286,13 +267,11 @@ export default async function SessionsPage({
                   Session enregistrée et transcrite (consentement demandé aux participants)
                 </label>
                 <div>
-                  <Champ htmlFor="tldv_meeting_id" hint="facultatif">
-                    Identifiant de réunion tl;dv
-                  </Champ>
-                  <Saisie id="tldv_meeting_id" name="tldv_meeting_id" placeholder="Pour rattacher automatiquement la transcription" />
+                  <ChampFlottant label="Identifiant de réunion tl;dv" aide="facultatif" icone="lien" id="tldv_meeting_id" name="tldv_meeting_id" />
                 </div>
               </AuthForm>
             </Panneau>
+            </VoletMobile>
           </section>
         ) : null}
       </div>

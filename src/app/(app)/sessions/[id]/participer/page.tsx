@@ -1,3 +1,4 @@
+import { ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -19,7 +20,7 @@ import {
 } from "@/app/(app)/sessions/actions";
 import { SessionRealtimeRefresh } from "@/components/sessions/SessionRealtimeRefresh";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert, Badge, Card, PageTitle, Retour, Textarea } from "@/components/ui";
+import { Alert, Badge, Card, PageTitle, Retour } from "@/components/ui";
 import { Etiquette } from "@/components/app";
 
 export const metadata: Metadata = { title: "Session" };
@@ -212,7 +213,7 @@ export default async function ParticiperPage({
               <div className="mt-3">
                 <AuthForm action={justifierDepart} submitLabel="Envoyer la justification" pendingLabel="…" ton="sobre">
                   <input type="hidden" name="session_id" value={session.id} />
-                  <Textarea name="justification" rows={3} required minLength={5} maxLength={300} placeholder="Ex. : urgence professionnelle, rendez-vous client imprévu…" />
+                  <ZoneFlottante label="Raison du départ" aide="Ex. : urgence professionnelle, rendez-vous client imprévu…" icone="drapeau" name="justification" rows={3} required minLength={5} maxLength={300} />
                 </AuthForm>
               </div>
             </Card>
@@ -243,7 +244,7 @@ export default async function ParticiperPage({
                       </div>
                     </fieldset>
                   ))}
-                  <Textarea name="comment" rows={2} maxLength={500} placeholder="Un commentaire (facultatif)" />
+                  <ZoneFlottante label="Un commentaire (facultatif)" icone="crayon" name="comment" rows={2} maxLength={500} />
                 </AuthForm>
               </div>
             )}

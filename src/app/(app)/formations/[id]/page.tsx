@@ -8,7 +8,7 @@ import { donneAcces, peutSeDesinscrire } from "@/lib/courses/inscriptions";
 import { estTestDePositionnement, positionnementAFaire } from "@/lib/courses/positionnement";
 import { seDesinscrireFormation } from "@/app/(app)/formations/actions";
 import { DangerForm } from "@/components/ui/DangerForm";
-import { Badge, Card, EmptyState, PageTitle, Retour } from "@/components/ui";
+import { Badge, Card, EmptyState, PageTitle, Retour, StatutEtape } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Suivre la formation" };
 
@@ -178,9 +178,7 @@ export default async function LecteurFormationPage({
                         className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm transition hover:bg-brand-50"
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <span aria-hidden className="shrink-0">
-                            {terminees.has(l.id) ? "✅" : "⭕"}
-                          </span>
+                          <StatutEtape etat={terminees.has(l.id) ? "termine" : "a_faire"} />
                           {l.title}
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">

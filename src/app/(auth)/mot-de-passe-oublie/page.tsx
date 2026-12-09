@@ -4,8 +4,7 @@ import { AuthForm } from "@/components/ui/AuthForm";
 import {
   PaperCard,
   PublicHeading,
-  PublicInput,
-  PublicLabel,
+  ChampFlottant,
   QuietLink,
 } from "@/components/public";
 
@@ -15,7 +14,6 @@ export default function MotDePasseOubliePage() {
   return (
     <PaperCard crowned>
       <PublicHeading
-        eyebrow="Récupération"
         intro="Saisissez votre adresse e-mail : nous vous enverrons un lien pour définir un nouveau mot de passe."
       >
         Mot de passe oublié
@@ -27,19 +25,18 @@ export default function MotDePasseOubliePage() {
         pendingLabel="Envoi en cours…"
       >
         <div>
-          <PublicLabel htmlFor="email">Adresse e-mail</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             required
-            placeholder="vous@exemple.com"
+            label="Adresse e-mail"
           />
         </div>
       </AuthForm>
 
-      <p className="mt-6 border-t border-sand-200 pt-5 text-sm text-slate-600">
+      <p className="mt-6 border-t border-sand-200 pt-5 text-sm text-slate-600 lg:mt-4 lg:pt-3 lg:text-center">
         Vous vous en souvenez ?{" "}
         <QuietLink href="/connexion">Retour à la connexion</QuietLink>
       </p>

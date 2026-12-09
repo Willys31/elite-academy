@@ -4,8 +4,7 @@ import { AuthForm } from "@/components/ui/AuthForm";
 import {
   PaperCard,
   PublicHeading,
-  PublicInput,
-  PublicLabel,
+  ChampFlottant,
 } from "@/components/public";
 
 export const metadata: Metadata = { title: "Nouveau mot de passe" };
@@ -26,27 +25,26 @@ export default function ReinitialisationPage() {
         pendingLabel="Enregistrement…"
       >
         <div>
-          <PublicLabel htmlFor="password" hint="8 caractères minimum">
-            Nouveau mot de passe
-          </PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="password"
             name="password"
             type="password"
             autoComplete="new-password"
             minLength={8}
             required
+            label="Nouveau mot de passe"
+            aide="8 caractères minimum"
           />
         </div>
         <div>
-          <PublicLabel htmlFor="confirm">Confirmer le mot de passe</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="confirm"
             name="confirm"
             type="password"
             autoComplete="new-password"
             minLength={8}
             required
+            label="Confirmer le mot de passe"
           />
         </div>
       </AuthForm>

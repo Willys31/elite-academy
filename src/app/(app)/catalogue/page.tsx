@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChampFlottant, ListeFlottante } from "@/components/public/ChampFlottant";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,8 @@ import {
   type CourseStatus,
 } from "@/lib/courses/statuts";
 import { isEliteAdmin } from "@/lib/auth/roles";
-import { Alert, Badge, Card, EmptyState, Input, PageTitle, PrimaryButton, Retour, SURVOL_CARTE, SecondaryLink, Select } from "@/components/ui";
+import { Alert, Badge, Card, EmptyState, PageTitle, PrimaryButton, Retour, SURVOL_CARTE, SecondaryLink } from "@/components/ui";
+import { Rail } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Catalogue" };
 
@@ -71,7 +73,9 @@ export default async function CataloguePage({
       <PageTitle
         action={
           peutCreer ? (
-            <div className="flex flex-wrap gap-2">
+            /* Téléphone : les trois boutons défilent sur une ligne au
+               lieu de déborder de l'écran. */
+            <div className="-mx-4 flex w-screen gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
               <SecondaryLink href="/catalogue/assistant">
                 Assistant IA
               </SecondaryLink>
@@ -97,29 +101,25 @@ export default async function CataloguePage({
       {/* Recherche + filtre statut */}
       <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">
-          <label htmlFor="q" className="mb-1.5 block text-sm font-medium text-ink-900">
-            Rechercher
-          </label>
-          <Input
+          <ChampFlottant
             id="q"
             name="q"
+            type="search"
+            label="Rechercher une formation"
+            icone="loupe"
             defaultValue={params.q ?? ""}
-            placeholder="Titre de formation…"
           />
         </div>
         {peutCreer ? (
           <div>
-            <label htmlFor="statut" className="mb-1.5 block text-sm font-medium text-ink-900">
-              Statut
-            </label>
-            <Select id="statut" name="statut" defaultValue={params.statut ?? ""}>
+            <ListeFlottante label="Statut" icone="validation" id="statut" name="statut" defaultValue={params.statut ?? ""}>
               <option value="">Tous</option>
               {STATUTS.map((s) => (
                 <option key={s} value={s}>
                   {STATUS_LABELS[s]}
                 </option>
               ))}
-            </Select>
+            </ListeFlottante>
           </div>
         ) : null}
         <PrimaryButton type="submit">Filtrer</PrimaryButton>
@@ -139,7 +139,9 @@ export default async function CataloguePage({
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        /* Téléphone : les formations défilent de côté (barre de
+           progression au-delà de huit cartes) ; grille au-delà. */
+        <Rail libelle="Formations du catalogue" grille="md:grid-cols-2 lg:grid-cols-3" largeur="w-[82%]" ecart="gap-3 md:gap-4">
           {formations.map((f) => {
             const org = Array.isArray(f.organization)
               ? f.organization[0]
@@ -192,7 +194,7 @@ export default async function CataloguePage({
               </Link>
             );
           })}
-        </div>
+        </Rail>
       )}
     </div>
   );

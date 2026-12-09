@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -13,7 +14,7 @@ import {
   retirerFormateur,
 } from "@/app/(app)/catalogue/[id]/formateurs/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
-import { Champ, EcranTitre, Etiquette, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { EcranTitre, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
 
 export const metadata: Metadata = { title: "Formateurs de la formation" };
 
@@ -215,14 +216,12 @@ export default async function FormateursFormationPage({
                 >
                   <input type="hidden" name="course_id" value={id} />
                   <div>
-                    <Champ htmlFor="user_id">Personne</Champ>
-                    <select
+                    <ListeFlottante label="Personne" icone="profil"
                       id="user_id"
                       name="user_id"
                       required
                       defaultValue=""
-                      className={CLASSES_SELECT}
-                    >
+                      className={CLASSES_SELECT}>
                       <option value="" disabled>
                         — Choisir —
                       </option>
@@ -231,7 +230,7 @@ export default async function FormateursFormationPage({
                           {m.nom} — {ROLE_LABELS[m.role]}
                         </option>
                       ))}
-                    </select>
+                    </ListeFlottante>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                       Seuls les formateurs, concepteurs et administrateurs de
                       l&apos;organisation apparaissent ici. Un responsable

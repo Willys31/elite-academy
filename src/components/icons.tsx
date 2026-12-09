@@ -124,6 +124,16 @@ const TRACES = {
       <path d="M16 18v4" />
     </>
   ),
+  filtre: (
+    <>
+      <path d="M6 3v18" />
+      <path d="M12 3v18" />
+      <path d="M18 3v18" />
+      <circle cx="6" cy="15" r="2.6" fill="currentColor" />
+      <circle cx="12" cy="8.5" r="2.6" fill="currentColor" />
+      <circle cx="18" cy="15" r="2.6" fill="currentColor" />
+    </>
+  ),
   parcours: (
     <>
       <circle cx="6" cy="19" r="3" />
@@ -322,6 +332,38 @@ const TRACES = {
     </>
   ),
   chevronBas: <path d="m6 9 6 6 6-6" />,
+  courriel: (
+    <>
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </>
+  ),
+  cadenas: (
+    <>
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </>
+  ),
+  oeil: (
+    <>
+      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  lien: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </>
+  ),
+  oeilBarre: (
+    <>
+      <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+      <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+      <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+      <path d="m2 2 20 20" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type NomIcone = keyof typeof TRACES;

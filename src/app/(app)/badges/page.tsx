@@ -14,12 +14,13 @@ import { libelleNiveau } from "@/lib/gamification/niveaux";
 import { resumeGamification } from "@/lib/gamification/resume";
 import { CarteBadge } from "@/components/gamification/CarteBadge";
 import { Chiffre, EcranTitre, Jauge, LienSobre, Panneau, Retour, SectionTitre } from "@/components/app";
+import { Rail } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Badges" };
 
 const STATUT_MENTION: Record<string, { libelle: string; classes: string }> = {
   pending: { libelle: "En attente de validation", classes: "bg-sand-100 text-slate-700 ring-sand-300" },
-  validated: { libelle: "Validée", classes: "bg-brand-50 text-brand-700 ring-brand-200" },
+  validated: { libelle: "Validée", classes: "bg-succes-50 text-succes-700 ring-succes-200" },
   rejected: { libelle: "Refusée", classes: "bg-red-50 text-red-700 ring-red-200" },
 };
 
@@ -112,14 +113,17 @@ export default async function BadgesPage({
       {/* ---------- Grille ---------- */}
       <section className="mt-10">
         <SectionTitre compte={classiques.length}>Badges</SectionTitre>
-        <nav aria-label="Filtrer par famille" className="mb-4 flex flex-wrap gap-2">
+        <nav
+          aria-label="Filtrer par famille"
+          className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
+        >
           {[null, ...FAMILLES.filter((f) => f !== "distinction")].map((f) => {
             const actif = f === familleFiltre;
             return (
               <Link
                 key={f ?? "toutes"}
                 href={f ? `/badges?famille=${f}` : "/badges"}
-                className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
+                className={`shrink-0 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
                   actif
                     ? "border-brand-700 bg-brand-700 text-white"
                     : "border-sand-300 bg-white text-slate-700 hover:bg-sand-50"
@@ -130,17 +134,59 @@ export default async function BadgesPage({
             );
           })}
         </nav>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {classiques.map((b) => (
-            <CarteBadge
-              key={b.key}
-              badge={b}
-              obtenuLe={premiereObtention.get(b.key) ?? null}
-              actuel={b.compteur ? (resume.compteurs[b.compteur] ?? 0) : undefined}
-              nbObtentions={nbParCle.get(b.key) ?? 0}
-            />
-          ))}
-        </ul>
+        {familleFiltre ? (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {classiques.map((b) => (
+              <CarteBadge
+                key={b.key}
+                badge={b}
+                obtenuLe={premiereObtention.get(b.key) ?? null}
+                actuel={b.compteur ? (resume.compteurs[b.compteur] ?? 0) : undefined}
+                nbObtentions={nbParCle.get(b.key) ?? 0}
+              />
+            ))}
+          </ul>
+        ) : (
+          /* Sans filtre : une rangée par famille. Sur téléphone, chaque
+             rangée défile de côté ; la liste complète tenait sur huit
+             écrans. Les badges obtenus passent en tête de leur rangée. */
+          <div className="space-y-7">
+            {FAMILLES.filter((f) => f !== "distinction").map((f) => {
+              const badges = classiques
+                .filter((b) => b.famille === f)
+                .sort((a, b) => Number(premiereObtention.has(b.key)) - Number(premiereObtention.has(a.key)));
+              if (badges.length === 0) return null;
+              const obtenus = badges.filter((b) => premiereObtention.has(b.key)).length;
+              return (
+                <section key={f} aria-labelledby={`famille-${f}`}>
+                  <div className="mb-3 flex items-baseline justify-between gap-3">
+                    <h3 id={`famille-${f}`} className="font-sans text-[15px] font-semibold text-ink-900">
+                      {FAMILLE_LABELS[f]}
+                    </h3>
+                    <Link
+                      href={`/badges?famille=${f}`}
+                      className="text-[13px] tabular-nums text-slate-500 underline-offset-4 hover:text-ink-900 hover:underline"
+                    >
+                      {obtenus}/{badges.length} obtenus
+                    </Link>
+                  </div>
+                  <Rail libelle={`Badges ${FAMILLE_LABELS[f]}`} grille="md:grid-cols-2 xl:grid-cols-3" largeur="w-[80%]">
+                    {badges.map((b) => (
+                      <CarteBadge
+                        key={b.key}
+                        element="div"
+                        badge={b}
+                        obtenuLe={premiereObtention.get(b.key) ?? null}
+                        actuel={b.compteur ? (resume.compteurs[b.compteur] ?? 0) : undefined}
+                        nbObtentions={nbParCle.get(b.key) ?? 0}
+                      />
+                    ))}
+                  </Rail>
+                </section>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* ---------- Distinctions ---------- */}
@@ -150,11 +196,11 @@ export default async function BadgesPage({
           Rares et validées par un formateur : elles restent acquises même quand
           le classement change.
         </p>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <Rail libelle="Distinctions" grille="md:grid-cols-2 xl:grid-cols-3" largeur="w-[80%]">
           {distinctions().map((b) => (
-            <CarteBadge key={b.key} badge={b} obtenuLe={premiereObtention.get(b.key) ?? null} />
+            <CarteBadge key={b.key} element="div" badge={b} obtenuLe={premiereObtention.get(b.key) ?? null} />
           ))}
-        </ul>
+        </Rail>
 
         {(mentions ?? []).length > 0 ? (
           <Panneau flush className="mt-6">

@@ -1,0 +1,705 @@
+/* ==================================================================
+   Page d'accueil — charte Elite Experience (eliteexperience-group.com)
+   Répartition demandée par l'équipe :
+   - le blanc domine ;
+   - l'orange est la couleur secondaire, bien présente (boutons,
+     progression, icônes, bandeau d'appel) ;
+   - le noir intervient par touches (un bloc, quelques boutons).
+   Tout est enfermé sous `.accueil` : le reste de l'application garde
+   ses propres réglages.
+   ================================================================== */
+
+.accueil {
+  --blanc: #ffffff;
+  --perle: #f7f5f3;
+  --noir: #0d0b0a;
+  --encre: #111111;
+  --gris: #555555;
+  /* Orange de la marque : grands aplats, barres, icônes, grandes italiques. */
+  --orange: #e85a2b;
+  /* Orange des boutons : texte blanc lisible (4,7:1). */
+  --orange-bouton: #c84a1c;
+  /* Orange des petits textes sur blanc (5,4:1). */
+  --orange-fonce: #b8441c;
+  --orange-50: #fff5f0;
+  --orange-100: #ffe7dc;
+  --orange-200: #ffcdb8;
+  --trait: rgb(13 11 10 / 0.09);
+  --ombre: 0 1px 2px rgb(13 11 10 / 0.04), 0 24px 48px -24px rgb(13 11 10 / 0.22);
+  --courbe: cubic-bezier(0.7, 0, 0.2, 1);
+  --sortie: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Les utilitaires `font-sans` / `font-display` suivent la charte ici. */
+  --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--police-titre), ui-serif, Georgia, serif;
+
+  background: var(--blanc);
+  color: var(--encre);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-feature-settings: normal;
+}
+
+/* Les règles globales des titres (Fraunces 380, approche -0,015em) sont hors
+   couche et passent devant les utilitaires : on double la classe pour les
+   remplacer. Graisse et approche se règlent par variables, titre par titre :
+   `[--graisse:600]`, `[--approche:0.2em]`. */
+.accueil.accueil :is(h1, h2, h3, .font-display) {
+  font-family: var(--font-display);
+  font-weight: var(--graisse, 500);
+  letter-spacing: var(--approche, -0.01em);
+}
+
+.accueil ::selection {
+  background: var(--orange);
+  color: var(--blanc);
+}
+
+.accueil :focus-visible {
+  outline: 2px solid var(--orange-fonce);
+  outline-offset: 3px;
+}
+/* Un champ posé dans une pilule : c'est la pilule qui s'entoure d'orange
+   au focus (focus-within), pas un second cadre rectangulaire dedans. */
+.accueil input:is([type="search"], [type="text"], [type="email"]):focus-visible {
+  outline: none;
+}
+/* La croix bleue du navigateur dans les champs de recherche détonne. */
+.accueil input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+html:has(.accueil) body {
+  background: var(--blanc);
+}
+
+/* Titre de section. */
+.accueil .titre-section {
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.08;
+  color: var(--encre);
+}
+
+/* Mot souligné d'un trait orange épais, posé sous la ligne de base. */
+.accueil .surligne {
+  position: relative;
+  white-space: nowrap;
+  color: var(--orange);
+  font-style: italic;
+}
+.accueil .surligne::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.04em;
+  height: 0.12em;
+  border-radius: 999px;
+  background: var(--orange-200);
+  z-index: -1;
+}
+
+/* Boutons. */
+.accueil .bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border-radius: 0.625rem;
+  background: var(--orange-bouton);
+  color: var(--blanc);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+  box-shadow: 0 10px 24px -12px rgb(200 74 28 / 0.7);
+}
+.accueil .bouton:hover {
+  background: var(--orange-fonce);
+  transform: translateY(-1px);
+}
+.accueil .bouton:active {
+  transform: none;
+}
+.accueil .bouton.noir {
+  background: var(--noir);
+  box-shadow: none;
+}
+.accueil .bouton.noir:hover {
+  background: #2a2624;
+}
+.accueil .bouton.blanc {
+  background: var(--blanc);
+  color: var(--encre);
+  box-shadow: none;
+}
+.accueil .bouton.blanc:hover {
+  background: var(--orange-50);
+}
+.accueil .bouton.contour {
+  background: var(--blanc);
+  color: var(--encre);
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+.accueil .bouton.contour:hover {
+  box-shadow: inset 0 0 0 1px var(--encre);
+}
+
+/* Lien d'action : orange, souligné, flèche. */
+.accueil .lien-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--orange-fonce);
+  text-decoration: underline;
+  text-decoration-color: var(--orange-200);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.2s;
+}
+.accueil .lien-action:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Carte blanche. */
+.accueil .carte {
+  border-radius: 1.25rem;
+  background: var(--blanc);
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+.accueil .carte-flottante {
+  border-radius: 1rem;
+  background: var(--blanc);
+  box-shadow: var(--ombre);
+}
+
+/* Pastille d'icône : carré arrondi orange pâle, icône orange. */
+.accueil .pastille {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: var(--orange-50);
+  color: var(--orange-fonce);
+  box-shadow: inset 0 0 0 1px var(--orange-100);
+}
+
+/* Barre de progression. */
+.accueil .barre {
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--orange-100);
+}
+.accueil .barre > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orange);
+}
+
+/* ------------------------------------------------------------------
+   Apparitions au défilement, d'après la référence « Architectural
+   Platform » (Shakuro) : les titres se dévoilent d'un balayage, les
+   images se construisent par blocs, les cartes montent en décalé.
+
+   La classe `accueil-anime` est posée sur <html> par un court script
+   avant le premier affichage, seulement si le mouvement n'est pas
+   réduit. Sans elle (JavaScript absent, mouvement réduit, impression),
+   tout reste visible et immobile.
+   ------------------------------------------------------------------ */
+
+.accueil-anime .accueil [data-a="balaye"] {
+  clip-path: inset(-0.3em 100% -0.3em 0);
+  transition: clip-path 1.1s var(--courbe) var(--d, 0ms);
+}
+.accueil-anime .accueil [data-a="balaye"].vu {
+  clip-path: inset(-0.3em -0.3em -0.3em 0);
+}
+
+.accueil-anime .accueil [data-a="monte"] {
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 0.8s var(--sortie) var(--d, 0ms),
+    transform 1s var(--sortie) var(--d, 0ms);
+}
+.accueil-anime .accueil [data-a="monte"].vu {
+  opacity: 1;
+  transform: none;
+}
+
+/* Barre de progression qui se remplit. */
+.accueil-anime .accueil [data-a="remplit"] > span {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.4s var(--sortie) calc(var(--d, 0ms) + 300ms);
+}
+.accueil-anime .accueil [data-a="remplit"].vu > span {
+  transform: none;
+}
+
+/* Construction par blocs. */
+.accueil .briques {
+  position: relative;
+  overflow: hidden;
+}
+.accueil .briques > .pave {
+  display: none;
+}
+.accueil-anime .accueil .briques > .pave {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  background: var(--fond, var(--blanc));
+  transform-origin: var(--origine, bottom);
+  transition: transform 0.55s var(--courbe) var(--d, 0ms);
+}
+.accueil-anime .accueil .briques.vu > .pave {
+  transform: scaleY(0);
+}
+.accueil-anime .accueil .briques > img {
+  transform: scale(1.12);
+  transition: transform 1.8s var(--sortie);
+}
+.accueil-anime .accueil .briques.vu > img {
+  transform: none;
+}
+
+/* Carte flottante qui ondule doucement, une fois posée. */
+@keyframes accueil-flotte {
+  50% {
+    translate: 0 -6px;
+  }
+}
+.accueil .flotte {
+  animation: accueil-flotte 6s ease-in-out infinite var(--retard, 0s);
+}
+
+.accueil .jauge-remplie {
+  transform-origin: top;
+  transition: transform 0.2s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accueil .flotte {
+    animation: none;
+  }
+  .accueil .jauge-remplie,
+  .accueil .bouton {
+    transition: none;
+  }
+}
+
+@media print {
+  .accueil .briques > .pave {
+    display: none !important;
+  }
+  .accueil [data-a],
+  .accueil [data-a] > span {
+    clip-path: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ==================================================================
+   Le film d'ouverture (FilmAccueil.tsx)
+   Une longue course de défilement ; la scène reste collée en haut de
+   l'écran pendant que le film avance image par image. Les titres
+   sont à l'encre sur la scène claire, l'accent en italique orange.
+   ================================================================== */
+
+.accueil .film-course {
+  position: relative;
+  /* La longueur de la course règle la vitesse du film :
+     environ un écran pour trois secondes de film, plus la sortie. */
+  height: 1100svh;
+  background: var(--blanc);
+}
+
+/* Longueur de la sortie (le cadre lâche les bords) : mesurée en JS. */
+.accueil .film-fin {
+  position: absolute;
+  inset: auto 0 0;
+  height: 70svh;
+  pointer-events: none;
+}
+
+.accueil .film-scene {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #f4f2ef;
+  contain: layout paint;
+  will-change: clip-path;
+}
+
+.accueil .film-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  /* Le film a été rendu sans bandes : aucun fond noir ne doit paraître. */
+  background: #f4f2ef;
+}
+
+.accueil .film-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+}
+
+/* Un voile très doux en haut (sous l'en-tête) et en bas (sous les titres
+   du milieu du film), pour que l'encre reste lisible sur les toits. */
+.accueil .film-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgb(250 249 247 / 0.72), rgb(250 249 247 / 0) 22%),
+    linear-gradient(to top, rgb(250 249 247 / 0.55), rgb(250 249 247 / 0) 30%);
+}
+
+.accueil .film-texte {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  padding: clamp(6rem, 14svh, 9rem) clamp(1.25rem, 5vw, 5rem) clamp(2rem, 7svh, 4rem);
+}
+
+.accueil .film-temps {
+  position: absolute;
+  will-change: opacity, transform, filter;
+}
+
+/* Au chargement, avant que le script du film ne prenne la main, aucun titre
+   ne s'affiche : sinon les quatre temps du film apparaîtraient empilés.
+   Le script écrit ensuite la visibilité de chacun, en style en ligne, qui
+   prime sur cette règle. Sans JavaScript, la balise <noscript> du composant
+   rend le premier titre visible. */
+.accueil .film-scene .film-temps {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* Le texte des temps se lit au lecteur d'écran, mais n'attrape pas la souris
+   tant qu'il est caché ; les liens de la fin, eux, sont cliquables. */
+.accueil .film-actions,
+.accueil .film-actions a {
+  pointer-events: auto;
+}
+
+.accueil .film-ouverture {
+  top: clamp(6.5rem, 15svh, 9.5rem);
+  left: clamp(1.25rem, 5vw, 5rem);
+  max-width: min(64rem, 90vw);
+}
+
+.accueil .film-parcours {
+  left: clamp(1.25rem, 5vw, 5rem);
+  bottom: clamp(2.5rem, 9svh, 5rem);
+}
+
+.accueil .film-metier {
+  left: clamp(1.25rem, 5vw, 5rem);
+  bottom: clamp(2.5rem, 8svh, 4.5rem);
+  max-width: min(44rem, 90vw);
+}
+
+.accueil .film-final {
+  top: clamp(5.75rem, 12svh, 8rem);
+  left: 50%;
+  translate: -50% 0;
+  width: fit-content;
+  max-width: min(62rem, 92vw);
+  text-align: center;
+  /* Carte de verre dépoli : le texte reste lisible sur la ville de papier.
+     Fond blanc à 21 %, flou de 21 px de ce qui passe derrière. */
+  padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 4vw, 3.5rem);
+  border-radius: 1.75rem;
+  background: rgb(255 255 255 / 0.21);
+  -webkit-backdrop-filter: blur(21px) saturate(140%);
+  backdrop-filter: blur(21px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow:
+    0 24px 60px -28px rgb(13 11 10 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.accueil .film-final .film-note {
+  color: var(--encre);
+}
+
+/* Étiquette : petites capitales espacées, orange foncé, sans pastille. */
+.accueil .film-etiquette {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--orange-fonce);
+}
+.accueil .film-final .film-etiquette {
+  justify-content: center;
+}
+.accueil .film-etiquette::before {
+  content: "";
+  width: 1.75rem;
+  height: 1px;
+  background: currentColor;
+}
+.accueil .film-c {
+  display: inline-block;
+}
+
+/* Les titres : Inter léger, l'accent en Cormorant italique orange. */
+.accueil.accueil .film-titre {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  color: var(--encre);
+  text-wrap: balance;
+}
+.accueil .film-titre > span {
+  display: block;
+}
+.accueil .film-titre--ouverture {
+  font-size: clamp(2.25rem, 4.9vw, 4.75rem);
+}
+.accueil .film-titre--grand {
+  font-size: clamp(2.75rem, 6.4vw, 6rem);
+  line-height: 0.98;
+}
+.accueil .film-m {
+  display: inline-block;
+}
+.accueil .film-titre .accent {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  /* Cormorant est plus petit à corps égal : on le remet à la hauteur d'Inter. */
+  font-size: 1.12em;
+  line-height: 0.9;
+  color: var(--orange-bouton);
+}
+
+/* Une ligne qui monte de derrière un bord : sa fenêtre la coupe. */
+.accueil .film-fenetre {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.accueil .film-fenetre > span {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* La fin tient au-dessus du bureau : le carnet reste dégagé. */
+.accueil .film-final .film-titre--grand {
+  font-size: clamp(2.5rem, 4.6vw, 4.5rem);
+}
+
+.accueil .film-note {
+  margin: 1.25rem auto 0;
+  max-width: 30rem;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  line-height: 1.6;
+  color: var(--gris);
+}
+
+.accueil .film-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.5rem;
+}
+.accueil .film-bouton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  border-radius: 999px;
+  background: var(--orange-bouton);
+  padding: 0 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--blanc);
+  transition: background-color 0.2s, transform 0.2s var(--sortie);
+}
+.accueil .film-bouton:hover {
+  background: var(--orange-fonce);
+}
+.accueil .film-bouton:active {
+  transform: scale(0.97);
+}
+.accueil .film-lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--encre);
+  text-decoration: underline;
+  text-decoration-color: var(--orange-200);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.2s;
+}
+.accueil .film-lien:hover {
+  text-decoration-color: var(--orange);
+}
+
+.accueil .film-indice {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(1.25rem, 4svh, 2.25rem);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gris);
+  opacity: 0;
+}
+.accueil .film-indice svg {
+  animation: film-indice 2.4s var(--courbe) infinite;
+}
+@keyframes film-indice {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
+}
+
+/* Passer l'introduction : discret, mais toujours atteignable au clavier. */
+.accueil .film-passer {
+  position: absolute;
+  right: clamp(1.25rem, 5vw, 5rem);
+  bottom: clamp(1.25rem, 4svh, 2.25rem);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  padding: 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--encre);
+  backdrop-filter: blur(8px);
+  transition: background-color 0.2s;
+}
+.accueil .film-passer:hover {
+  background: var(--blanc);
+}
+
+/* Téléphones : titres plus serrés, la fin plus haut. */
+@media (max-width: 640px) {
+  .accueil .film-course {
+    height: 960svh;
+  }
+  .accueil .film-ouverture {
+    top: 6.5rem;
+  }
+  /* La carte de fin prend la largeur de l'écran au lieu de se resserrer en
+     colonne étroite : moins de lignes, donc une carte bien moins haute. */
+  .accueil .film-final {
+    top: 5.5rem;
+    width: calc(100vw - 2rem);
+    max-width: 24rem;
+    padding: 1.25rem 1.25rem 1rem;
+    border-radius: 1.5rem;
+  }
+  .accueil .film-final .film-etiquette {
+    margin-bottom: 0.75rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+  }
+  .accueil .film-final .film-etiquette::before {
+    width: 1rem;
+  }
+  .accueil .film-final .film-titre--grand {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+    line-height: 1.02;
+  }
+  .accueil .film-final .film-note {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .accueil .film-final .film-actions {
+    flex-wrap: nowrap;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .accueil .film-final .film-bouton {
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    white-space: nowrap;
+  }
+  .accueil .film-final .film-lien {
+    min-height: 2.75rem;
+    white-space: nowrap;
+  }
+  /* Au-dessus du bouton « Passer l'introduction ». */
+  .accueil .film-metier,
+  .accueil .film-parcours {
+    bottom: 7.5rem;
+  }
+  .accueil .film-indice {
+    left: 1.25rem;
+    translate: none;
+  }
+}
+
+/* Animation réduite : deux images fixes, chacune un écran. */
+.accueil .film-fixe {
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  background: #f4f2ef;
+}
+.accueil .film-fixe-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.accueil .film-fixe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(250 249 247 / 0.72), rgb(250 249 247 / 0) 40%);
+}
+.accueil .film-fixe .film-texte {
+  pointer-events: auto;
+}

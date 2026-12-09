@@ -22,6 +22,7 @@ import {
 } from "@/lib/courses/affectations";
 import { Alert } from "@/components/ui";
 import { EcranTitre, Etiquette, Jauge, LienOr, LienSobre, Panneau, PanneauLien, Retour, SectionTitre, Vide } from "@/components/app";
+import { Rail, Repli } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Mes formations" };
 
@@ -92,7 +93,7 @@ async function VueEncadrant({
         <Vide
           titre="Aucune organisation rattachée"
           texte="Vous n'encadrez aucune organisation pour le moment. Demandez à votre administrateur de vérifier votre rattachement."
-          action={<LienSobre href="/accueil">Retour au tableau de bord</LienSobre>}
+          action={<Retour href="/accueil" historique={false} className="mb-0!">Retour au tableau de bord</Retour>}
         />
       </div>
     );
@@ -236,20 +237,32 @@ async function VueEncadrant({
             </section>
           ) : null}
 
-          <Panneau className="mt-10">
+          {/* Texte d'aide : replié sur téléphone, en panneau sur grand écran. */}
+          <div className="mt-8 lg:hidden">
+            <Repli titre="Comment cette liste est construite">
+              <TexteListeConstruite />
+            </Repli>
+          </div>
+          <Panneau className="mt-10 hidden lg:block">
             <SectionTitre>Comment cette liste est construite</SectionTitre>
-            <p className="text-sm leading-relaxed text-slate-600">
-              Une formation vous est rattachée pour l&apos;une de trois
-              raisons : vous l&apos;avez conçue, votre responsable vous y a
-              affecté, ou vous y avez animé une session. Chaque carte indique
-              laquelle. Vous n&apos;avez jamais à vous <em>inscrire</em> à une
-              formation que vous animez — l&apos;inscription, c&apos;est le
-              lien de l&apos;apprenant.
-            </p>
+            <TexteListeConstruite />
           </Panneau>
         </>
       )}
     </div>
+  );
+}
+
+function TexteListeConstruite() {
+  return (
+    <p className="text-sm leading-relaxed text-slate-600">
+      Une formation vous est rattachée pour l&apos;une de trois
+      raisons : vous l&apos;avez conçue, votre responsable vous y a
+      affecté, ou vous y avez animé une session. Chaque carte indique
+      laquelle. Vous n&apos;avez jamais à vous <em>inscrire</em> à une
+      formation que vous animez — l&apos;inscription, c&apos;est le
+      lien de l&apos;apprenant.
+    </p>
   );
 }
 
@@ -289,8 +302,9 @@ function GrilleEncadrant({
     origine: OrigineAnimation | null;
   }>;
 }) {
+  // Sur téléphone, les cartes défilent de côté (Rail) ; grille au-delà.
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <Rail libelle="Formations" grille="md:grid-cols-2 lg:grid-cols-3" largeur="w-[82%]" ecart="gap-3 md:gap-4">
       {lignes.map((l) => (
         <PanneauLien
           key={l.id}
@@ -350,7 +364,7 @@ function GrilleEncadrant({
           </dl>
         </PanneauLien>
       ))}
-    </div>
+    </Rail>
   );
 }
 

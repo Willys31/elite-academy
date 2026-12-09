@@ -5,8 +5,7 @@ import { Alert } from "@/components/ui";
 import {
   PaperCard,
   PublicHeading,
-  PublicInput,
-  PublicLabel,
+  ChampFlottant,
   QuietLink,
 } from "@/components/public";
 
@@ -21,7 +20,7 @@ export default async function ConnexionPage({
 
   return (
     <PaperCard crowned>
-      <PublicHeading eyebrow="Votre espace">Se connecter</PublicHeading>
+      <PublicHeading>Se connecter</PublicHeading>
 
       {params.erreur === "lien-invalide" ? (
         <div className="mb-4">
@@ -39,26 +38,25 @@ export default async function ConnexionPage({
       >
         <input type="hidden" name="suivant" value={params.suivant ?? ""} />
         <div>
-          <PublicLabel htmlFor="email">Adresse e-mail</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="email"
             name="email"
             type="email"
             autoComplete="email"
             required
-            placeholder="vous@exemple.com"
+            label="Adresse e-mail"
           />
         </div>
         <div>
-          {/* Le lien d'oubli vit dans le libellé du champ : c'est là que
+          {/* Le lien d'oubli vit juste sous le champ : c'est là que
               l'utilisateur bloqué le cherche, pas en bas de la carte. */}
-          <PublicLabel htmlFor="password">Mot de passe</PublicLabel>
-          <PublicInput
+          <ChampFlottant
             id="password"
             name="password"
             type="password"
             autoComplete="current-password"
             required
+            label="Mot de passe"
           />
           <p className="mt-1.5 text-right">
             <QuietLink href="/mot-de-passe-oublie" className="text-xs">
@@ -68,7 +66,7 @@ export default async function ConnexionPage({
         </div>
       </AuthForm>
 
-      <p className="mt-6 border-t border-sand-200 pt-5 text-sm text-slate-600">
+      <p className="mt-6 border-t border-sand-200 pt-5 text-sm text-slate-600 lg:mt-4 lg:pt-3 lg:text-center ecran-bas:mt-4 ecran-bas:pt-3">
         Pas encore de compte ? <QuietLink href="/inscription">En créer un</QuietLink>
       </p>
     </PaperCard>

@@ -1,3 +1,4 @@
+import { ListeFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -22,9 +23,9 @@ import { EcranTitre, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/co
 export const metadata: Metadata = { title: "Classement" };
 
 const COULEUR_MEDAILLE = {
-  or: "bg-gold-300/40 text-gold-600 ring-gold-400/60",
-  argent: "bg-sand-100 text-slate-700 ring-sand-300",
-  bronze: "bg-[#f3e3d3] text-[#8a4b12] ring-[#e0c3a6]",
+  or: "bg-or-100 text-or-700 ring-or-300",
+  argent: "bg-slate-100 text-slate-700 ring-slate-300",
+  bronze: "bg-bronze-100 text-bronze-700 ring-bronze-300",
 } as const;
 
 /**
@@ -124,20 +125,15 @@ export default async function ClassementPage({
         <>
           {/* ---------- Filtres ---------- */}
           <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
-            <label className="min-w-0 flex-1 text-sm font-medium text-ink-900">
-              Formation
-              <select
-                name="formation"
-                defaultValue={formationChoisie?.id}
-                className="mt-1.5 block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3 text-base text-ink-900 sm:text-sm"
-              >
+            <div className="min-w-0 flex-1">
+              <ListeFlottante label="Formation" icone="formation" name="formation" defaultValue={formationChoisie?.id}>
                 {formations.map((f) => (
                   <option key={f.id} value={f.id}>
                     {f.title}
                   </option>
                 ))}
-              </select>
-            </label>
+              </ListeFlottante>
+            </div>
             <div className="flex gap-1 rounded-lg border border-sand-300 bg-white p-1">
               {(Object.keys(FENETRE_LABELS) as Fenetre[]).map((f) => (
                 <button
