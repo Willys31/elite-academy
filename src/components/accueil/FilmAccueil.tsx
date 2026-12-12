@@ -211,20 +211,34 @@ function Film() {
     /* Le temps du film ; après la dernière image, il continue de courir. */
     const temps = (maintenant: number) => (finA ? duree() + (maintenant - finA) / 1000 : v.currentTime);
 
+    /* play() charge aussi le fichier : iOS et l'économie de données ignorent
+       preload, et ne téléchargent rien avant cet appel. */
     const jouer = () => {
       const essai = v.play();
       if (!essai) return;
-      essai.catch(() => {
-        // Lecture refusée (économie d'énergie) : le bouton propose de lancer.
+      essai.catch((err: unknown) => {
         if (fini || !v.paused) return;
-        bloque = true;
-        setEtat("pause");
+        if (err instanceof DOMException && err.name === "NotAllowedError") {
+          // Lecture refusée sans geste (économie d'énergie, réglage du
+          // navigateur) : le bouton propose de lancer, un toucher aussi.
+          bloque = true;
+          setEtat("pause");
+          return;
+        }
+        // Chargement interrompu : on réessaie dès que le film peut se lire.
+        v.addEventListener(
+          "canplay",
+          () => {
+            if (!fini && !pauseVoulue && !bloque && !finA && v.paused) jouer();
+          },
+          { once: true },
+        );
       });
     };
 
     const ecrire = (maintenant: number) => {
       const depuis = maintenant - debut;
-      if (!lance && !pauseVoulue && depuis >= DEPART_MS && v.readyState >= 2) {
+      if (!lance && !pauseVoulue && !bloque && depuis >= DEPART_MS) {
         lance = true;
         jouer();
       }
