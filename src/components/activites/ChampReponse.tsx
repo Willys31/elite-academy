@@ -76,7 +76,7 @@ export function LigneFeedback({
   const ton = enAttente
     ? "bg-sand-100 text-slate-700"
     : detail.correcte
-      ? "bg-green-50 text-green-900"
+      ? "bg-succes-50 text-succes-800"
       : "bg-red-50 text-red-900";
   return (
     <li className={`rounded-lg px-3 py-2 ${ton}`}>

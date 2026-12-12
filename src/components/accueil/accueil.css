@@ -18,7 +18,7 @@
   /* Orange de la marque : grands aplats, barres, icônes, grandes italiques. */
   --orange: #e85a2b;
   /* Orange des boutons : texte blanc lisible (4,7:1). */
-  --orange-bouton: #c84a1c;
+  --orange-bouton: #b8441c;
   /* Orange des petits textes sur blanc (5,4:1). */
   --orange-fonce: #b8441c;
   --orange-50: #fff5f0;
@@ -40,7 +40,7 @@
   font-feature-settings: normal;
 }
 
-/* Les règles globales des titres (Fraunces 380, approche -0,015em) sont hors
+/* Les règles globales des titres (Cormorant, approche -0,015em) sont hors
    couche et passent devant les utilitaires : on double la classe pour les
    remplacer. Graisse et approche se règlent par variables, titre par titre :
    `[--graisse:600]`, `[--approche:0.2em]`. */
@@ -314,35 +314,24 @@ html:has(.accueil) body {
 
 /* ==================================================================
    Le film d'ouverture (FilmAccueil.tsx)
-   Une longue course de défilement ; la scène reste collée en haut de
-   l'écran pendant que le film avance image par image. Les titres
-   sont à l'encre sur la scène claire, l'accent en italique orange.
+   Un écran ; le film s'y lit en continu, une fois, et se pose sur sa
+   dernière image. Les titres sont à l'encre sur la scène claire,
+   l'accent en italique orange.
    ================================================================== */
 
 .accueil .film-course {
   position: relative;
-  /* La longueur de la course règle la vitesse du film :
-     environ un écran pour trois secondes de film, plus la sortie. */
-  height: 1100svh;
+  height: 100svh;
+  min-height: 34rem;
   background: var(--blanc);
 }
 
-/* Longueur de la sortie (le cadre lâche les bords) : mesurée en JS. */
-.accueil .film-fin {
-  position: absolute;
-  inset: auto 0 0;
-  height: 70svh;
-  pointer-events: none;
-}
-
 .accueil .film-scene {
-  position: sticky;
-  top: 0;
-  height: 100svh;
+  position: relative;
+  height: 100%;
   overflow: hidden;
   background: #f4f2ef;
   contain: layout paint;
-  will-change: clip-path;
 }
 
 .accueil .film-video {
@@ -573,27 +562,38 @@ html:has(.accueil) body {
   text-decoration-color: var(--orange);
 }
 
-.accueil .film-indice {
+/* Pause, lecture, revoir : en bas à gauche, en regard de « Passer ». */
+.accueil .film-commande {
   position: absolute;
-  left: 50%;
+  left: clamp(1.25rem, 5vw, 5rem);
   bottom: clamp(1.25rem, 4svh, 2.25rem);
-  translate: -50% 0;
-  display: flex;
+  z-index: 2;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--gris);
-  opacity: 0;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  padding: 0 1rem 0 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--encre);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.2s var(--sortie);
 }
-.accueil .film-indice svg {
-  animation: film-indice 2.4s var(--courbe) infinite;
+.accueil .film-commande:hover {
+  background: var(--blanc);
 }
-@keyframes film-indice {
-  0%, 100% { transform: translateY(-2px); }
-  50% { transform: translateY(3px); }
+.accueil .film-commande:active {
+  transform: scale(0.96);
+}
+.accueil .film-commande:focus-visible,
+.accueil .film-passer:focus-visible {
+  outline: 2px solid var(--orange-fonce);
+  outline-offset: 3px;
 }
 
 /* Passer l'introduction : discret, mais toujours atteignable au clavier. */
@@ -621,9 +621,6 @@ html:has(.accueil) body {
 
 /* Téléphones : titres plus serrés, la fin plus haut. */
 @media (max-width: 640px) {
-  .accueil .film-course {
-    height: 960svh;
-  }
   .accueil .film-ouverture {
     top: 6.5rem;
   }
@@ -673,9 +670,8 @@ html:has(.accueil) body {
   .accueil .film-parcours {
     bottom: 7.5rem;
   }
-  .accueil .film-indice {
-    left: 1.25rem;
-    translate: none;
+  .accueil .film-commande {
+    left: 1rem;
   }
 }
 

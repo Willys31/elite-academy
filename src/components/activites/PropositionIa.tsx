@@ -29,7 +29,7 @@ export function PropositionIa({ proposition }: { proposition: PropositionCorrect
         <ul className="mt-2 space-y-1">
           {p.criteres.map((c, i) => (
             <li key={i} className="flex gap-2">
-              <span aria-hidden className={c.atteint === true ? "text-green-700" : c.atteint === false ? "text-red-700" : "text-slate-400"}>
+              <span aria-hidden className={c.atteint === true ? "text-succes-700" : c.atteint === false ? "text-red-700" : "text-slate-400"}>
                 {c.atteint === true ? "✓" : c.atteint === false ? "✗" : "?"}
               </span>
               <span>

@@ -26,7 +26,6 @@ import { Apparitions, ScriptApparitions } from "./Apparitions";
 import { EnTete } from "./EnTete";
 import { FilmAccueil } from "./FilmAccueil";
 import { CatalogueVitrine } from "./CatalogueVitrine";
-import { VitrinePlateforme } from "./VitrinePlateforme";
 import { NiveauxCompetence } from "./NiveauxCompetence";
 import { EtapesMethode } from "./EtapesMethode";
 import { Rail } from "@/components/mobile";
@@ -529,12 +528,12 @@ export function PageAccueil() {
       <Apparitions />
 
       <main>
-        {/* ---------- Ouverture : le film du carnet ---------- */}
+        {/* ---------- Ouverture : le film de l'immeuble ---------- */}
         <FilmAccueil />
 
         {/* ---------- La plateforme : le héros e-learning ----------
-            Une photo bord à bord, de la hauteur de l'écran, et une légende
-            posée dessus à la manière d'une campagne de maison de couture :
+            Une photo cadrée dans les marges de la page, arrondie, d'environ
+            deux tiers d'écran, et une légende posée dessus :
             une ligne d'appel, un titre court en Inter fin, un seul lien
             souligné. La photo suit la forme de l'écran, pas sa largeur :
             verticale sur un écran en hauteur (téléphone, tablette tenue
@@ -542,17 +541,17 @@ export function PageAccueil() {
         <section
           data-chapitre="La plateforme"
           aria-labelledby="titre-heros"
-          className="relative -mt-12 bg-white lg:-mt-10"
+          className={`${BORD} relative bg-white pt-6 sm:pt-8 lg:pt-10`}
         >
           <div
             data-a="monte"
-            className="relative isolate h-svh min-h-[30rem] w-full overflow-hidden bg-(--noir)"
+            className="relative isolate h-[clamp(22rem,60svh,38rem)] w-full overflow-hidden rounded-[1.5rem] bg-(--noir) sm:rounded-[1.75rem]"
           >
             <picture>
               <source
                 media="(min-aspect-ratio: 4/5)"
                 srcSet="/landing/photos/heros-large-1280.webp 1280w, /landing/photos/heros-large-1920.webp 1920w"
-                sizes="100vw"
+                sizes="(min-width: 1024px) 92vw, 100vw"
               />
               <img
                 src="/landing/photos/heros-vertical-1080.webp"
@@ -568,7 +567,7 @@ export function PageAccueil() {
               aria-hidden
               className="absolute inset-x-0 bottom-0 h-3/5 bg-[linear-gradient(to_top,rgb(13_11_10/0.62),rgb(13_11_10/0.2)_50%,transparent)]"
             />
-            <div className="absolute inset-x-0 bottom-[max(9%,calc(env(safe-area-inset-bottom)+2rem))] flex flex-col items-center px-8 text-center [text-shadow:0_1px_12px_rgb(13_11_10/0.45)]">
+            <div className="absolute inset-x-0 bottom-[9%] flex flex-col items-center px-8 text-center [text-shadow:0_1px_12px_rgb(13_11_10/0.45)]">
               <p className="text-[13px] font-medium tracking-[0.04em] text-(--orange-100)">Commencez votre parcours</p>
               <h2
                 id="titre-heros"
@@ -594,18 +593,6 @@ export function PageAccueil() {
           className={`${BORD} scroll-mt-16 bg-white pb-8 pt-10 sm:pb-10 sm:pt-12 lg:pb-12 lg:pt-14`}
         >
           <CatalogueVitrine />
-        </section>
-
-        {/* ---------- Fonctionnalités : la vitrine de la plateforme ----------
-            Sur le blanc de la page : un anneau 3D de métiers, et devant lui le tableau
-            de bord d'un apprenant (composition du modèle « mode.txt »). */}
-        <section
-          id="fonctionnalites"
-          data-chapitre="Fonctionnalités"
-          aria-labelledby="titre-fonctionnalites"
-          className={`${BORD} scroll-mt-16 bg-white pb-6 pt-2 sm:pb-8`}
-        >
-          <VitrinePlateforme />
         </section>
 
         {/* ---------- La méthode : étapes et tableau de bord ---------- */}
@@ -856,42 +843,6 @@ export function PageAccueil() {
             <div className="flex flex-wrap gap-3">
               <Link href="/inscription" className="bouton">
                 Proposer mon expertise
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ---------- Appel final : le bandeau orange ---------- */}
-        <section
-          data-chapitre="Commencer"
-          aria-labelledby="titre-final"
-          className={`${BORD} bg-white pb-14 pt-6 lg:pb-20 lg:pt-8`}
-        >
-          <div
-            data-a="monte"
-            className="relative overflow-hidden rounded-[2rem] bg-(--orange) px-6 py-16 text-center sm:px-12 lg:py-24"
-          >
-            {/* Grands anneaux en filigrane, comme des cibles atteintes. */}
-            <span aria-hidden className="absolute -left-24 -top-24 size-80 rounded-full border-40 border-white/10" />
-            <span aria-hidden className="absolute -bottom-32 -right-20 size-96 rounded-full border-48 border-(--noir)/10" />
-            <h2
-              id="titre-final"
-              data-a="balaye"
-              style={d(200)}
-              className="relative mx-auto max-w-3xl text-[clamp(2.25rem,5vw,4.25rem)] leading-[1.05] text-white!"
-            >
-              Prêt à former autrement&nbsp;?
-            </h2>
-            <p className="relative mx-auto mt-5 max-w-lg text-lg font-medium text-(--noir)">
-              Créez votre compte et commencez votre premier parcours aujourd&apos;hui.
-            </p>
-            <div className="relative mt-10 flex flex-wrap justify-center gap-3">
-              <Link href="/inscription" className="bouton noir">
-                Créer un compte
-                <Icone nom="flecheDroite" className="size-4" epaisseur={2.25} />
-              </Link>
-              <Link href="/connexion" className="bouton blanc">
-                Se connecter
               </Link>
             </div>
           </div>

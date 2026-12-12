@@ -32,6 +32,10 @@ import {
 } from "@/components/app";
 import { Rail } from "@/components/mobile";
 import { Icone, iconePourLien, type NomIcone } from "@/components/icons";
+import CarteReprise from "@/components/ui/CarteReprise";
+import { Apparition, CarteChaleur } from "@/components/graphiques";
+import BadgePoussiere from "@/components/gamification/BadgePoussiere";
+import { badgeParCle, PALIER_LABELS } from "@/lib/gamification/badges";
 
 export const metadata: Metadata = { title: "Accueil" };
 
@@ -88,7 +92,9 @@ export default async function AccueilPage() {
   ] = await Promise.all([
     supabase
       .from("enrollments")
-      .select("id, status, course:courses(id, title, current_version_id)")
+      .select(
+        "id, status, course:courses(id, title, current_version_id, description, sector, duration_minutes)"
+      )
       .eq("user_id", user.id)
       .in("status", [...STATUTS_AVEC_ACCES])
       .order("created_at", { ascending: false }),
@@ -121,7 +127,14 @@ export default async function AccueilPage() {
     })
     .filter(Boolean) as Array<{
     statut: string;
-    course: { id: string; title: string; current_version_id: string | null };
+    course: {
+      id: string;
+      title: string;
+      current_version_id: string | null;
+      description: string | null;
+      sector: string | null;
+      duration_minutes: number | null;
+    };
   }>;
 
   const enCours = lignes.filter((l) => l.statut === "active");
@@ -147,6 +160,7 @@ export default async function AccueilPage() {
     enCours.find((l) => l.course.id === dernierCours) ?? enCours[0] ?? null;
 
   let completionReprise = 0;
+  let totalLeconsReprise = 0;
   if (aReprendre?.course.current_version_id) {
     const { data: modules } = await supabase
       .from("modules")
@@ -158,9 +172,10 @@ export default async function AccueilPage() {
         .from("lessons")
         .select("id", { count: "exact", head: true })
         .in("module_id", ids);
+      totalLeconsReprise = count ?? 0;
       completionReprise = calculerCompletion(
         faitesParCours.get(aReprendre.course.id) ?? 0,
-        count ?? 0
+        totalLeconsReprise
       );
     }
   }
@@ -290,7 +305,7 @@ export default async function AccueilPage() {
                       </td>
                       <td className="hidden py-2.5 pr-4 tabular-nums text-ink-900 sm:table-cell">{faites}</td>
                       <td className="hidden py-2.5 pr-4 md:table-cell">
-                        <span className={`whitespace-nowrap font-medium ${finie ? "text-emerald-700" : "text-brand-700"}`}>
+                        <span className={`whitespace-nowrap font-medium ${finie ? "text-succes-700" : "text-brand-700"}`}>
                           {finie ? "Terminée" : "En cours"}
                         </span>
                       </td>
@@ -317,31 +332,40 @@ export default async function AccueilPage() {
           )}
         </section>
 
-        {/* Encart sombre : reprendre la formation en cours, sinon rejoindre
-            une session en salle. Cartes au trait en décor. */}
+        {/* Reprendre la formation en cours : carte qui s'ouvre au survol
+            (Modal.txt, « Reading Morph Card »). Sinon, encart sombre pour
+            rejoindre une session en salle. */}
+        {aReprendre ? (
+          <section aria-labelledby="titre-reprise" className="min-w-0">
+            <h2 id="titre-reprise" className="mb-4 flex min-h-10 items-center font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+              Reprenez où vous en étiez
+            </h2>
+            <CarteReprise
+              titre={aReprendre.course.title}
+              sousTitre={aReprendre.course.sector || "Formation en cours"}
+              resume={
+                aReprendre.course.description?.trim() ||
+                "Reprenez à la prochaine leçon : votre progression est enregistrée à chaque étape terminée."
+              }
+              chiffres={chiffresReprise({
+                completion: completionReprise,
+                faites: faitesParCours.get(aReprendre.course.id) ?? 0,
+                total: totalLeconsReprise,
+                dureeMinutes: aReprendre.course.duration_minutes,
+                derniereActivite:
+                  (leconsFaites ?? []).find((l) => l.course_id === aReprendre.course.id)?.updated_at ?? null,
+              })}
+              scenes={SCENES_REPRISE}
+              href={`/formations/${aReprendre.course.id}`}
+              hauteur="min(30rem, calc(100svh - 10rem))"
+            />
+          </section>
+        ) : (
         <aside className="relative isolate overflow-hidden rounded-[1.75rem] bg-ink-950 p-7 text-white sm:p-8">
           <svg aria-hidden viewBox="0 0 200 160" className="absolute -bottom-6 -right-6 -z-10 w-56 text-white/25" fill="none" stroke="currentColor" strokeWidth="1.2">
             <rect x="60" y="20" width="120" height="150" rx="14" transform="rotate(-14 120 95)" />
             <rect x="40" y="35" width="120" height="150" rx="14" transform="rotate(-6 100 110)" />
           </svg>
-          {aReprendre ? (
-            <>
-              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
-                Reprenez où vous en étiez
-              </p>
-              <p className="mt-4 line-clamp-2 text-sm text-white/70">{aReprendre.course.title}</p>
-              <div className="mt-4 h-1.5 max-w-xs overflow-hidden rounded-full bg-white/15">
-                <div className="h-full rounded-full bg-brand-500" style={{ width: `${completionReprise}%` }} />
-              </div>
-              <p className="mt-2 text-xs text-white/55">{completionReprise} % des leçons terminées</p>
-              <Link
-                href={`/formations/${aReprendre.course.id}`}
-                className="mt-7 inline-flex min-h-12 items-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgb(200_74_28/0.8)] transition-colors hover:bg-brand-500"
-              >
-                Continuer
-              </Link>
-            </>
-          ) : (
             <>
               <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
                 Une session{" "}
@@ -358,8 +382,8 @@ export default async function AccueilPage() {
                 Rejoindre une session
               </Link>
             </>
-          )}
         </aside>
+        )}
       </div>
 
       {/* ---------- Niveau, prochain badge, série (lot 14) ---------- */}
@@ -373,6 +397,57 @@ export default async function AccueilPage() {
    courbe sur fond orange pâle, tuiles pastel, tableau à pastilles
    noires, encart noir. Partagées par tous les rôles.
    ------------------------------------------------------------------ */
+
+/** Photos du carrousel de la carte « Reprenez où vous en étiez » (photos Unsplash de l'accueil public). */
+const SCENES_REPRISE = [
+  { src: "/landing/photos/apprenant-1400.webp", alt: "Une apprenante souriante devant son ordinateur portable" },
+  { src: "/landing/photos/organisation-1400.webp", alt: "Trois collègues qui se saluent du poing, en tenue de bureau" },
+  { src: "/landing/photos/formateur-1400.webp", alt: "Une formatrice souriante qui pointe du doigt vers la suite" },
+  { src: "/landing/photos/certifier-1400.webp", alt: "Une diplômée en toque qui tend son diplôme" },
+];
+
+/** « aujourd'hui », « hier », « il y a 3 j », « il y a 2 sem. » */
+function depuis(iso: string | null): string {
+  if (!iso) return "—";
+  const jours = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (jours <= 0) return "Aujourd'hui";
+  if (jours === 1) return "Hier";
+  if (jours < 14) return `Il y a ${jours} j`;
+  return `Il y a ${Math.floor(jours / 7)} sem.`;
+}
+
+/** « 45 min », « 6 h », « 2 h 30 ». */
+function duree(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
+
+/** Les quatre chiffres de la carte de reprise ; le dernier ne se voit que sur la face sombre. */
+function chiffresReprise({
+  completion,
+  faites,
+  total,
+  dureeMinutes,
+  derniereActivite,
+}: {
+  completion: number;
+  faites: number;
+  total: number;
+  dureeMinutes: number | null;
+  derniereActivite: string | null;
+}) {
+  const reste = Math.max(total - faites, 0);
+  return [
+    { valeur: `${completion} %`, libelle: "Progression" },
+    { valeur: total > 0 ? `${faites}/${total}` : `${faites}`, libelle: "Leçons" },
+    dureeMinutes
+      ? { valeur: duree(dureeMinutes), libelle: "Durée" }
+      : { valeur: `${reste}`, libelle: "À faire" },
+    { valeur: depuis(derniereActivite), libelle: "Dernière leçon", reposSeulement: true },
+  ];
+}
 
 const NB_SEMAINES = 8;
 
@@ -583,7 +658,25 @@ async function PanneauJeu({ userId }: { userId: string }) {
   ]);
   const prefs = lirePreferences(profil?.preferences);
 
+  /* Dernier badge obtenu depuis moins de 14 jours : il arrive en ticket
+     qui se dissout en poussière vers la jauge de niveau (une fois par
+     appareil, voir BadgePoussiere). */
+  const dernier = resume.obtenus[0];
+  const defDernier = dernier ? badgeParCle(dernier.key) : undefined;
+  const recent =
+    dernier && defDernier && Date.now() - new Date(dernier.earnedAt).getTime() < 14 * 86_400_000;
+
   return (
+    <>
+    {recent && dernier && defDernier ? (
+      <BadgePoussiere
+        cle={`${dernier.key}:${dernier.contextKey}:${dernier.earnedAt}`}
+        nom={defDernier.nom}
+        description={defDernier.description}
+        palier={defDernier.palier ? PALIER_LABELS[defDernier.palier] : null}
+        cibleId="jauge-niveau"
+      />
+    ) : null}
     <Rail libelle="Niveau, prochain badge et série" className="mt-6" grille="lg:grid-cols-3" largeur="w-[80%]" ecart="gap-3 md:gap-4">
       <Panneau className="h-full">
         <div className="flex items-baseline justify-between gap-3">
@@ -595,7 +688,7 @@ async function PanneauJeu({ userId }: { userId: string }) {
         <p className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink-950">
           Niveau {resume.niveau.niveau} · {resume.niveau.titre}
         </p>
-        <div className="mt-3">
+        <div id="jauge-niveau" className="mt-3 rounded-lg">
           <Jauge pourcent={resume.niveau.progressionPourcent} libelle={libelleNiveau(resume.niveau)} />
         </div>
       </Panneau>
@@ -637,6 +730,7 @@ async function PanneauJeu({ userId }: { userId: string }) {
         </p>
       </Panneau>
     </Rail>
+    </>
   );
 }
 
@@ -811,7 +905,7 @@ async function VueFormateur({
                     <td className="hidden py-2.5 pr-4 font-mono tracking-[0.15em] text-ink-900 sm:table-cell">{s.code}</td>
                     <td className="hidden whitespace-nowrap py-2.5 pr-4 text-ink-900 md:table-cell">{dateCourte(s.date)}</td>
                     <td className="hidden py-2.5 pr-4 md:table-cell">
-                      <span className={`whitespace-nowrap font-medium ${s.statut === "open" ? "text-emerald-700" : "text-slate-500"}`}>
+                      <span className={`whitespace-nowrap font-medium ${s.statut === "open" ? "text-succes-700" : "text-slate-500"}`}>
                         {SESSION_STATUS_LABELS[s.statut] ?? s.statut}
                       </span>
                     </td>
@@ -855,8 +949,51 @@ async function VueFormateur({
           )}
         </EncartSombre>
       </div>
+
+      {/* ---------- Ligne 3 : créneaux des sessions (carte de chaleur, Modal.txt « Corbel ») ----------
+          Masquée sur téléphone : pas de long défilement, et la grille y
+          serait illisible. */}
+      {liste.length > 0 ? (
+        <section aria-labelledby="titre-creneaux" className="mt-10 hidden md:block">
+          <Rubrique id="titre-creneaux">Mes créneaux</Rubrique>
+          <Apparition className="rounded-[1.75rem] border border-sand-200 bg-white p-6">
+            <p className="mb-2 text-sm text-slate-500">
+              Quand vos {liste.length} dernières sessions ont eu lieu (heure d&apos;Abidjan) : vos habitudes, et les créneaux encore libres.
+            </p>
+            <CarteChaleur
+              lignes={MOMENTS}
+              lignesCourtes={MOMENTS_COURTS}
+              colonnes={JOURS_COURTS}
+              valeurs={creneaux(liste.map((s) => s.date))}
+              unite={["session", "sessions"]}
+              libelle="Sessions par jour et par moment de la journée"
+            />
+          </Apparition>
+        </section>
+      ) : null}
     </div>
   );
+}
+
+const JOURS_COURTS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+const MOMENTS = ["Matin (avant 12 h)", "Midi (12 h – 14 h)", "Après-midi (14 h – 18 h)", "Soir (après 18 h)"];
+const MOMENTS_COURTS = ["Matin", "Midi", "Ap.-midi", "Soir"];
+
+/** Sessions par moment (lignes) et jour de la semaine (colonnes, lundi d'abord), à l'heure d'Abidjan. */
+function creneaux(dates: Array<string | null>): number[][] {
+  const grille = MOMENTS.map(() => JOURS_COURTS.map(() => 0));
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Abidjan", weekday: "short", hour: "numeric", hour12: false });
+  const rangJour: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+  for (const d of dates) {
+    if (!d) continue;
+    const parts = fmt.formatToParts(new Date(d));
+    const jour = rangJour[parts.find((p) => p.type === "weekday")?.value ?? ""];
+    const heure = Number(parts.find((p) => p.type === "hour")?.value ?? NaN);
+    if (jour === undefined || Number.isNaN(heure)) continue;
+    const moment = heure < 12 ? 0 : heure < 14 ? 1 : heure < 18 ? 2 : 3;
+    grille[moment][jour] += 1;
+  }
+  return grille;
 }
 
 /* ------------------------------------------------------------------

@@ -189,7 +189,7 @@ export default async function EditeurLeconPage({
               Cette leçon reprend les{" "}
               <span className="font-medium">{libelleIntervalle(source).toLowerCase()}</span>.
               {extraits.length === 0 ? (
-                <span className="text-amber-800">
+                <span className="text-gold-700">
                   {" "}
                   L&apos;extrait correspondant n&apos;est pas joint (quota ou erreur à l&apos;import) :
                   régénérez-le ci-dessous.

@@ -248,7 +248,7 @@ export default async function EditeurFormationPage({
             </p>
           ) : null}
           {resultatIa?.warnings && resultatIa.warnings.length > 0 ? (
-            <ul className="mt-2 space-y-1 text-sm text-amber-800">
+            <ul className="mt-2 space-y-1 text-sm text-gold-700">
               {resultatIa.warnings.map((w, i) => (
                 <li key={i}>⚠ {w}</li>
               ))}

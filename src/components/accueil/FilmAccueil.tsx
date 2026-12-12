@@ -1,19 +1,19 @@
 "use client";
 
 /**
- * L'ouverture de la page d'accueil : un seul plan-séquence, piloté par le
- * défilement. La caméra arrive devant l'immeuble Elite Academy, entre dans le
- * hall où la réceptionniste accueille deux visiteurs, puis monte étage par
- * étage, en longeant la façade : hôtellerie, relation client, commerce et
- * vente, banque et gestion, ressources humaines et management. Sur le toit, on
- * fête un certificat ; la caméra recule jusqu'à l'immeuble entier.
+ * L'ouverture de la page d'accueil : un seul plan-séquence, qui se lit tout
+ * seul. La caméra arrive devant l'immeuble Elite Academy, entre dans le hall
+ * où la réceptionniste accueille deux visiteurs, puis monte étage par étage,
+ * en longeant la façade : hôtellerie, relation client, commerce et vente,
+ * banque et gestion, ressources humaines et management. Sur le toit, on fête
+ * un certificat ; la caméra recule jusqu'à l'immeuble entier.
  *
- * Le film (rendu dans Blender, 3d/immeuble-metiers.blend) ne se lit jamais :
- * le défilement choisit une image de la source à 24 images par seconde, et le
- * décodeur ne la reçoit qu'une fois par nouvelle image. Les titres sortent du
- * flou comme des titres de cinéma ; la grande phrase monte de derrière les
- * toits. À la fin, le cadre lâche les bords de l'écran et devient une image
- * de la page. Sous animation réduite : deux images fixes.
+ * Le film (rendu dans Blender, 3d/immeuble-metiers.blend) se lit en continu,
+ * sans le son, une fois. Le titre d'ouverture se pose d'abord sur l'image
+ * fixe, puis la caméra avance. Les titres suivent le temps du film et sortent
+ * du flou comme des titres de cinéma ; la grande phrase monte de derrière les
+ * toits. Sur la dernière image, la carte de fin reste. Un bouton met en pause,
+ * reprend ou relance le film. Sous animation réduite : deux images fixes.
  *
  * Inspiré du composant « cabin-to-sky film hero » fourni en exemple
  * (exemple_acceuil.txt), réécrit pour ce film, sans le son.
@@ -35,12 +35,6 @@ const PORTRAIT = {
   requete: "(max-aspect-ratio: 3/4)",
 };
 
-const FPS = 24;
-/* Une image avant la fin : se poser sur la toute dernière déclenche `ended`
-   dans certains navigateurs, qui reviennent alors à l'image 0. */
-const DERNIERE = 910;
-const TENUE = (DERNIERE + 0.5) / FPS;
-
 /* Ce que contient le film (vérifié image par image) :
      0,0 –  2,8  la façade, l'enseigne sur le toit, on approche
      4,2 –  8,2  le hall : la réceptionniste parle, puis montre le salon
@@ -53,38 +47,19 @@ const TENUE = (DERNIERE + 0.5) / FPS;
     35,9 – 38,0  le recul : l'immeuble entier
    Entre deux étages, la caméra ressort et monte le long des vitres.        */
 
-/* Défilement (0..1) → secondes du film. Courbe monotone : la vitesse change
-   en douceur, et le film ne recule jamais quand la page avance. Chaque étage
-   reçoit à peu près la même longueur de défilement par seconde de film. */
-const PILOTE: ReadonlyArray<readonly [number, number]> = [
-  [0.0, 0.0],
-  [0.03, 0.4],
-  [0.1, 2.8],
-  [0.14, 4.2],
-  [0.24, 8.2],
-  [0.29, 10.25],
-  [0.39, 14.4],
-  [0.43, 16.0],
-  [0.5, 19.1],
-  [0.54, 20.75],
-  [0.61, 23.7],
-  [0.65, 25.3],
-  [0.73, 29.2],
-  [0.76, 30.7],
-  [0.81, 33.4],
-  [0.835, 34.6],
-  [0.87, 35.9],
-  [1.0, TENUE],
-];
+/* Le titre d'ouverture se lit sur l'image fixe avant que la caméra n'avance. */
+const DEPART_MS = 3400;
+/* Durée du film si le navigateur ne la donne pas encore. */
+const DUREE_FILM = 37.96;
 
-/* Un étage, une étiquette, le temps que la caméra y reste. */
+/* Un étage, une étiquette, le temps (en secondes de film) que la caméra y reste. */
 const ETAGES = [
-  { id: "rdc", texte: "Rez-de-chaussée · Accueil", entree: [0.14, 0.16], sortie: [0.22, 0.25] },
-  { id: "e1", texte: "1er étage · Hôtellerie", entree: [0.29, 0.31], sortie: [0.37, 0.4] },
-  { id: "e2", texte: "2e étage · Relation client", entree: [0.43, 0.45], sortie: [0.49, 0.52] },
-  { id: "e3", texte: "3e étage · Commerce et vente", entree: [0.54, 0.56], sortie: [0.6, 0.63] },
-  { id: "e4", texte: "4e étage · Banque et gestion", entree: [0.65, 0.67], sortie: [0.72, 0.75] },
-  { id: "e5", texte: "5e étage · Ressources humaines", entree: [0.76, 0.78], sortie: [0.79, 0.81] },
+  { id: "rdc", texte: "Rez-de-chaussée · Accueil", entree: [4.2, 4.9], sortie: [7.4, 8.2] },
+  { id: "e1", texte: "1er étage · Hôtellerie", entree: [10.3, 11.0], sortie: [13.6, 14.4] },
+  { id: "e2", texte: "2e étage · Relation client", entree: [16.0, 16.7], sortie: [18.4, 19.1] },
+  { id: "e3", texte: "3e étage · Commerce et vente", entree: [20.8, 21.5], sortie: [23.0, 23.7] },
+  { id: "e4", texte: "4e étage · Banque et gestion", entree: [25.3, 26.0], sortie: [28.4, 29.2] },
+  { id: "e5", texte: "5e étage · Ressources humaines", entree: [30.7, 31.4], sortie: [32.7, 33.4] },
 ] as const;
 
 type IdTemps = "ouverture" | (typeof ETAGES)[number]["id"] | "metier" | "final";
@@ -97,83 +72,34 @@ type Temps = {
   apres?: readonly [number, number];
 };
 
+/* En secondes de film. Après la dernière image, le temps continue de courir :
+   la grande phrase finit de se lire, puis la carte de fin vient. */
 const TEMPS: Record<IdTemps, Temps> = {
   // À l'écran dès l'arrivée ; part quand la caméra approche de l'entrée.
-  ouverture: { entree: [-1, 0], sortie: [0.03, 0.075] },
+  ouverture: { entree: [-1, 0], sortie: [0.4, 1.6] },
   ...(Object.fromEntries(ETAGES.map((e) => [e.id, { entree: e.entree, sortie: e.sortie }])) as Record<
     (typeof ETAGES)[number]["id"],
     Temps
   >),
   // Sur le toit, la grande phrase monte de derrière le parapet.
-  metier: { entree: [0.835, 0.86], monte: true, apres: [0.85, 0.87], sortie: [0.88, 0.9] },
-  // Du recul jusqu'à la fin.
-  final: { entree: [0.9, 0.925] },
+  metier: { entree: [34.4, 35.5], monte: true, apres: [35.0, 35.8], sortie: [37.6, 38.3] },
+  // Sur l'immeuble entier, et elle reste.
+  final: { entree: [38.2, 39.2] },
 };
 
-const DECALAGE_MOT = 0.0055;
-const DECALAGE_LETTRE = 0.0011;
-const DECALAGE_LIGNE = 0.0085;
-const MONTEE = { decalage: 0.012 };
+const DECALAGE_MOT = 0.16;
+const DECALAGE_LETTRE = 0.035;
+const DECALAGE_LIGNE = 0.28;
+const MONTEE = { decalage: 0.18 };
 const RESSERRE = 0.018;
-const PLAGE_RESSERRE: readonly [number, number] = [0.89, 1.0];
-const TAU = 0.12;
+const PLAGE_RESSERRE: readonly [number, number] = [36.0, 38.0];
+/* Au-delà, plus rien ne bouge : la boucle d'images s'arrête. */
+const TOUT_POSE = 41;
 
 const borne = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const sortieCubique = (u: number) => 1 - Math.pow(1 - u, 3);
 const sortieQuartique = (u: number) => 1 - Math.pow(1 - u, 4);
 const doux = (u: number) => u * u * (3 - 2 * u);
-
-/* Interpolation de Hermite monotone (Fritsch–Carlson). */
-function courbeMonotone(points: ReadonlyArray<readonly [number, number]>, finPlate = false) {
-  const n = points.length;
-  const xs = points.map((p) => p[0]);
-  const ys = points.map((p) => p[1]);
-  const d: number[] = [];
-  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
-  const m: number[] = new Array(n);
-  m[0] = d[0];
-  m[n - 1] = finPlate ? 0 : d[n - 2];
-  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
-  for (let i = 0; i < n - 1; i++) {
-    if (d[i] === 0) {
-      m[i] = 0;
-      m[i + 1] = 0;
-      continue;
-    }
-    const a = m[i] / d[i];
-    const b = m[i + 1] / d[i];
-    const s = a * a + b * b;
-    if (s > 9) {
-      const t = 3 / Math.sqrt(s);
-      m[i] = t * a * d[i];
-      m[i + 1] = t * b * d[i];
-    }
-  }
-  return (x: number) => {
-    if (x <= xs[0]) return ys[0];
-    if (x >= xs[n - 1]) return ys[n - 1];
-    let i = 0;
-    while (i < n - 2 && x > xs[i + 1]) i++;
-    const h = xs[i + 1] - xs[i];
-    const t = (x - xs[i]) / h;
-    const t2 = t * t;
-    const t3 = t2 * t;
-    return (
-      (2 * t3 - 3 * t2 + 1) * ys[i] +
-      (t3 - 2 * t2 + t) * h * m[i] +
-      (-2 * t3 + 3 * t2) * ys[i + 1] +
-      (t3 - t2) * h * m[i + 1]
-    );
-  };
-}
-
-const tempsDuFilm = courbeMonotone(PILOTE, true);
-
-/* Lissage dans le temps : la même sensation à 60 Hz et à 120 Hz. */
-function suivre(actuel: number, cible: number, dt: number, tau: number) {
-  const suivant = actuel + (cible - actuel) * (1 - Math.exp(-dt / tau));
-  return Math.abs(cible - suivant) < 2e-5 ? cible : suivant;
-}
 
 /* Écriture de style seulement quand la valeur change. */
 const memo = new WeakMap<HTMLElement, Record<string, string>>();
@@ -204,7 +130,7 @@ function tuileGrain(taille = 128, force = 7): string {
 
 type Mot = { el: HTMLElement; k: number; n: number; lettre: boolean; t0: number; duree: number };
 type Ligne = { el: HTMLElement; j: number; retard: number; monte: number; mots: Mot[] };
-type Geometrie = { w: number; h: number; fw: number; fh: number };
+type Etat = "lecture" | "pause" | "fin";
 
 /** Un mot sort du flou : de doux, pâle et un peu écarté à net et posé. */
 function cine(m: Mot, e: number) {
@@ -223,22 +149,18 @@ function Film() {
   const scene = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const grain = useRef<HTMLDivElement>(null);
-  const indice = useRef<HTMLParagraphElement>(null);
-  const fin = useRef<HTMLDivElement>(null);
-  const passer = useRef<HTMLAnchorElement>(null);
+  const commande = useRef<(() => void) | null>(null);
+  const [etat, setEtat] = useState<Etat>("lecture");
   const portrait = useMedia(PORTRAIT.requete);
-  const geometrie = useGeometrie(scene);
+  useGeometrie(scene);
 
   useEffect(() => {
     const run = course.current;
     const st = scene.current;
     const v = video.current;
     const gr = grain.current;
-    const ind = indice.current;
-    const finEl = fin.current;
-    const pas = passer.current;
     if (portrait === null) return;
-    if (!run || !st || !v || !gr || !ind || !finEl || !pas) return;
+    if (!run || !st || !v || !gr) return;
 
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     gr.style.backgroundImage = `url(${tuileGrain(128)})`;
@@ -277,76 +199,42 @@ function Film() {
     });
 
     let fini = false;
-    let cur = 0;
-    let sortie = 0;
-    let premier = true;
-    let demande = -1;
-    const debut = performance.now();
-    let rect = run.getBoundingClientRect();
-    let finPx = 1;
+    let debut = performance.now();
+    let lance = false; // la caméra a commencé d'avancer
+    let pauseVoulue = false; // le visiteur a mis en pause
+    let bloque = false; // le navigateur a refusé la lecture sans geste
+    let finA = 0; // instant de la dernière image
     let raf = 0;
-    let dernier = 0;
     let actif = false;
 
-    let reveille = false;
-    const reveiller = () => {
-      if (reveille) return;
+    const duree = () => (Number.isFinite(v.duration) && v.duration > 0 ? v.duration : DUREE_FILM);
+    /* Le temps du film ; après la dernière image, il continue de courir. */
+    const temps = (maintenant: number) => (finA ? duree() + (maintenant - finA) / 1000 : v.currentTime);
+
+    const jouer = () => {
       const essai = v.play();
       if (!essai) return;
-      essai
-        .then(() => {
-          v.pause();
-          if (fini) return;
-          reveille = true;
-          demande = -1;
-          relancer();
-        })
-        .catch(() => v.pause());
-    };
-    const enLecture = () => {
-      if (reveille) v.pause();
+      essai.catch(() => {
+        // Lecture refusée (économie d'énergie) : le bouton propose de lancer.
+        if (fini || !v.paused) return;
+        bloque = true;
+        setEtat("pause");
+      });
     };
 
-    const ecrire = (maintenant: number, dt: number) => {
-      rect = run.getBoundingClientRect();
-      finPx = Math.max(1, finEl.offsetHeight);
-      const g = geometrie;
-      const etendue = Math.max(1, rect.height - g.h - finPx);
-      const cible = borne(-rect.top / etendue);
-      const cibleSortie = borne((-rect.top - etendue) / finPx);
-      if (premier) {
-        cur = cible;
-        sortie = cibleSortie;
-        premier = false;
+    const ecrire = (maintenant: number) => {
+      const depuis = maintenant - debut;
+      if (!lance && !pauseVoulue && depuis >= DEPART_MS && v.readyState >= 2) {
+        lance = true;
+        jouer();
       }
-      cur = suivre(cur, cible, dt, TAU);
-      sortie = suivre(sortie, cibleSortie, dt, 0.08);
-      const p = cur;
-      const t = tempsDuFilm(p);
-      const o = doux(sortie);
+      const t = temps(maintenant);
 
-      // ——— chercher l'image, une fois par nouvelle image ———
-      if (reveille && !v.paused) v.pause();
-      const idx = Math.min(DERNIERE, Math.max(0, Math.floor(t * FPS)));
-      if (v.readyState >= 1 && !v.seeking && idx !== demande) {
-        v.currentTime = (idx + 0.5) / FPS;
-        demande = idx;
-      }
-
-      // ——— l'image se resserre d'un cheveu sur la fin, puis recule dans son cadre ———
-      const resserre = doux(borne((p - PLAGE_RESSERRE[0]) / (PLAGE_RESSERRE[1] - PLAGE_RESSERRE[0])));
-      const echelle = (1 + RESSERRE * (1 - resserre)) * (1 - 0.035 * o);
-      poser(v, "transform", `scale(${echelle.toFixed(4)})`);
-
-      // ——— sortie : le cadre lâche les bords de l'écran ———
-      const etroit = g.w <= 640 || g.w / Math.max(1, g.h) < 0.8;
-      const cote = (etroit ? 16 : Math.min(56, Math.max(24, g.w * 0.033))) * o;
-      const haut = (etroit ? 72 : 88) * o;
-      const bas = g.h * (etroit ? 0.12 : 0.1) * o;
-      poser(st, "clip-path", o < 0.001 ? "none" : `inset(${haut.toFixed(1)}px ${cote.toFixed(1)}px ${bas.toFixed(1)}px round ${(24 * o).toFixed(1)}px)`);
+      // ——— l'image se resserre d'un cheveu, puis recule pendant le dernier plan ———
+      const resserre = doux(borne((t - PLAGE_RESSERRE[0]) / (PLAGE_RESSERRE[1] - PLAGE_RESSERRE[0])));
+      poser(v, "transform", `scale(${(1 + RESSERRE * (1 - resserre)).toFixed(4)})`);
 
       // ——— les titres ———
-      const depuis = maintenant - debut;
       let introEnCours = false;
       for (const b of blocs) {
         const tps = TEMPS[b.id];
@@ -356,7 +244,7 @@ function Film() {
             // La ligne monte dans sa propre fenêtre (overflow caché) :
             // elle sort de derrière le bord, comme de derrière les toits.
             const [a, z] = tps.entree;
-            const u = borne((p - a - ligne.monte * MONTEE.decalage) / (z - a - 2 * MONTEE.decalage));
+            const u = borne((t - a - ligne.monte * MONTEE.decalage) / (z - a - 2 * MONTEE.decalage));
             const e = sortieCubique(u);
             visible = Math.max(visible, e);
             const interieur = ligne.el.firstElementChild as HTMLElement | null;
@@ -373,97 +261,119 @@ function Film() {
               const [a, z] = tps.monte && tps.apres ? tps.apres : tps.entree;
               const debutLigne = tps.monte ? 0 : ligne.retard * DECALAGE_LIGNE;
               const pas = m.lettre ? DECALAGE_LETTRE : DECALAGE_MOT;
-              e = sortieQuartique(borne((p - a - debutLigne - m.k * pas) / (z - a)));
+              e = sortieQuartique(borne((t - a - debutLigne - m.k * pas) / (z - a)));
             }
             visible = Math.max(visible, e);
             cine(m, e);
           }
         }
         // Sortie : hors de mise au point — s'efface, s'adoucit, s'élève à peine.
-        const x =
-          b.id === "final"
-            ? doux(borne(sortie / 0.42))
-            : tps.sortie
-              ? doux(borne((p - tps.sortie[0]) / (tps.sortie[1] - tps.sortie[0])))
-              : 0;
+        const x = tps.sortie ? doux(borne((t - tps.sortie[0]) / (tps.sortie[1] - tps.sortie[0]))) : 0;
         const op = 1 - x;
         poser(b.el, "opacity", op.toFixed(3));
         poser(b.el, "transform", x < 0.001 ? "none" : `translate3d(0, ${(-x * 10).toFixed(2)}px, 0) scale(${(1 + 0.015 * x).toFixed(4)})`);
         poser(b.el, "filter", x < 0.02 || op < 0.01 ? "none" : `blur(${(x * 7).toFixed(2)}px)`);
         poser(b.el, "visibility", op < 0.003 || visible < 0.003 ? "hidden" : "visible");
       }
-      const indEntre = sortieCubique(borne((depuis - 2200) / 1400));
-      if (indEntre < 1) introEnCours = true;
-      const indSort = doux(borne((p - 0.004) / 0.022));
-      poser(ind, "opacity", (indEntre * (1 - indSort)).toFixed(3));
-      const pasSort = doux(borne(sortie / 0.3));
-      poser(pas, "opacity", (1 - pasSort).toFixed(3));
-      poser(pas, "visibility", pasSort > 0.99 ? "hidden" : "visible");
 
-      const attente = v.readyState >= 1 && idx !== demande && !v.seeking;
-      return cur !== cible || sortie !== cibleSortie || attente || introEnCours;
+      // Continuer tant que quelque chose bouge.
+      if (introEnCours || !v.paused) return true;
+      if (finA) return t < TOUT_POSE;
+      return !lance && !pauseVoulue && !bloque;
     };
 
     const tic = (maintenant: number) => {
       raf = 0;
-      const dt = dernier ? Math.min(0.1, (maintenant - dernier) / 1000) : 1 / 60;
-      dernier = maintenant;
-      if (ecrire(maintenant, dt)) raf = requestAnimationFrame(tic);
-      else dernier = 0;
+      if (ecrire(maintenant) && actif) raf = requestAnimationFrame(tic);
     };
     function relancer() {
       if (!raf && actif) raf = requestAnimationFrame(tic);
     }
 
-    // Le film ne travaille que lorsqu'il est près de l'écran.
+    /* Le bouton : pause, reprise, ou le film depuis le début. */
+    commande.current = () => {
+      if (finA) {
+        finA = 0;
+        lance = false;
+        pauseVoulue = false;
+        debut = performance.now();
+        v.currentTime = 0;
+        setEtat("lecture");
+      } else if (pauseVoulue || bloque) {
+        pauseVoulue = false;
+        bloque = false;
+        if (lance) jouer();
+        setEtat("lecture");
+      } else {
+        pauseVoulue = true;
+        if (lance) v.pause();
+        setEtat("pause");
+      }
+      relancer();
+    };
+
+    // Le film ne tourne que lorsqu'il est à l'écran.
     const io = new IntersectionObserver(
       ([e]) => {
         actif = !!e?.isIntersecting;
-        if (actif) relancer();
+        if (actif) {
+          if (lance && !pauseVoulue && !bloque && !finA && v.paused) jouer();
+          relancer();
+        } else if (!v.paused) {
+          v.pause();
+        }
       },
-      { rootMargin: "50% 0px" },
+      { threshold: 0.15 },
     );
     io.observe(run);
     const surVisibilite = () => {
-      if (!document.hidden) relancer();
-    };
-    const surMeta = () => {
-      demande = -1;
+      if (document.hidden || !actif) return;
+      if (lance && !pauseVoulue && !bloque && !finA && v.paused) jouer();
       relancer();
     };
+    const surFin = () => {
+      finA = performance.now();
+      setEtat("fin");
+      relancer();
+    };
+    /* Lecture refusée sans geste : le premier toucher ailleurs la débloque
+       (un toucher sur le bouton passe par sa commande). */
+    const reveiller = (e: Event) => {
+      if (!bloque || pauseVoulue || finA) return;
+      if (e.target instanceof Element && e.target.closest(".film-commande")) return;
+      bloque = false;
+      setEtat("lecture");
+      jouer();
+    };
+    v.addEventListener("ended", surFin);
+    v.addEventListener("play", relancer);
     v.addEventListener("seeked", relancer);
-    v.addEventListener("playing", enLecture);
-    v.addEventListener("loadedmetadata", surMeta);
-    v.addEventListener("loadeddata", surMeta);
-    window.addEventListener("scroll", relancer, { passive: true });
-    window.addEventListener("resize", relancer);
+    v.addEventListener("loadeddata", relancer);
     window.addEventListener("touchend", reveiller, { passive: true });
     window.addEventListener("pointerup", reveiller, { passive: true });
     document.addEventListener("visibilitychange", surVisibilite);
-    geometrie.surChange = relancer;
-    reveiller();
-    relancer();
+    setEtat("lecture");
 
     return () => {
       fini = true;
+      commande.current = null;
       io.disconnect();
       if (raf) cancelAnimationFrame(raf);
+      v.pause();
+      v.removeEventListener("ended", surFin);
+      v.removeEventListener("play", relancer);
       v.removeEventListener("seeked", relancer);
-      v.removeEventListener("playing", enLecture);
-      v.removeEventListener("loadedmetadata", surMeta);
-      v.removeEventListener("loadeddata", surMeta);
-      window.removeEventListener("scroll", relancer);
-      window.removeEventListener("resize", relancer);
+      v.removeEventListener("loadeddata", relancer);
       window.removeEventListener("touchend", reveiller);
       window.removeEventListener("pointerup", reveiller);
       document.removeEventListener("visibilitychange", surVisibilite);
-      geometrie.surChange = undefined;
     };
-  }, [geometrie, portrait]);
+  }, [portrait]);
+
+  const libelle = etat === "fin" ? "Revoir le film" : etat === "pause" ? "Lire le film" : "Mettre le film en pause";
 
   return (
     <section className="film-course" ref={course} aria-label="Elite Academy, présentation" data-chapitre="Ouverture">
-      <div className="film-fin" ref={fin} aria-hidden="true" />
       <div className="film-scene" ref={scene}>
         <video
           ref={video}
@@ -543,17 +453,34 @@ function Film() {
               </span>
             </div>
           </div>
-
-          <p className="film-indice" ref={indice} aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M12 5v14M6 13l6 6 6-6" />
-            </svg>
-            Faites défiler
-          </p>
         </div>
 
-        <a ref={passer} href="#apres-film" className="film-passer">
-          Passer l&apos;introduction
+        <button
+          type="button"
+          className="film-commande"
+          onClick={() => commande.current?.()}
+          aria-label={libelle}
+          title={libelle}
+        >
+          {etat === "fin" ? (
+            <svg aria-hidden viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
+            </svg>
+          ) : etat === "pause" ? (
+            <svg aria-hidden viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M8 5.5v13l10.5-6.5z" />
+            </svg>
+          ) : (
+            <svg aria-hidden viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <rect x="6.5" y="5.5" width="3.5" height="13" rx="1" />
+              <rect x="14" y="5.5" width="3.5" height="13" rx="1" />
+            </svg>
+          )}
+          <span className="film-commande-texte">{etat === "fin" ? "Revoir" : etat === "pause" ? "Lecture" : "Pause"}</span>
+        </button>
+
+        <a href="#apres-film" className="film-passer">
+          {etat === "fin" ? "Découvrir la suite" : "Passer l’introduction"}
           <svg aria-hidden viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M12 5v14M6 13l6 6 6-6" />
           </svg>
@@ -592,7 +519,7 @@ function Etiquette({ texte }: { texte: string }) {
       <span aria-hidden="true">
         {[...texte].map((c, i) => (
           <span key={i} className="film-c" data-m>
-            {c === " " ? " " : c}
+            {c === " " ? "\u00a0" : c}
           </span>
         ))}
       </span>
@@ -651,7 +578,6 @@ function FilmFixe() {
 /* Le cadre propre du film (16:9, couvrant l'élément), publié en variables CSS :
    le texte se place dans les coordonnées de l'image. */
 function useGeometrie(ref: RefObject<HTMLElement | null>) {
-  const g = useRef<Geometrie & { surChange?: () => void }>({ w: 1, h: 1, fw: 1, fh: 1 });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -660,20 +586,16 @@ function useGeometrie(ref: RefObject<HTMLElement | null>) {
       const h = el.clientHeight;
       const fw = Math.max(w, (h * 16) / 9);
       const fh = Math.max(h, (w * 9) / 16);
-      Object.assign(g.current, { w, h, fw, fh });
       el.style.setProperty("--fw", `${fw}px`);
       el.style.setProperty("--fh", `${fh}px`);
       el.style.setProperty("--fl", `${(w - fw) / 2}px`);
       el.style.setProperty("--ft", `${(h - fh) / 2}px`);
-      g.current.surChange?.();
     };
     ecrire();
     const ro = new ResizeObserver(ecrire);
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref]);
-  // L'objet est stable : le passer en dépendance ne relance pas l'effet.
-  return g.current;
 }
 
 /* null tant que la page n'est pas dans un navigateur. */

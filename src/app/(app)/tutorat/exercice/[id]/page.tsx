@@ -56,7 +56,7 @@ export default async function ExercicePage({ params }: { params: Promise<{ id: s
             {content.questions.map((q, i) => {
               const d = feedback.details.find((x) => x.questionId === q.id);
               return (
-                <li key={q.id} className={`rounded-lg px-3 py-2 ${d?.correcte ? "bg-green-50 text-green-900" : "bg-red-50 text-red-900"}`}>
+                <li key={q.id} className={`rounded-lg px-3 py-2 ${d?.correcte ? "bg-succes-50 text-succes-800" : "bg-red-50 text-red-900"}`}>
                   <p className="font-medium">{i + 1}. {q.prompt}</p>
                   <p className="mt-1">
                     {d?.correcte ? "Correcte ✓" : "Incorrecte ✗"}

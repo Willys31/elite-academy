@@ -346,7 +346,7 @@ function GrilleEncadrant({
               <dd className="mt-0.5 font-display text-lg font-semibold text-ink-900">
                 {l.sessions}
                 {l.sessionsOuvertes > 0 ? (
-                  <span className="ml-2 align-middle text-xs font-medium text-emerald-700">
+                  <span className="ml-2 align-middle text-xs font-medium text-succes-700">
                     {l.sessionsOuvertes} ouverte
                     {l.sessionsOuvertes > 1 ? "s" : ""}
                   </span>

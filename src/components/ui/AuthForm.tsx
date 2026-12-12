@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import type { AuthState } from "@/app/(auth)/actions";
 import { Alert, BASE_BOUTON, BOUTON_SOBRE } from "@/components/ui";
 import { GoldButton } from "@/components/public";
+import BoutonEnvoi from "@/components/ui/BoutonEnvoi";
 
 /**
  * Enveloppe générique d'un formulaire adossé à une action serveur :
@@ -22,6 +23,8 @@ export function AuthForm({
   ton = "or",
   compact = false,
   titre,
+  envoiAnime = false,
+  libelleFait,
   children,
 }: {
   action: (prev: AuthState, formData: FormData) => Promise<AuthState>;
@@ -36,6 +39,13 @@ export function AuthForm({
   compact?: boolean;
   /** Infobulle du bouton (utile quand le libellé est un pictogramme). */
   titre?: string;
+  /**
+   * Bouton principal animé (une navette emporte la copie) : pour l'envoi
+   * d'une réponse d'apprenant. Il suit l'envoi réel ; voir BoutonEnvoi.
+   */
+  envoiAnime?: boolean;
+  /** Libellé affiché avec la coche du bouton animé. */
+  libelleFait?: string;
   children: React.ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
@@ -82,7 +92,15 @@ export function AuthForm({
       {state.error ? <Alert kind="error">{state.error}</Alert> : null}
       {state.success ? <Alert kind="success">{state.success}</Alert> : null}
       {children}
-      {ton === "or" ? (
+      {envoiAnime && ton === "or" ? (
+        <BoutonEnvoi
+          libelle={submitLabel}
+          libelleAttente={pendingLabel}
+          libelleFait={libelleFait}
+          enCours={pending}
+          erreur={Boolean(state.error)}
+        />
+      ) : ton === "or" ? (
         <GoldButton type="submit" disabled={pending} className="w-full">
           {contenu}
         </GoldButton>

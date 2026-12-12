@@ -40,7 +40,7 @@ const s = {
     padding: "0 1.5rem",
     border: 0,
     borderRadius: 12,
-    background: "#c84a1c",
+    background: "#b8441c",
     color: "#fff",
     fontSize: "1rem",
     fontWeight: 600,

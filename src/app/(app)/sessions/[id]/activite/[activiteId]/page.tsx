@@ -142,6 +142,8 @@ export default async function ActiviteSessionPage({
             action={soumettreQcm}
             submitLabel="Envoyer ma réponse"
             pendingLabel="Envoi en cours…"
+            envoiAnime
+            libelleFait="Réponse envoyée"
           >
             <input type="hidden" name="course_id" value={session.course_id ?? ""} />
             <input type="hidden" name="activity_id" value={activite.id} />

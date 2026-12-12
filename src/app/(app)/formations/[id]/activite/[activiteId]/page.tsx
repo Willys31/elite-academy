@@ -265,6 +265,8 @@ export default async function ActivitePage({
             action={soumettreQcm}
             submitLabel={redigee ? "Envoyer ma réponse" : nbOuvertes > 0 ? "Envoyer mes réponses" : "Soumettre mes réponses"}
             pendingLabel={nbOuvertes > 0 ? "Envoi en cours…" : "Correction en cours…"}
+            envoiAnime
+            libelleFait={redigee ? "Réponse envoyée" : "Réponses envoyées"}
           >
             <input type="hidden" name="course_id" value={formation.id} />
             <input type="hidden" name="activity_id" value={activite.id} />

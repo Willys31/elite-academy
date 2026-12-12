@@ -442,12 +442,12 @@ function BonneReponse({ question: q, estAcquis }: { question: QuestionAffichee; 
   }
   if (texte === null) return null;
   return (
-    <p className="flex gap-2.5 rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900">
+    <p className="flex gap-2.5 rounded-lg bg-succes-50 px-3.5 py-2.5 text-sm text-succes-800">
       <span aria-hidden className="shrink-0 font-semibold">
         ✓
       </span>
       <span>
-        <span className="text-xs font-medium text-emerald-700/70">{libelle}</span>
+        <span className="text-xs font-medium text-succes-700/70">{libelle}</span>
         <br />
         <span className="whitespace-pre-line">{texte}</span>
       </span>

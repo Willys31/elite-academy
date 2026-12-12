@@ -63,7 +63,10 @@ export default function RootLayout({
     // suppressHydrationWarning : la page d'accueil pose une classe sur <html>
     // avant l'hydratation (apparitions au défilement, sans clignotement).
     <html lang="fr" className={`${inter.variable} ${cormorant.variable}`} suppressHydrationWarning>
-      <body>
+      {/* suppressHydrationWarning : des extensions du navigateur ajoutent leurs
+          attributs sur <body> avant React (ex. rtrvr-ls). Ne vaut que pour les
+          attributs de <body> lui-même, pas pour son contenu. */}
+      <body suppressHydrationWarning>
         {children}
         <EnregistrementPwa />
       </body>

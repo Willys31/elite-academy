@@ -158,7 +158,7 @@ export default async function EditeurQcmPage({
                           key={j}
                           className={`rounded px-2 py-1 ${
                             j === q.bonneReponse
-                              ? "bg-green-50 font-medium text-green-900"
+                              ? "bg-succes-50 font-medium text-succes-800"
                               : "text-slate-700"
                           }`}
                         >
@@ -168,7 +168,7 @@ export default async function EditeurQcmPage({
                       ))}
                     </ul>
                   ) : q.type === "short_answer" ? (
-                    <p className="mt-2 rounded bg-green-50 px-2 py-1 text-sm text-green-900">
+                    <p className="mt-2 rounded bg-succes-50 px-2 py-1 text-sm text-succes-800">
                       Réponses acceptées : {q.acceptees.join(" · ") || "—"}
                     </p>
                   ) : (

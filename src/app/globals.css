@@ -63,8 +63,8 @@ label,
   --font-weight-semibold: 550;
   --font-weight-bold: 650;
 
-  /* Orange d'action. 600 : boutons et liens (blanc dessus : 4,7:1 ;
-     sur blanc : 4,7:1). 500 : l'orange de la marque, grands aplats,
+  /* Orange d'action. 600 : l'orange foncé du site Elite Experience, boutons et liens (blanc dessus : 5,4:1 ;
+     sur blanc : 5,4:1). 500 : l'orange de la marque, grands aplats,
      barres de progression, icônes. */
   --color-brand-50: #fff5f0;
   --color-brand-100: #ffe7dc;
@@ -72,7 +72,7 @@ label,
   --color-brand-300: #ffa98a;
   --color-brand-400: #f47d55;
   --color-brand-500: #e85a2b;
-  --color-brand-600: #c84a1c;
+  --color-brand-600: #b8441c;
   --color-brand-700: #a83d17;
   --color-brand-800: #873213;
   --color-brand-900: #6e2a11;

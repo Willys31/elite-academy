@@ -134,7 +134,7 @@ export default async function ParticiperPage({
       ) : null}
 
       <Card className="text-center">
-        <p className="text-sm text-green-700">
+        <p className="text-sm text-succes-700">
           ✓ Présence enregistrée à{" "}
           {new Date(presence.joined_at).toLocaleTimeString("fr-FR", {
             hour: "2-digit",

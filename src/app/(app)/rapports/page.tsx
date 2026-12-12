@@ -24,6 +24,7 @@ import {
   SectionTitre,
   Vide,
 } from "@/components/app";
+import { Anneau, Apparition, BarresLoupe, Compteur, JaugeArc } from "@/components/graphiques";
 
 export const metadata: Metadata = { title: "Rapports" };
 
@@ -150,6 +151,32 @@ export default async function RapportsPage({
   const formations = parFormation(brutes, certs, titres);
   const apprenants = parApprenant(brutes, certs, noms);
 
+  /* Répartition des inscriptions par statut, pour l'anneau. Les statuts
+     vides sont retirés : un segment à zéro n'apprend rien. */
+  const parStatut = (s: string) => brutes.filter((b) => b.status === s).length;
+  const repartition = [
+    { libelle: "En cours", valeur: parStatut("active") },
+    { libelle: "Achevées", valeur: parStatut("completed") },
+    { libelle: "Suspendues", valeur: parStatut("suspended") },
+    { libelle: "Désinscriptions", valeur: parStatut("withdrawn") },
+  ].filter((p) => p.valeur > 0);
+
+  /* Barres : les douze formations les moins abouties (la liste est déjà
+     classée du taux le plus faible au plus fort). */
+  const barres = formations
+    .filter((f) => f.tauxAchevement !== null)
+    .slice(0, 12)
+    .map((f, i) => ({
+      libelle: f.titre,
+      court: `F${i + 1}`,
+      valeur: f.tauxAchevement ?? 0,
+      details: [
+        ["Inscrits", String(f.inscrits)],
+        ["Achevées", String(f.achevees)],
+        ["Certificats", String(f.certificats)],
+      ] as [string, string][],
+    }));
+
   return (
     <div>
       <Retour href="/accueil" />
@@ -186,9 +213,9 @@ export default async function RapportsPage({
       ) : (
         <>
           <dl className="mb-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Chiffre valeur={synthese.apprenants} libelle="Apprenants" />
+            <Chiffre valeur={<Compteur valeur={synthese.apprenants} />} libelle="Apprenants" />
             <Chiffre
-              valeur={synthese.inscriptions}
+              valeur={<Compteur valeur={synthese.inscriptions} delai={0.08} />}
               libelle="Inscriptions"
               detail={
                 synthese.desinscriptions > 0
@@ -198,17 +225,59 @@ export default async function RapportsPage({
             />
             <Chiffre
               valeur={
-                synthese.tauxAchevement === null ? "—" : `${synthese.tauxAchevement} %`
+                synthese.tauxAchevement === null ? (
+                  "—"
+                ) : (
+                  <Compteur valeur={synthese.tauxAchevement} suffixe=" %" delai={0.16} />
+                )
               }
               libelle="Achèvement"
               detail={`${synthese.achevees} formation${synthese.achevees > 1 ? "s" : ""} terminée${synthese.achevees > 1 ? "s" : ""}`}
             />
             <Chiffre
-              valeur={synthese.certificats}
+              valeur={<Compteur valeur={synthese.certificats} delai={0.24} />}
               libelle="Certificats"
               detail="Certificats valides"
             />
           </dl>
+
+          {/* Graphiques animés (Modal.txt, « Corbel ») : où ça coince, d'un
+              coup d'œil. Sur téléphone, les barres doublonnent la table :
+              seuls la jauge et l'anneau restent, côte à côte en rail. */}
+          <div className="mb-8 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            {barres.length > 1 ? (
+              <Apparition className="hidden min-w-0 rounded-xl border border-sand-200 bg-white p-5 shadow-surface md:block">
+                <h2 className="mb-1 font-sans text-[15px] font-semibold text-ink-900">Achèvement par formation</h2>
+                <p className="mb-6 text-xs text-slate-500">
+                  Les moins abouties à gauche. Survolez ou parcourez au clavier : la loupe donne le détail.
+                </p>
+                <BarresLoupe
+                  barres={barres}
+                  max={100}
+                  moyenne={synthese.tauxAchevement}
+                  libelleGroupe="Taux d'achèvement par formation"
+                />
+              </Apparition>
+            ) : null}
+            <div className={`grid min-w-0 gap-4 sm:grid-cols-2 ${barres.length > 1 ? "xl:grid-cols-1" : ""}`}>
+              {synthese.tauxAchevement !== null ? (
+                <Apparition rang={1} className="rounded-xl border border-sand-200 bg-white p-5 shadow-surface">
+                  <h2 className="mb-3 font-sans text-[15px] font-semibold text-ink-900">Achèvement global</h2>
+                  <JaugeArc
+                    pourcent={synthese.tauxAchevement}
+                    libelle="Taux d'achèvement de l'organisation"
+                    sousTexte={`${synthese.achevees} sur ${synthese.inscriptions} inscriptions`}
+                  />
+                </Apparition>
+              ) : null}
+              {repartition.length > 0 ? (
+                <Apparition rang={2} className="rounded-xl border border-sand-200 bg-white p-5 shadow-surface">
+                  <h2 className="mb-3 font-sans text-[15px] font-semibold text-ink-900">Inscriptions par statut</h2>
+                  <Anneau parts={repartition} libelle="inscriptions, désinscriptions comprises" />
+                </Apparition>
+              ) : null}
+            </div>
+          </div>
 
           {/* Téléphone : une table à la fois (onglets) ; sur grand écran,
               les deux tables restent l'une sous l'autre. */}

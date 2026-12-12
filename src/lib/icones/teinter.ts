@@ -31,7 +31,7 @@ export type Teinte = {
 export const COULEURS_CHARTE = {
   encre: "#111111", // ink-900
   gris: "#66615c", // slate-500
-  action: "#c84a1c", // brand-600
+  action: "#b8441c", // brand-600
   orange: "#e85a2b", // brand-500, gold-500
   blanc: "#ffffff",
 } as const;
