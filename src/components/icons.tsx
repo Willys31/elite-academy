@@ -407,6 +407,7 @@ const ICONE_PAR_RUBRIQUE: Record<string, NomIcone> = {
   "/certificats": "certificat",
   "/profil": "profil",
   "/groupes": "groupe",
+  "/apprenants": "profil",
   "/sessions": "session",
   "/resultats": "graphique",
   "/rapports": "graphique",

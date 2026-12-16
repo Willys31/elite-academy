@@ -150,6 +150,7 @@ export function navigationFor(role: MemberRole): NavItem[] {
           href: "/groupes",
           onglets: [
             { label: "Mes groupes", href: "/groupes" },
+            { label: "Mes apprenants", href: "/apprenants" },
             { label: "Mes sessions", href: "/sessions" },
             { label: "Formations", href: "/formations" },
             { label: "Résultats", href: "/resultats" },
@@ -192,6 +193,7 @@ export function navigationFor(role: MemberRole): NavItem[] {
       return [
         { label: "Tableau de bord", href: "/accueil" },
         { label: "Mes groupes", href: "/groupes" },
+        { label: "Mes apprenants", href: "/apprenants" },
         { label: "Mes sessions", href: "/sessions" },
         { label: "Mes formations", href: "/formations" },
         /* Le formateur crée des formations depuis la migration 0010 et
@@ -209,6 +211,7 @@ export function navigationFor(role: MemberRole): NavItem[] {
         { label: "Tableau de bord", href: "/accueil" },
         { label: "Mon organisation", href: "/organisations" },
         { label: "Parcours attribués", href: "/formations" },
+        { label: "Apprenants", href: "/apprenants" },
         { label: "Rapports", href: "/rapports" },
         { label: "Distinctions", href: "/distinctions" },
         { label: "Profil", href: "/profil" },

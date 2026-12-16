@@ -230,6 +230,8 @@ describe("navigationFor", () => {
       "/rapports",
       "/parametres",
       "/groupes",
+      // Suivi des apprenants par leur formateur (16/12/2026)
+      "/apprenants",
       "/sessions",
       "/formations",
       "/resultats",

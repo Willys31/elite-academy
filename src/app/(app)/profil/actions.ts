@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { fusionnerPreferences, validerPseudo } from "@/lib/profil/preferences";
+import { validerTelephone } from "@/lib/apprenants/suivi";
 import type { AuthState } from "@/app/(auth)/actions";
 
 /**
@@ -37,6 +38,8 @@ export async function mettreAJourIdentite(
   if (nom.length > 120) {
     return { error: "Ce nom est trop long (120 caractères maximum)." };
   }
+  const telephone = validerTelephone(String(formData.get("phone") ?? ""));
+  if (!telephone.ok) return { error: telephone.raison };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -49,11 +52,25 @@ export async function mettreAJourIdentite(
     return { error: "Votre nom n'a pas pu être enregistré. Réessayez." };
   }
 
+  /* Téléphone : table `profile_contacts` (migration 0027), écrite par
+     l'utilisateur pour lui-même seulement (politiques RLS). */
+  const { error: erreurTelephone } = await supabase
+    .from("profile_contacts")
+    .upsert(
+      { user_id: user.id, phone: telephone.valeur, updated_at: new Date().toISOString() },
+      { onConflict: "user_id" }
+    );
+  // Sans numéro saisi, une panne ici ne doit pas bloquer le changement de nom.
+  if (erreurTelephone) loguer("téléphone", erreurTelephone);
+  if (erreurTelephone && telephone.valeur !== null) {
+    return { error: "Votre nom est enregistré, mais pas votre téléphone. Réessayez plus tard." };
+  }
+
   /* Le nom apparaît aussi dans le bloc utilisateur du cadre applicatif :
      revalider la seule page /profil laisserait l'ancien nom dans la
      barre latérale jusqu'à la navigation suivante. */
   revalidatePath("/", "layout");
-  return { success: "Votre nom a été mis à jour." };
+  return { success: "Vos informations ont été mises à jour." };
 }
 
 /**

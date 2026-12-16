@@ -53,6 +53,15 @@ export default async function ProfilPage() {
   const memberships = activeMemberships(user.memberships);
   const encadrant = primaryRole(user.memberships) !== "learner";
 
+  /* Téléphone : table à part (migration 0027), lisible par l'apprenant
+     et ses seuls encadrants. Table absente : champ vide, sans erreur. */
+  const supabase = await createClient();
+  const { data: contact } = await supabase
+    .from("profile_contacts")
+    .select("phone")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
   return (
     <div>
       <Retour href="/accueil" />
@@ -102,6 +111,20 @@ export default async function ProfilPage() {
                         minLength={2}
                         maxLength={120}
                         defaultValue={user.fullName} />
+                    </div>
+                    <div>
+                      <ChampFlottant label="Téléphone" aide="avec l'indicatif, ex. +225 07 00 00 00 00" icone="telephone"
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        autoComplete="tel"
+                        inputMode="tel"
+                        maxLength={25}
+                        defaultValue={(contact?.phone as string | null) ?? ""} />
+                      <p className="mt-1.5 text-xs text-slate-500">
+                        Visible uniquement par vos formateurs et responsables, pour vous
+                        joindre si vous rencontrez une difficulté.
+                      </p>
                     </div>
                     <div>
                       {/* L'e-mail identifie le compte auprès de Supabase : le
@@ -436,7 +459,7 @@ async function ChiffresEncadrant({ userId }: { userId: string }) {
         valeur={synthese.apprenants}
         libelle="Apprenants"
         detail="encadrés"
-        href="/resultats"
+        href="/apprenants"
       />
       <Chiffre
         valeur={synthese.certificats}
