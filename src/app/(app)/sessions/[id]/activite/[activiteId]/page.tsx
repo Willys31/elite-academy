@@ -31,26 +31,52 @@ export default async function ActiviteSessionPage({
   if (!user) redirect("/connexion");
 
   const supabase = await createClient();
-  const { data: session } = await supabase
-    .from("live_sessions")
-    .select("id, title, status, course_id, current_activity_id")
-    .eq("id", id)
-    .maybeSingle();
+
+  /* Tenue en charge : quand le formateur lance une activité, toute la
+     salle ouvre cette page à la même seconde. Les cinq lectures ne
+     dépendent que des identifiants : elles partent ensemble. Rien n'est
+     affiché avant les contrôles, et la RLS filtre chaque lecture. */
+  const [
+    { data: session },
+    { data: presence },
+    { data: activite },
+    { data: questions },
+    { data: derniereTentative },
+  ] = await Promise.all([
+    supabase
+      .from("live_sessions")
+      .select("id, title, status, course_id, current_activity_id")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("session_participants")
+      .select("id")
+      .eq("session_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("activities")
+      .select("id, title, instructions, type, content, difficulty, activity_competencies(competency:competencies(name))")
+      .eq("id", activiteId)
+      .maybeSingle(),
+    // IMPORTANT : pas de expected_answer ni explanation côté navigateur.
+    supabase
+      .from("questions")
+      .select("id, type, prompt, options, position")
+      .eq("activity_id", activiteId)
+      .order("position"),
+    supabase
+      .from("attempts")
+      .select("id, score, feedback")
+      .eq("activity_id", activiteId)
+      .eq("user_id", user.id)
+      .eq("session_id", id)
+      .order("submitted_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
   if (!session) notFound();
-
-  const { data: presence } = await supabase
-    .from("session_participants")
-    .select("id")
-    .eq("session_id", session.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
   if (!presence) redirect("/rejoindre");
-
-  const { data: activite } = await supabase
-    .from("activities")
-    .select("id, title, instructions, type, content, difficulty, activity_competencies(competency:competencies(name))")
-    .eq("id", activiteId)
-    .maybeSingle();
   if (!activite) notFound();
   const redigee = estActiviteRedigee(activite.type) ? activite.type : null;
   const competences = (activite.activity_competencies ?? [])
@@ -60,22 +86,6 @@ export default async function ActiviteSessionPage({
     })
     .filter(Boolean) as string[];
 
-  // IMPORTANT : pas de expected_answer ni explanation côté navigateur.
-  const { data: questions } = await supabase
-    .from("questions")
-    .select("id, type, prompt, options, position")
-    .eq("activity_id", activite.id)
-    .order("position");
-
-  const { data: derniereTentative } = await supabase
-    .from("attempts")
-    .select("id, score, feedback")
-    .eq("activity_id", activite.id)
-    .eq("user_id", user.id)
-    .eq("session_id", session.id)
-    .order("submitted_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
   const feedback = (derniereTentative?.feedback ?? null) as ResultatCorrection | null;
   // Corrigé d'une activité rédigée : seulement une fois la copie corrigée (29/11/2026).
   const corrige = redigee ? await corrigeApresCorrection(activite.id, derniereTentative) : null;

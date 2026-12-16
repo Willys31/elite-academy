@@ -68,11 +68,37 @@ export interface EvenementXp {
   details?: Record<string, unknown>;
 }
 
-/** Somme des XP d'un utilisateur (toutes formations). */
+/**
+ * Somme des XP d'un utilisateur (toutes formations), calculée par la
+ * base (fonction `total_xp`, migration 0026). Repli tant que la
+ * migration n'est pas appliquée : relecture du journal et somme ici.
+ */
 export async function totalXp(userId: string, client: Admin | null = admin()): Promise<number> {
   if (!client) return 0;
+  const { data: total, error } = await client.rpc("total_xp", { uid: userId });
+  if (!error && total !== null && total !== undefined) return Number(total);
   const { data } = await client.from("xp_events").select("xp_amount").eq("user_id", userId);
   return (data ?? []).reduce((s, l) => s + Number(l.xp_amount), 0);
+}
+
+/**
+ * Jours UTC distincts (« AAAA-MM-JJ ») où l'utilisateur a gagné des XP,
+ * du plus récent au plus ancien. Calculés par la base (fonction
+ * `jours_actifs_xp`, migration 0026) ; repli sur la relecture des
+ * dates du journal tant que la migration n'est pas appliquée.
+ */
+async function joursActifs(userId: string, client: Admin): Promise<string[]> {
+  const { data, error } = await client.rpc("jours_actifs_xp", { uid: userId, n: 400 });
+  if (!error && Array.isArray(data)) {
+    return (data as Array<{ jour: string }>).map((l) => String(l.jour).slice(0, 10));
+  }
+  const { data: lignes } = await client
+    .from("xp_events")
+    .select("created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(2000);
+  return [...new Set((lignes ?? []).map((l) => cleJourUtc(l.created_at as string)))];
 }
 
 /**
@@ -340,16 +366,10 @@ export async function recalculerMaitriseCompteurs(userId: string): Promise<Recor
 export async function mettreAJourSerie(userId: string, organizationId: string): Promise<number> {
   const client = admin();
   if (!client) return 0;
-  const [{ data }, compteurs] = await Promise.all([
-    client
-      .from("xp_events")
-      .select("created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(2000),
+  const [jours, compteurs] = await Promise.all([
+    joursActifs(userId, client),
     lireCompteurs(userId, client),
   ]);
-  const jours = [...new Set((data ?? []).map((l) => cleJourUtc(l.created_at as string)))];
   const serie = serieJours(jours, cleJourUtc(new Date()));
   const avant = compteurs.serie_jours ?? 0;
   await fixerCompteurs(userId, { serie_jours: serie }, client);

@@ -49,78 +49,67 @@ export default async function LeconPage({
   if (!user) redirect("/connexion");
 
   const supabase = await createClient();
-  const { data: formation } = await supabase
-    .from("courses")
-    .select("id, title, current_version_id")
-    .eq("id", id)
-    .maybeSingle();
-  if (!formation) notFound();
 
-  // Une inscription retirée ou suspendue existe toujours en base :
-  // c'est son statut, pas sa présence, qui ouvre le contenu.
-  const { data: inscription } = await supabase
-    .from("enrollments")
-    .select("id, status")
-    .eq("course_id", formation.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!inscription || !donneAcces(inscription.status)) {
-    redirect(`/catalogue/${formation.id}`);
-  }
-
-  const { data: lecon } = await supabase
-    .from("lessons")
-    .select("id, title, content, estimated_minutes, module_id, position")
-    .eq("id", leconId)
-    .maybeSingle();
-  if (!lecon) notFound();
-
-  // Navigation précédent / suivant sur l'ensemble ordonné des leçons.
-  const { data: modules } = formation.current_version_id
-    ? await supabase
-        .from("modules")
-        .select("id, position, lessons(id, title, position)")
-        .eq("course_version_id", formation.current_version_id)
-        .order("position")
-    : { data: [] };
-  const ordonnees = (modules ?? []).flatMap((m) =>
-    [...(m.lessons ?? [])].sort((a, b) => a.position - b.position)
-  );
-  const index = ordonnees.findIndex((l) => l.id === lecon.id);
-  const precedente = index > 0 ? ordonnees[index - 1] : null;
-  const suivante = index >= 0 && index < ordonnees.length - 1 ? ordonnees[index + 1] : null;
-
-  const [{ data: activites }, { data: progres }] = await Promise.all([
+  /* Tenue en charge : toutes les lectures qui ne dépendent que des
+     identifiants partent ensemble (un seul aller-retour vers la base au
+     lieu de sept). Rien n'est affiché avant les contrôles ci-dessous, et
+     la RLS filtre chaque lecture : lire avant de vérifier l'inscription
+     ne révèle rien. */
+  // Tuteur (lot 28) : explications déjà demandées sur cette leçon (RLS :
+  // les siennes) et quota du jour, commun aux aides du tuteur.
+  const tuteurDisponible = iaConfiguree("tuteur") || modeSimulation();
+  const [
+    { data: formation },
+    { data: inscription },
+    { data: lecon },
+    { data: activites },
+    { data: progres },
+    { data: explications },
+    aidesDuJour,
+  ] = await Promise.all([
+    supabase.from("courses").select("id, title, current_version_id").eq("id", id).maybeSingle(),
+    // Une inscription retirée ou suspendue existe toujours en base :
+    // c'est son statut, pas sa présence, qui ouvre le contenu.
+    supabase
+      .from("enrollments")
+      .select("id, status")
+      .eq("course_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("lessons")
+      .select("id, title, content, estimated_minutes, module_id, position")
+      .eq("id", leconId)
+      .maybeSingle(),
     supabase
       .from("activities")
       .select("id, type, title, difficulty, content")
-      .eq("lesson_id", lecon.id)
+      .eq("lesson_id", leconId)
       .order("position"),
     supabase
       .from("progress_records")
       .select("id")
       .eq("user_id", user.id)
-      .eq("lesson_id", lecon.id)
+      .eq("lesson_id", leconId)
       .maybeSingle(),
-  ]);
-
-  const contenu = (lecon.content ?? {}) as { text?: string };
-  const terminee = Boolean(progres);
-
-  // Tuteur (lot 28) : explications déjà demandées sur cette leçon (RLS :
-  // les siennes) et quota du jour, commun aux aides du tuteur.
-  const tuteurDisponible = iaConfiguree("tuteur") || modeSimulation();
-  const [{ data: explications }, aidesDuJour] = await Promise.all([
     supabase
       .from("tutor_help_events")
       .select("id, passage, response_text, created_at")
       .eq("user_id", user.id)
-      .eq("lesson_id", lecon.id)
+      .eq("lesson_id", leconId)
       .eq("help_type", TYPE_AIDE_PASSAGE)
       .order("created_at", { ascending: false })
       .limit(10),
     tuteurDisponible ? generationsDuJour(user.id, ["tutor_help"]) : Promise.resolve(0),
   ]);
+  if (!formation) notFound();
+  if (!inscription || !donneAcces(inscription.status)) {
+    redirect(`/catalogue/${formation.id}`);
+  }
+  if (!lecon) notFound();
+
+  const contenu = (lecon.content ?? {}) as { text?: string };
+  const terminee = Boolean(progres);
 
   // Supports de la leçon : URL signées (1 h), accès contrôlé par
   // les politiques Storage de l'organisation. `obtenirUrlLecture`
@@ -133,19 +122,36 @@ export default async function LeconPage({
   const idsSources = fichiers
     .map((a) => (a.content as { source_id?: string } | null)?.source_id)
     .filter((id): id is string => Boolean(id));
-  const { data: sourcesSupports } = idsSources.length
-    ? await supabase
-        .from("sources")
-        .select("id, file_path, mime_type, size_bytes, storage_provider, provider_ref")
-        .in("id", idsSources)
-    : { data: [] as Array<{
-        id: string;
-        file_path: string;
-        mime_type: string;
-        size_bytes: number | null;
-        storage_provider: string | null;
-        provider_ref: string | null;
-      }> };
+  // Navigation précédent / suivant (ensemble ordonné des leçons) et
+  // fiches des supports : indépendantes, elles partent ensemble.
+  const [{ data: modules }, { data: sourcesSupports }] = await Promise.all([
+    formation.current_version_id
+      ? supabase
+          .from("modules")
+          .select("id, position, lessons(id, title, position)")
+          .eq("course_version_id", formation.current_version_id)
+          .order("position")
+      : Promise.resolve({ data: [] as Array<{ id: string; position: number; lessons: Array<{ id: string; title: string; position: number }> }> }),
+    idsSources.length
+      ? supabase
+          .from("sources")
+          .select("id, file_path, mime_type, size_bytes, storage_provider, provider_ref")
+          .in("id", idsSources)
+      : Promise.resolve({ data: [] as Array<{
+          id: string;
+          file_path: string;
+          mime_type: string;
+          size_bytes: number | null;
+          storage_provider: string | null;
+          provider_ref: string | null;
+        }> }),
+  ]);
+  const ordonnees = (modules ?? []).flatMap((m) =>
+    [...(m.lessons ?? [])].sort((a, b) => a.position - b.position)
+  );
+  const index = ordonnees.findIndex((l) => l.id === lecon.id);
+  const precedente = index > 0 ? ordonnees[index - 1] : null;
+  const suivante = index >= 0 && index < ordonnees.length - 1 ? ordonnees[index + 1] : null;
   const sourceParId = new Map((sourcesSupports ?? []).map((s) => [s.id, s]));
 
   const supports = await Promise.all(

@@ -470,9 +470,10 @@ iframe {
     line-height: 1rem;
     transition: max-width 60ms ease;
   }
+  /* L'encoche a la largeur de la pastille du libellé (marges comprises). */
   .champ-flottant legend span {
     display: inline-block;
-    padding: 0 0.3rem;
+    padding: 0 0.6rem;
   }
   .champ-flottant label {
     position: absolute;
@@ -487,27 +488,42 @@ iframe {
     font-size: 15px;
     line-height: 1rem;
     pointer-events: none;
+    border-radius: 999px;
     transition:
       top 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
       left 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
       font-size 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      color 180ms ease;
+      padding 180ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      color 180ms ease,
+      background-color 180ms ease;
   }
-  /* Dès qu'il y a du texte : le libellé monte sur la bordure, en orange. */
+  /* Dès qu'il y a du texte : le libellé monte sur la bordure, en
+     pastille orange au texte blanc (demande du 16/12/2026). */
   .champ-flottant .champ-saisie:not(:placeholder-shown) ~ label,
   .champ-flottant .champ-saisie:autofill ~ label {
     top: 0;
-    left: 1.05rem;
-    color: var(--color-brand-600);
+    left: 0.85rem;
+    padding: 0.125rem 0.5rem;
+    background-color: var(--color-brand-600);
+    color: #fff;
     font-size: 0.75rem;
     font-weight: 500;
   }
   .champ-flottant .champ-saisie:-webkit-autofill ~ label {
     top: 0;
-    left: 1.05rem;
-    color: var(--color-brand-600);
+    left: 0.85rem;
+    padding: 0.125rem 0.5rem;
+    background-color: var(--color-brand-600);
+    color: #fff;
     font-size: 0.75rem;
     font-weight: 500;
+  }
+  /* Un seul œil dans les mots de passe : celui du site. Edge et
+     l'ancien Internet Explorer ajoutaient le leur (et une croix
+     d'effacement) au remplissage, d'où deux yeux côte à côte. */
+  .champ-flottant .champ-saisie::-ms-reveal,
+  .champ-flottant .champ-saisie::-ms-clear {
+    display: none;
   }
   .champ-flottant .champ-saisie:not(:placeholder-shown) ~ fieldset legend,
   .champ-flottant .champ-saisie:autofill ~ fieldset legend {
@@ -666,6 +682,11 @@ iframe {
   .auth-photo .champ-flottant .champ-saisie:-webkit-autofill ~ label {
     color: #fff;
     font-weight: 400;
+  }
+  /* Sur la photo aussi, le libellé monté est une pastille orange. */
+  .auth-photo .champ-flottant .champ-saisie:not(:placeholder-shown) ~ label,
+  .auth-photo .champ-flottant .champ-saisie:-webkit-autofill ~ label {
+    background-color: var(--color-brand-600);
   }
   .auth-photo .champ-icone,
   .auth-photo .champ-oeil {

@@ -117,7 +117,7 @@ export default async function SessionDirectePage({
 
   return (
     <div>
-      <SessionRealtimeRefresh sessionId={session.id} />
+      <SessionRealtimeRefresh sessionId={session.id} vue="animation" />
 
       <Retour href="/sessions" ton="sobre" />
       <PageTitle

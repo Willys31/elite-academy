@@ -80,6 +80,17 @@ export async function sInscrire(
       emailRedirectTo: `${await baseUrl()}/auth/callback`,
     },
   });
+  /* Adresse déjà inscrite : Supabase répond par une erreur quand la
+     confirmation par e-mail est coupée, et par un utilisateur sans
+     identité quand elle est active. Dans les deux cas, on l'envoie se
+     connecter avec ce seul message. */
+  if (
+    error?.code === "user_already_exists" ||
+    error?.message === "User already registered" ||
+    (!error && data.user && (data.user.identities?.length ?? 0) === 0)
+  ) {
+    redirect("/connexion?compte=existe");
+  }
   if (error) return { error: messageErreur(error.message) };
 
   /* On ne laisse pas l'utilisateur sur le formulaire : déjà connecté

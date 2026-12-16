@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Connexion" };
 export default async function ConnexionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ suivant?: string; erreur?: string; inscription?: string }>;
+  searchParams: Promise<{ suivant?: string; erreur?: string; inscription?: string; compte?: string }>;
 }) {
   const params = await searchParams;
 
@@ -28,6 +28,12 @@ export default async function ConnexionPage({
             Votre compte est créé. Validez votre adresse avec le lien reçu par
             e-mail, puis connectez-vous ici.
           </Alert>
+        </div>
+      ) : null}
+
+      {params.compte === "existe" ? (
+        <div className="mb-4">
+          <Alert kind="info">Ce compte existe déjà. Connectez-vous.</Alert>
         </div>
       ) : null}
 

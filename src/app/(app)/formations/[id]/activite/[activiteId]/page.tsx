@@ -51,75 +51,94 @@ export default async function ActivitePage({
   if (!user) redirect("/connexion");
 
   const supabase = await createClient();
-  const { data: formation } = await supabase
-    .from("courses")
-    .select("id, title")
-    .eq("id", id)
-    .maybeSingle();
-  if (!formation) notFound();
 
-  // Une inscription retirée ou suspendue existe toujours en base :
-  // c'est son statut, pas sa présence, qui ouvre le contenu.
-  const { data: inscription } = await supabase
-    .from("enrollments")
-    .select("id, status")
-    .eq("course_id", formation.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  /* Tenue en charge : en séance, toute la salle ouvre l'activité au même
+     moment. Les lectures qui ne dépendent que des identifiants partent
+     donc ensemble (un aller-retour au lieu de six). Rien n'est affiché
+     avant les contrôles ci-dessous, et la RLS filtre chaque lecture. */
+  // Tutorat IA (lot 18) : aides déjà demandées sur cette activité, quota du jour.
+  const tuteurDisponible = iaConfiguree() || modeSimulation();
+  const [
+    { data: formation },
+    { data: inscription },
+    { data: activite },
+    { data: questions },
+    { data: derniereTentative },
+    { data: aides },
+    aidesDuJour,
+  ] = await Promise.all([
+    supabase.from("courses").select("id, title").eq("id", id).maybeSingle(),
+    // Une inscription retirée ou suspendue existe toujours en base :
+    // c'est son statut, pas sa présence, qui ouvre le contenu.
+    supabase
+      .from("enrollments")
+      .select("id, status")
+      .eq("course_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("activities")
+      .select(
+        "id, title, type, instructions, difficulty, lesson_id, content, activity_competencies(competency:competencies(name))"
+      )
+      .eq("id", activiteId)
+      .maybeSingle(),
+    // IMPORTANT : expected_answer et explanation ne sont PAS sélectionnés ici
+    // (et, depuis la migration 0019, ne sont plus lisibles par l'apprenant).
+    supabase
+      .from("questions")
+      .select("id, type, prompt, options, position, competency_id")
+      .eq("activity_id", activiteId)
+      .order("position"),
+    // Dernière tentative de l'apprenant (feedback corrigé).
+    supabase
+      .from("attempts")
+      .select("id, score, status, feedback, submitted_at, graded_at")
+      .eq("activity_id", activiteId)
+      .eq("user_id", user.id)
+      .order("submitted_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("tutor_help_events")
+      .select("id, help_type, response_text, created_at, question_id")
+      .eq("user_id", user.id)
+      .eq("activity_id", activiteId)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    tuteurDisponible ? generationsDuJour(user.id, ["tutor_help"]) : Promise.resolve(0),
+  ]);
+  if (!formation) notFound();
   if (!inscription || !donneAcces(inscription.status)) {
     redirect(`/catalogue/${formation.id}`);
   }
-
-  const { data: activite } = await supabase
-    .from("activities")
-    .select(
-      "id, title, type, instructions, difficulty, lesson_id, content, activity_competencies(competency:competencies(name))"
-    )
-    .eq("id", activiteId)
-    .maybeSingle();
   if (!activite) notFound();
   const placement = estTestDePositionnement(activite.content);
   // Activité rédigée (lot 26) : une question ouverte, consigne et
   // critères affichés en tête, réponse corrigée automatiquement.
   const redigee = estActiviteRedigee(activite.type) ? activite.type : null;
-
-  // IMPORTANT : expected_answer et explanation ne sont PAS sélectionnés ici
-  // (et, depuis la migration 0019, ne sont plus lisibles par l'apprenant).
-  const { data: questions } = await supabase
-    .from("questions")
-    .select("id, type, prompt, options, position, competency_id")
-    .eq("activity_id", activite.id)
-    .order("position");
   const nbOuvertes = (questions ?? []).filter((q) => lireTypeQuestion(q.type) === "open").length;
 
   // Bilan du test de positionnement : compétence de chaque question, et
-  // nom des compétences concernées.
+  // nom des compétences concernées. Corrigé d'une activité rédigée :
+  // jamais avant la réponse, seulement une fois la copie corrigée
+  // (décision du 29/11/2026). Les deux lectures partent ensemble.
   const competenceParQuestion: Record<string, string | null> = {};
   for (const q of questions ?? []) competenceParQuestion[q.id] = (q.competency_id as string | null) ?? null;
   const idsCompetences = [...new Set(Object.values(competenceParQuestion).filter((v): v is string => Boolean(v)))];
-  const { data: competencesBilan } =
+  const [{ data: competencesBilan }, corrige] = await Promise.all([
     placement && idsCompetences.length > 0
-      ? await supabase.from("competencies").select("id, name").in("id", idsCompetences)
-      : { data: [] as Array<{ id: string; name: string }> };
+      ? supabase.from("competencies").select("id, name").in("id", idsCompetences)
+      : Promise.resolve({ data: [] as Array<{ id: string; name: string }> }),
+    redigee ? corrigeApresCorrection(activite.id, derniereTentative) : Promise.resolve(null),
+  ]);
   const nomCompetence = new Map((competencesBilan ?? []).map((c) => [c.id as string, c.name as string]));
 
-  // Dernière tentative de l'apprenant (feedback corrigé).
-  const { data: derniereTentative } = await supabase
-    .from("attempts")
-    .select("id, score, status, feedback, submitted_at, graded_at")
-    .eq("activity_id", activite.id)
-    .eq("user_id", user.id)
-    .order("submitted_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
   const feedback = (derniereTentative?.feedback ?? null) as ResultatCorrection | null;
   const enAttente = estEnAttenteDeCorrection(derniereTentative?.status);
   // Lot 27 : qui a décidé (correction automatique, ou formateur en révision).
   const decision = lireDecision(derniereTentative?.feedback);
   const automatique = estCorrigeeAutomatiquement(derniereTentative?.feedback);
-  // Corrigé d'une activité rédigée : jamais avant la réponse, seulement
-  // une fois la copie corrigée (décision du 29/11/2026).
-  const corrige = redigee ? await corrigeApresCorrection(activite.id, derniereTentative) : null;
 
   const competences = (activite.activity_competencies ?? [])
     .map((ac) => {
@@ -127,19 +146,6 @@ export default async function ActivitePage({
       return c?.name;
     })
     .filter(Boolean) as string[];
-
-  // Tutorat IA (lot 18) : aides déjà demandées sur cette activité, quota du jour.
-  const tuteurDisponible = iaConfiguree() || modeSimulation();
-  const [{ data: aides }, aidesDuJour] = await Promise.all([
-    supabase
-      .from("tutor_help_events")
-      .select("id, help_type, response_text, created_at, question_id")
-      .eq("user_id", user.id)
-      .eq("activity_id", activite.id)
-      .order("created_at", { ascending: false })
-      .limit(10),
-    tuteurDisponible ? generationsDuJour(user.id, ["tutor_help"]) : Promise.resolve(0),
-  ]);
 
   return (
     <div className="mx-auto max-w-3xl">

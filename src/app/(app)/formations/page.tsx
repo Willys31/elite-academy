@@ -380,48 +380,55 @@ async function VueApprenant({
   desinscrit: boolean;
 }) {
   const supabase = await createClient();
-  const { data: inscriptions } = await supabase
-    .from("enrollments")
-    .select(
-      "id, status, started_at, completed_at, course:courses(id, title, description, current_version_id)"
-    )
-    .eq("user_id", userId)
-    // Les formations quittées sortent de la liste ; leur ligne reste en
-    // base pour permettre la reprise (voir lib/courses/inscriptions).
-    .in("status", [...STATUTS_AVEC_ACCES])
-    .order("created_at", { ascending: false });
-
-  // Complétion par formation : leçons terminées / total.
-  const { data: progres } = await supabase
-    .from("progress_records")
-    .select("course_id, lesson_id")
-    .eq("user_id", userId)
-    .not("lesson_id", "is", null);
+  // Inscriptions et leçons terminées sont indépendantes : ensemble.
+  const [{ data: inscriptions }, { data: progres }] = await Promise.all([
+    supabase
+      .from("enrollments")
+      .select(
+        "id, status, started_at, completed_at, course:courses(id, title, description, current_version_id)"
+      )
+      .eq("user_id", userId)
+      // Les formations quittées sortent de la liste ; leur ligne reste en
+      // base pour permettre la reprise (voir lib/courses/inscriptions).
+      .in("status", [...STATUTS_AVEC_ACCES])
+      .order("created_at", { ascending: false }),
+    // Complétion par formation : leçons terminées / total.
+    supabase
+      .from("progress_records")
+      .select("course_id, lesson_id")
+      .eq("user_id", userId)
+      .not("lesson_id", "is", null),
+  ]);
 
   const faitesParCours = new Map<string, number>();
   for (const p of progres ?? []) {
     faitesParCours.set(p.course_id, (faitesParCours.get(p.course_id) ?? 0) + 1);
   }
 
-  const lignes = await Promise.all(
-    (inscriptions ?? []).map(async (i) => {
-      const course = Array.isArray(i.course) ? i.course[0] : i.course;
+  /* Nombre de leçons de chaque formation : une seule lecture pour
+     toutes les formations suivies (auparavant deux par formation). */
+  const coursDe = (i: NonNullable<typeof inscriptions>[number]) =>
+    Array.isArray(i.course) ? i.course[0] : i.course;
+  const idsVersions = [
+    ...new Set(
+      (inscriptions ?? [])
+        .map((i) => coursDe(i)?.current_version_id as string | null | undefined)
+        .filter((v): v is string => Boolean(v))
+    ),
+  ];
+  const { data: modulesSuivis } = idsVersions.length
+    ? await supabase.from("modules").select("course_version_id, lessons(id)").in("course_version_id", idsVersions)
+    : { data: [] as Array<{ course_version_id: string; lessons: Array<{ id: string }> }> };
+  const leconsParVersion = new Map<string, number>();
+  for (const m of modulesSuivis ?? []) {
+    const v = m.course_version_id as string;
+    leconsParVersion.set(v, (leconsParVersion.get(v) ?? 0) + (m.lessons ?? []).length);
+  }
+
+  const lignes = (inscriptions ?? []).map((i) => {
+      const course = coursDe(i);
       if (!course) return null;
-      let total = 0;
-      if (course.current_version_id) {
-        const { data: modules } = await supabase
-          .from("modules")
-          .select("id")
-          .eq("course_version_id", course.current_version_id);
-        const idsModules = (modules ?? []).map((m) => m.id);
-        if (idsModules.length > 0) {
-          const { count } = await supabase
-            .from("lessons")
-            .select("id", { count: "exact", head: true })
-            .in("module_id", idsModules);
-          total = count ?? 0;
-        }
-      }
+      const total = course.current_version_id ? (leconsParVersion.get(course.current_version_id) ?? 0) : 0;
       return {
         id: i.id,
         statut: i.status,
@@ -430,8 +437,7 @@ async function VueApprenant({
         total,
         completion: calculerCompletion(faitesParCours.get(course.id) ?? 0, total),
       };
-    })
-  );
+    });
   const affichees = lignes.filter(Boolean) as NonNullable<
     (typeof lignes)[number]
   >[];

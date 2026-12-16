@@ -47,21 +47,23 @@ export default async function ParticiperPage({
   if (!user) redirect("/connexion");
 
   const supabase = await createClient();
-  const { data: session } = await supabase
-    .from("live_sessions")
-    .select(
-      "id, title, status, current_activity_id, session_code, location, starts_at, ends_at, recording_enabled, mode, meet_uri, course:courses(title)"
-    )
-    .eq("id", id)
-    .maybeSingle();
+  // Session et présence ne dépendent que des identifiants : ensemble.
+  const [{ data: session }, { data: presence }] = await Promise.all([
+    supabase
+      .from("live_sessions")
+      .select(
+        "id, title, status, current_activity_id, session_code, location, starts_at, ends_at, recording_enabled, mode, meet_uri, course:courses(title)"
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("session_participants")
+      .select("id, joined_at, left_at, channel, presence_status, punctuality_status, xp_awarded, recording_consent, justification, justification_status")
+      .eq("session_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
   if (!session) notFound();
-
-  const { data: presence } = await supabase
-    .from("session_participants")
-    .select("id, joined_at, left_at, channel, presence_status, punctuality_status, xp_awarded, recording_consent, justification, justification_status")
-    .eq("session_id", session.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
   if (!presence) redirect(`/rejoindre?code=${session.session_code}`);
 
   const cloturee = session.status === "closed";
@@ -95,7 +97,7 @@ export default async function ParticiperPage({
   return (
     <div className="mx-auto max-w-md">
       <Retour href={`/sessions/${session.id}`} ton="sobre" />
-      <SessionRealtimeRefresh sessionId={session.id} />
+      <SessionRealtimeRefresh sessionId={session.id} vue="participant" />
 
       <PageTitle action={<Badge>{SESSION_STATUS_LABELS[session.status]}</Badge>}>
         {session.title}

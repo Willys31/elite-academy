@@ -26,22 +26,33 @@ export default async function LecteurFormationPage({
   if (!user) redirect("/connexion");
 
   const supabase = await createClient();
-  const { data: formation } = await supabase
-    .from("courses")
-    .select("id, title, current_version_id, status")
-    .eq("id", id)
-    .maybeSingle();
-  if (!formation) notFound();
 
-  // Inscription requise pour suivre. Une inscription retirée ou
-  // suspendue existe toujours en base : c'est son statut, pas sa
-  // présence, qui ouvre le contenu.
-  const { data: inscription } = await supabase
-    .from("enrollments")
-    .select("id, status, assigned_by")
-    .eq("course_id", formation.id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  /* Tenue en charge : formation, inscription et leçons terminées ne
+     dépendent que des identifiants et partent ensemble. Rien n'est
+     affiché avant les contrôles, et la RLS filtre chaque lecture. */
+  const [{ data: formation }, { data: inscription }, { data: faites }] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id, title, current_version_id, status")
+      .eq("id", id)
+      .maybeSingle(),
+    // Inscription requise pour suivre. Une inscription retirée ou
+    // suspendue existe toujours en base : c'est son statut, pas sa
+    // présence, qui ouvre le contenu.
+    supabase
+      .from("enrollments")
+      .select("id, status, assigned_by")
+      .eq("course_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("progress_records")
+      .select("lesson_id")
+      .eq("user_id", user.id)
+      .eq("course_id", id)
+      .not("lesson_id", "is", null),
+  ]);
+  if (!formation) notFound();
   if (!inscription || !donneAcces(inscription.status)) {
     redirect(`/catalogue/${formation.id}`);
   }
@@ -58,12 +69,6 @@ export default async function LecteurFormationPage({
         .order("position")
     : { data: [] };
 
-  const { data: faites } = await supabase
-    .from("progress_records")
-    .select("lesson_id")
-    .eq("user_id", user.id)
-    .eq("course_id", formation.id)
-    .not("lesson_id", "is", null);
   const terminees = new Set((faites ?? []).map((f) => f.lesson_id));
 
   const toutesLecons = (modules ?? []).flatMap((m) =>

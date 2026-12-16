@@ -26,10 +26,69 @@ import { Icone } from "@/components/icons";
  * Le panneau reprend les règles du tiroir de navigation : fermeture à
  * la touche Échap, au clic extérieur et au changement de page.
  */
+/**
+ * Un seul canal temps réel par utilisateur, quel que soit le nombre de
+ * cloches montées (barre latérale et en-tête mobile).
+ *
+ * Tenue en charge : une notification arrivée n'entraîne plus le rendu
+ * complet de la page côté serveur (une dizaine de requêtes) : la ligne
+ * reçue est ajoutée directement dans la cloche. Seule une reconnexion
+ * réseau redemande la page, pour rattraper ce qui a pu être manqué.
+ * Renvoie la fonction de désabonnement.
+ */
+type Abonne = { surNouvelle: (n: NotificationResume) => void; rafraichir: () => void };
+const abonnes = new Set<Abonne>();
+let canalPartage: { fermer: () => void; userId: string } | null = null;
+
+function ecouterNotifications(userId: string, abonne: Abonne): () => void {
+  abonnes.add(abonne);
+  if (!canalPartage || canalPartage.userId !== userId) {
+    canalPartage?.fermer();
+    const supabase = createClient();
+    const surInsertion = (charge: { new: Record<string, unknown> }) => {
+      const l = charge.new;
+      const n: NotificationResume = {
+        id: String(l.id),
+        type: String(l.type ?? ""),
+        title: String(l.title ?? ""),
+        body: (l.body as string | null) ?? null,
+        href: (l.href as string | null) ?? null,
+        read_at: (l.read_at as string | null) ?? null,
+        created_at: String(l.created_at ?? new Date().toISOString()),
+      };
+      for (const a of abonnes) a.surNouvelle(n);
+    };
+    const surReconnexion = () => abonnes.values().next().value?.rafraichir();
+    const canal = supabase
+      .channel(`notifications-${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+        surInsertion
+      )
+      .subscribe();
+    window.addEventListener("online", surReconnexion);
+    canalPartage = {
+      userId,
+      fermer: () => {
+        window.removeEventListener("online", surReconnexion);
+        supabase.removeChannel(canal);
+      },
+    };
+  }
+  return () => {
+    abonnes.delete(abonne);
+    if (abonnes.size === 0 && canalPartage) {
+      canalPartage.fermer();
+      canalPartage = null;
+    }
+  };
+}
+
 export function ClocheNotifications({
   userId,
-  nonLues,
-  recentes,
+  nonLues: nonLuesServeur,
+  recentes: recentesServeur,
   clair = false,
   rond = false,
 }: {
@@ -48,7 +107,8 @@ export function ClocheNotifications({
   const fermer = useCallback(() => setOuvert(false), []);
   /* La cloche est montée deux fois (barre latérale et en-tête mobile,
      une seule visible à la fois) : chaque instance a son identifiant
-     de panneau et son canal temps réel. */
+     de panneau ; le canal temps réel, lui, est partagé (voir
+     `ecouterNotifications`). */
   const idPanneau = useId();
 
   const [, actionToutLu, enCours] = useActionState<ActionState, FormData>(
@@ -78,28 +138,24 @@ export function ClocheNotifications({
     };
   }, [ouvert]);
 
+  /* Notifications reçues en direct depuis le dernier rendu serveur.
+     Dès que le serveur renvoie des données fraîches (navigation,
+     « tout marquer lu »), elles les remplacent. */
+  const [recues, setRecues] = useState<NotificationResume[]>([]);
   useEffect(() => {
-    const supabase = createClient();
-    const rafraichir = () => router.refresh();
-    const canal = supabase
-      .channel(`notifications-${userId}-${idPanneau}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        rafraichir
-      )
-      .subscribe();
-    window.addEventListener("online", rafraichir);
-    return () => {
-      window.removeEventListener("online", rafraichir);
-      supabase.removeChannel(canal);
-    };
-  }, [userId, router, idPanneau]);
+    setRecues([]);
+  }, [nonLuesServeur, recentesServeur]);
+  useEffect(
+    () =>
+      ecouterNotifications(userId, {
+        surNouvelle: (n) => setRecues((avant) => (avant.some((x) => x.id === n.id) ? avant : [n, ...avant])),
+        rafraichir: () => router.refresh(),
+      }),
+    [userId, router]
+  );
+  const nouvelles = recues.filter((n) => !recentesServeur.some((x) => x.id === n.id));
+  const nonLues = nonLuesServeur + nouvelles.filter((n) => n.read_at === null).length;
+  const recentes = [...nouvelles, ...recentesServeur].slice(0, Math.max(recentesServeur.length, 8));
 
   const libellePastille =
     nonLues === 0

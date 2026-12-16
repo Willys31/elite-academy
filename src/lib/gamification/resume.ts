@@ -32,12 +32,23 @@ export interface ResumeGamification {
   serieJours: number;
 }
 
+/**
+ * Total d'XP calculé par la base (fonction `total_xp`, migration 0026),
+ * avec repli sur la somme des lignes tant qu'elle n'est pas appliquée.
+ */
+async function sommeXp(supabase: Client, userId: string): Promise<number> {
+  const { data: total, error } = await supabase.rpc("total_xp", { uid: userId });
+  if (!error && total !== null && total !== undefined) return Number(total);
+  const { data: xp } = await supabase.from("xp_events").select("xp_amount").eq("user_id", userId);
+  return (xp ?? []).reduce((s, l) => s + Number(l.xp_amount), 0);
+}
+
 export async function resumeGamification(
   supabase: Client,
   userId: string
 ): Promise<ResumeGamification> {
-  const [{ data: xp }, { data: compteursBruts }, { data: badges }] = await Promise.all([
-    supabase.from("xp_events").select("xp_amount").eq("user_id", userId),
+  const [xpTotal, { data: compteursBruts }, { data: badges }] = await Promise.all([
+    sommeXp(supabase, userId),
     supabase.from("badge_progress").select("counter_key, current_value").eq("user_id", userId),
     supabase
       .from("learner_badges")
@@ -46,7 +57,6 @@ export async function resumeGamification(
       .order("earned_at", { ascending: false }),
   ]);
 
-  const xpTotal = (xp ?? []).reduce((s, l) => s + Number(l.xp_amount), 0);
   const compteurs: Record<string, number> = {};
   for (const c of compteursBruts ?? []) compteurs[c.counter_key as string] = Number(c.current_value);
 
