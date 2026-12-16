@@ -19,7 +19,8 @@ import { calculerPresence, presenceAvecJustification } from "@/lib/sessions/pres
 import { meetConfigure, participantsDeLaSalle } from "@/lib/sessions/meet";
 import { rapprocherPresencesMeet, type CanalParticipant } from "@/lib/sessions/visio";
 import { XP_FIXES } from "@/lib/gamification/xp";
-import { attribuerXp, decernerBadge, incrementerCompteurs, verifierBadges } from "@/lib/gamification/moteur";
+import { decernerBadge, totalXp, verifierBadges } from "@/lib/gamification/moteur";
+import { aChangeDeNiveau, libelleNiveau } from "@/lib/gamification/niveaux";
 import { emettreNotification, emettreNotifications } from "@/lib/notifications/emettre";
 
 /**
@@ -57,6 +58,49 @@ const MAX_TEXTE_IA = 120_000;
 // Clôture
 // ------------------------------------------------------------
 
+/**
+ * Exécute `tache` sur chaque élément, `taille` à la fois : assez de
+ * parallélisme pour qu'une grande séance se clôture vite, sans ouvrir
+ * des centaines de requêtes simultanées vers la base.
+ */
+async function parLots<T>(elements: T[], taille: number, tache: (e: T) => Promise<void>): Promise<void> {
+  for (let i = 0; i < elements.length; i += taille) {
+    await Promise.all(elements.slice(i, i + taille).map(tache));
+  }
+}
+
+const TAILLE_LOT = 10;
+
+/** Points de séance crédités à la clôture, une fois par (apprenant, type, séance). */
+const TYPES_XP_SEANCE = ["session_presence", "session_ponctualite", "session_completion", "session_top3"] as const;
+type TypeXpSeance = (typeof TYPES_XP_SEANCE)[number];
+
+function libelleStatut(statut: string): string {
+  switch (statut) {
+    case "present":
+      return "Présent";
+    case "partial":
+      return "Partiel";
+    case "late":
+      return "En retard";
+    case "left_early":
+      return "Parti en avance";
+    default:
+      return "Absent";
+  }
+}
+
+/**
+ * Clôture : présence, points, compteurs, badges et notifications de tous
+ * les participants.
+ *
+ * Tenue en charge : le travail est groupé par étape plutôt que fait
+ * participant après participant (une quinzaine d'allers-retours chacun
+ * auparavant). Les points de séance sont écrits en une insertion, les
+ * compteurs en une écriture, les notifications en une émission ; seuls
+ * les badges et les statuts restent par participant, traités par lots
+ * parallèles.
+ */
 export async function cloturerEtCalculerPresences(sessionId: string): Promise<void> {
   const client = admin();
   if (!client) return;
@@ -68,16 +112,25 @@ export async function cloturerEtCalculerPresences(sessionId: string): Promise<vo
     .maybeSingle();
   if (!session) return;
   const cloturee = (session.closed_at as string) ?? new Date().toISOString();
+  const organisationId = session.organization_id as string;
+  const formationId = (session.course_id as string) ?? null;
 
-  const [{ data: participants }, { data: tentatives }, { data: lancements }] = await Promise.all([
-    client
-      .from("session_participants")
-      .select("id, user_id, joined_at, left_at, justification_status")
-      .eq("session_id", sessionId)
-      .order("joined_at"),
-    client.from("attempts").select("user_id, activity_id, score").eq("session_id", sessionId),
-    client.from("live_events").select("payload").eq("session_id", sessionId).eq("type", "activity_launched"),
-  ]);
+  const [{ data: participants }, { data: tentatives }, { data: lancements }, { data: dejaCredites }] =
+    await Promise.all([
+      client
+        .from("session_participants")
+        .select("id, user_id, joined_at, left_at, justification_status")
+        .eq("session_id", sessionId)
+        .order("joined_at"),
+      client.from("attempts").select("user_id, activity_id, score").eq("session_id", sessionId),
+      client.from("live_events").select("payload").eq("session_id", sessionId).eq("type", "activity_launched"),
+      // Points déjà crédités pour cette séance (clôture rejouée) : jamais deux fois.
+      client
+        .from("xp_events")
+        .select("user_id, xp_type")
+        .eq("reference_id", sessionId)
+        .in("xp_type", [...TYPES_XP_SEANCE]),
+    ]);
 
   const premiereArrivee = (participants ?? [])[0]?.joined_at as string | undefined;
   const activitesLancees = new Set(
@@ -101,9 +154,9 @@ export async function cloturerEtCalculerPresences(sessionId: string): Promise<vo
     .slice(0, 3)
     .map((t) => t.userId);
 
-  const notifications: Parameters<typeof emettreNotifications>[0] = [];
-
-  for (const p of participants ?? []) {
+  // 1. Présence de chacun (calcul pur) et points à créditer.
+  const deja = new Set((dejaCredites ?? []).map((l) => `${l.user_id}|${l.xp_type}`));
+  const lignes = (participants ?? []).map((p) => {
     const userId = p.user_id as string;
     const entree = {
       debutPrevu: (session.starts_at as string) ?? null,
@@ -116,87 +169,155 @@ export async function cloturerEtCalculerPresences(sessionId: string): Promise<vo
     const presence =
       p.justification_status === "accepted" ? presenceAvecJustification(entree) : calculerPresence(entree);
 
-    let xp = 0;
+    const points: Array<{ type: TypeXpSeance; montant: number; details?: Record<string, unknown> }> = [];
     if (presence.xp.presence > 0) {
-      xp += await attribuerXp({
-        userId,
-        organizationId: session.organization_id as string,
+      points.push({
         type: "session_presence",
         montant: presence.xp.presence + presence.xp.penalite,
-        referenceId: sessionId,
-        courseId: (session.course_id as string) ?? null,
-        sessionId,
         details: { statut: presence.statut, taux: presence.taux },
       });
     }
-    if (presence.xp.ponctualite > 0) {
-      xp += await attribuerXp({
-        userId,
-        organizationId: session.organization_id as string,
-        type: "session_ponctualite",
-        montant: presence.xp.ponctualite,
-        referenceId: sessionId,
-        courseId: (session.course_id as string) ?? null,
-        sessionId,
-      });
-    }
-    if (presence.statut !== "absent") {
-      xp += await attribuerXp({
-        userId,
-        organizationId: session.organization_id as string,
-        type: "session_completion",
-        montant: XP_FIXES.session_completion,
-        referenceId: sessionId,
-        courseId: (session.course_id as string) ?? null,
-        sessionId,
-      });
-      await incrementerCompteurs(userId, { sessions_presentes: 1 });
-    }
+    if (presence.xp.ponctualite > 0) points.push({ type: "session_ponctualite", montant: presence.xp.ponctualite });
+    if (presence.statut !== "absent") points.push({ type: "session_completion", montant: XP_FIXES.session_completion });
     if (top3.includes(userId)) {
-      xp += await attribuerXp({
-        userId,
-        organizationId: session.organization_id as string,
-        type: "session_top3",
-        montant: XP_FIXES.session_top3,
-        referenceId: sessionId,
-        courseId: (session.course_id as string) ?? null,
-        sessionId,
-        details: { rang: top3.indexOf(userId) + 1 },
-      });
+      points.push({ type: "session_top3", montant: XP_FIXES.session_top3, details: { rang: top3.indexOf(userId) + 1 } });
     }
 
     const repondu = meilleurs.get(userId);
-    if (activitesLancees.size > 0 && repondu && [...activitesLancees].every((a) => repondu.has(a))) {
-      await decernerBadge(userId, session.organization_id as string, "actif_session", sessionId, {
-        course_id: session.course_id,
+    const actif =
+      activitesLancees.size > 0 && Boolean(repondu) && [...activitesLancees].every((a) => repondu!.has(a));
+
+    return {
+      participantId: p.id as string,
+      userId,
+      parti: Boolean(p.left_at),
+      presence,
+      actif,
+      points: points
+        .map((x) => ({ ...x, montant: Math.round(x.montant) }))
+        .filter((x) => x.montant > 0 && !deja.has(`${userId}|${x.type}`)),
+    };
+  });
+  const userIds = [...new Set(lignes.map((l) => l.userId))];
+
+  // 2. Total d'XP de chacun avant crédit (passage de niveau).
+  const avant = new Map<string, number>();
+  await parLots(
+    lignes.filter((l) => l.points.length > 0),
+    TAILLE_LOT,
+    async (l) => {
+      avant.set(l.userId, await totalXp(l.userId, client));
+    }
+  );
+
+  // 3. Points de séance : une seule insertion pour toute la séance.
+  const evenement = (l: (typeof lignes)[number], x: (typeof lignes)[number]["points"][number]) => ({
+    user_id: l.userId,
+    organization_id: organisationId,
+    course_id: formationId,
+    session_id: sessionId,
+    xp_type: x.type,
+    xp_amount: x.montant,
+    reference_id: sessionId,
+    details: x.details ?? {},
+  });
+  const credite = new Map<string, number>();
+  const aCrediter = lignes.flatMap((l) => l.points.map((x) => ({ l, x })));
+  if (aCrediter.length > 0) {
+    const { error } = await client.from("xp_events").insert(aCrediter.map(({ l, x }) => evenement(l, x)));
+    if (!error) {
+      for (const { l, x } of aCrediter) credite.set(l.userId, (credite.get(l.userId) ?? 0) + x.montant);
+    } else {
+      // Un doublon (clôture concurrente) fait échouer tout le lot :
+      // reprise ligne par ligne, chacune refusée seule si déjà créditée.
+      if (error.code !== "23505") loguer("points de séance (lot)", error);
+      await parLots(aCrediter, TAILLE_LOT, async ({ l, x }) => {
+        const { error: erreurLigne } = await client.from("xp_events").insert(evenement(l, x));
+        if (erreurLigne) {
+          if (erreurLigne.code !== "23505") loguer(`points de séance (${x.type})`, erreurLigne);
+          return;
+        }
+        credite.set(l.userId, (credite.get(l.userId) ?? 0) + x.montant);
       });
     }
-    await verifierBadges(userId, session.organization_id as string);
-
-    await client
-      .from("session_participants")
-      .update({
-        presence_status: presence.statut,
-        punctuality_status: presence.ponctualite,
-        presence_seconds: presence.dureeSecondes,
-        xp_awarded: xp,
-        attendance_status: p.left_at ? "left" : "present",
-      })
-      .eq("id", p.id);
-
-    notifications.push({
-      userId,
-      organizationId: session.organization_id as string,
-      type: "presence_confirmee",
-      title: `Session « ${session.title} » terminée`,
-      body: `Statut : ${presence.statut === "present" ? "Présent" : presence.statut === "partial" ? "Partiel" : presence.statut === "late" ? "En retard" : presence.statut === "left_early" ? "Parti en avance" : "Absent"}${xp > 0 ? ` · +${xp} XP` : ""}. Donnez votre avis sur la session.`,
-      href: `/sessions/${sessionId}/participer`,
-    });
   }
 
+  const notifications: Parameters<typeof emettreNotifications>[0] = [];
+  for (const [userId, montant] of credite) {
+    const nouveau = aChangeDeNiveau(avant.get(userId) ?? 0, (avant.get(userId) ?? 0) + montant);
+    if (nouveau) {
+      notifications.push({
+        userId,
+        organizationId: organisationId,
+        type: "niveau_atteint",
+        title: `Niveau ${nouveau.niveau} atteint · ${nouveau.titre}`,
+        body: libelleNiveau(nouveau),
+        href: "/badges",
+      });
+    }
+  }
+
+  // 4. Compteurs : une lecture et une écriture pour tous les participants.
+  const compteurs = new Map<string, Record<string, number>>(userIds.map((u) => [u, {}]));
+  if (userIds.length > 0) {
+    const { data: progression } = await client
+      .from("badge_progress")
+      .select("user_id, counter_key, current_value")
+      .in("user_id", userIds);
+    for (const l of progression ?? []) {
+      const c = compteurs.get(l.user_id as string);
+      if (c) c[l.counter_key as string] = Number(l.current_value);
+    }
+  }
+  const presents = new Set(lignes.filter((l) => l.presence.statut !== "absent").map((l) => l.userId));
+  if (presents.size > 0) {
+    const maintenant = new Date().toISOString();
+    const lignesCompteur = [...presents].map((userId) => {
+      const c = compteurs.get(userId)!;
+      c.sessions_presentes = (c.sessions_presentes ?? 0) + 1;
+      return { user_id: userId, counter_key: "sessions_presentes", current_value: c.sessions_presentes, updated_at: maintenant };
+    });
+    const { error } = await client.from("badge_progress").upsert(lignesCompteur, { onConflict: "user_id,counter_key" });
+    loguer("compteur de séances", error);
+  }
+
+  // 5. Badges (par apprenant, en séquence pour lui, en parallèle entre
+  //    apprenants) et statut de présence de chaque participant.
+  await Promise.all([
+    parLots(userIds, TAILLE_LOT, async (userId) => {
+      if (lignes.some((l) => l.userId === userId && l.actif)) {
+        await decernerBadge(userId, organisationId, "actif_session", sessionId, { course_id: session.course_id });
+      }
+      await verifierBadges(userId, organisationId, compteurs.get(userId));
+    }),
+    parLots(lignes, TAILLE_LOT, async (l) => {
+      const { error } = await client
+        .from("session_participants")
+        .update({
+          presence_status: l.presence.statut,
+          punctuality_status: l.presence.ponctualite,
+          presence_seconds: l.presence.dureeSecondes,
+          xp_awarded: credite.get(l.userId) ?? 0,
+          attendance_status: l.parti ? "left" : "present",
+        })
+        .eq("id", l.participantId);
+      loguer("statut de présence", error);
+    }),
+  ]);
+
   if (top3[0] && activitesLancees.size > 0) {
-    await decernerBadge(top3[0], session.organization_id as string, "roi_du_direct", sessionId, {
-      course_id: session.course_id,
+    await decernerBadge(top3[0], organisationId, "roi_du_direct", sessionId, { course_id: session.course_id });
+  }
+
+  for (const l of lignes) {
+    const xp = credite.get(l.userId) ?? 0;
+    notifications.push({
+      userId: l.userId,
+      organizationId: organisationId,
+      type: "presence_confirmee",
+      title: `Session « ${session.title} » terminée`,
+      body: `Statut : ${libelleStatut(l.presence.statut)}${xp > 0 ? ` · +${xp} XP` : ""}. Donnez votre avis sur la session.`,
+      href: `/sessions/${sessionId}/participer`,
     });
   }
   await emettreNotifications(notifications);
@@ -291,14 +412,14 @@ export async function synchroniserPresenceMeet(
     (session.closed_at as string) ?? null
   );
 
-  for (const p of resultat.presences) {
+  await parLots(resultat.presences, TAILLE_LOT, async (p) => {
     const { error } = await client
       .from("session_participants")
       .update({ joined_at: p.arrivee, left_at: p.depart, attendance_status: p.depart ? "left" : "present" })
       .eq("id", p.participantId);
     loguer("présence Meet", error);
     if (options.recalculer) await recalculerPresenceParticipant(p.participantId);
-  }
+  });
 
   const { error } = await client
     .from("live_sessions")
