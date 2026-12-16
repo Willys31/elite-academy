@@ -277,7 +277,7 @@ function EnTeteEncadrant({ role }: { role: MemberRole }) {
       }
       action={
         <>
-          <LienSobre href="/sessions">Ouvrir une session</LienSobre>
+          <LienSobre href="/sessions?nouvelle=1#nouvelle">Ouvrir une session</LienSobre>
           <LienSobre href="/catalogue">Catalogue</LienSobre>
         </>
       }

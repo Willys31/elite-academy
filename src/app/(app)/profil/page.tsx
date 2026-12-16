@@ -73,8 +73,9 @@ export default async function ProfilPage() {
   ]);
 
   const compte = (
-    /* Apprenant : identité et mot de passe empilés (les préférences
-       occupent l'autre colonne). Encadrant : côte à côte. */
+    /* Deux blocs : ce que l'on modifie (identité), puis l'accès au compte
+       (adresse de connexion, mot de passe replié). Apprenant : empilés,
+       les préférences occupant l'autre colonne. Encadrant : côte à côte. */
     <div className={encadrant ? "grid items-start gap-6 lg:grid-cols-2" : "space-y-6"}>
       {/* ---------- Identité ---------- */}
       <Panneau>
@@ -109,19 +110,21 @@ export default async function ProfilPage() {
               defaultValue={(contact?.phone as string | null) ?? ""}
             />
           </div>
-          <div>
-            {/* L'e-mail identifie le compte auprès de Supabase : le changer
-                suppose une revalidation par courriel, pas encore en place. */}
-            <ChampFlottant label="Adresse e-mail" aide="Non modifiable ici" id="email" type="email" value={user.email} disabled readOnly />
-          </div>
         </AuthForm>
-        <p className="mt-4 text-xs leading-relaxed text-slate-500">
-          Pour changer d&apos;adresse e-mail ou de rôle, adressez-vous à votre responsable d&apos;organisation ou à Elite Experience.
-        </p>
       </Panneau>
 
-      {/* ---------- Mot de passe : rarement utile, donc replié ---------- */}
-      <Repli titre="Changer le mot de passe">
+      {/* ---------- Connexion et sécurité ---------- */}
+      <Panneau>
+        <SectionTitre>Connexion et sécurité</SectionTitre>
+        <div className="space-y-4">
+          {/* L'e-mail identifie le compte auprès de Supabase : le changer
+              suppose une revalidation par courriel, pas encore en place. */}
+          <ChampFlottant label="Adresse de connexion" aide="Non modifiable ici" id="email" type="email" value={user.email} disabled readOnly />
+          <p className="text-xs leading-relaxed text-slate-500">
+            Pour changer d&apos;adresse e-mail ou de rôle, adressez-vous à votre responsable d&apos;organisation ou à Elite Experience.
+          </p>
+          {/* Mot de passe : rarement utile, donc replié. */}
+          <Repli titre="Changer le mot de passe">
         <div className="pt-1">
           <AuthForm action={changerMotDePasse} submitLabel="Modifier le mot de passe" pendingLabel="Modification…" ton="sobre">
             <div>
@@ -142,6 +145,8 @@ export default async function ProfilPage() {
           </AuthForm>
         </div>
       </Repli>
+        </div>
+      </Panneau>
     </div>
   );
 

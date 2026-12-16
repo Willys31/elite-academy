@@ -27,7 +27,6 @@ import {
   Panneau,
   PanneauLien,
   SectionTitre,
-  Vide,
 } from "@/components/app";
 import { Rail } from "@/components/mobile";
 import { decouperPresentation } from "@/lib/courses/presentation";
@@ -759,7 +758,7 @@ async function VueFormateur({
     .order("created_at", { ascending: false })
     .limit(30);
 
-  const liste = (sessions ?? []).map((s) => {
+  const liste: SessionFormateur[] = (sessions ?? []).map((s) => {
     const course = Array.isArray(s.course) ? s.course[0] : s.course;
     return {
       id: s.id as string,
@@ -767,14 +766,14 @@ async function VueFormateur({
       code: s.session_code as string,
       statut: s.status as string,
       formation: course?.title ?? null,
+      debut: (s.starts_at as string | null) ?? null,
       date: (s.starts_at as string) ?? (s.created_at as string),
     };
   });
 
-  const ouvertes = liste.filter((s) => s.statut === "open");
   const idsSessions = liste.map((s) => s.id);
 
-  const [{ data: participations }, { count: alertesBlocage }] = await Promise.all([
+  const [{ data: participations }, { count: alertesBlocage }, { count: nbCopies }] = await Promise.all([
     idsSessions.length > 0
       ? supabase
           .from("session_participants")
@@ -788,175 +787,234 @@ async function VueFormateur({
       .from("competency_blocking_scores")
       .select("user_id", { count: "exact", head: true })
       .gte("score", 0.6),
+    /* Copies de questions ouvertes en attente de note (même règle que
+       l'écran Résultats : la RLS fait le tri, ses propres essais exclus). */
+    supabase
+      .from("attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending_review")
+      .neq("user_id", userId),
   ]);
 
   const apprenantsDistincts = new Set(
     (participations ?? []).map((p) => p.user_id as string)
   ).size;
+  return (
+    <AffichageFormateur
+      prenom={prenom}
+      liste={liste}
+      apprenants={apprenantsDistincts}
+      alertes={alertesBlocage ?? 0}
+      copies={nbCopies ?? 0}
+    />
+  );
+}
 
+type SessionFormateur = {
+  id: string;
+  titre: string;
+  code: string;
+  statut: string;
+  formation: string | null;
+  debut: string | null;
+  date: string;
+};
+
+/** Mise en forme du tableau de bord formateur, sans accès aux données. */
+function AffichageFormateur({
+  prenom,
+  liste,
+  apprenants: apprenantsDistincts,
+  alertes,
+  copies,
+}: {
+  prenom: string;
+  liste: SessionFormateur[];
+  apprenants: number;
+  alertes: number;
+  copies: number;
+}) {
+  const ouvertes = liste.filter((s) => s.statut === "open");
+
+  /* Une seule carte « pour aujourd'hui » : la session ouverte, sinon la
+     prochaine programmée, sinon ce qui attend le formateur. La session
+     mise en avant n'est pas répétée dans la liste. */
   const enCours = ouvertes[0] ?? null;
+  const maintenant = new Date().toISOString();
+  const prochaine = enCours
+    ? null
+    : (liste
+        .filter((s) => s.statut === "scheduled" && (!s.debut || s.debut >= maintenant))
+        .sort((a, b) => (a.debut ?? "9999").localeCompare(b.debut ?? "9999"))[0] ?? null);
+  const vedette = enCours ?? prochaine;
+  const recentes = liste.filter((s) => s.id !== vedette?.id).slice(0, 4);
 
   const parSemaine = compterParSemaine(liste.map((s) => s.date));
   const dateCourte = (d: string | null) =>
     d ? new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—";
+  const dateLongue = (d: string | null) =>
+    d
+      ? new Date(d).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+      : "date à fixer";
 
   return (
     <div>
       <EcranTitre>Bonjour{prenom ? ` ${prenom}` : ""}</EcranTitre>
 
-      {/* ---------- Ligne 1 : activité (courbe) et chiffres ---------- */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        <section aria-labelledby="titre-activite">
-          <Rubrique id="titre-activite">Mon activité</Rubrique>
-          <Courbe
-            valeur={`${liste.length} session${liste.length > 1 ? "s" : ""}`}
-            legende="animées à ce jour"
-            parSemaine={parSemaine}
-            unite={["session", "sessions"]}
-          />
+      {/* ---------- L'action du moment et le rythme, puis le suivi ----------
+          Sur grand écran, deux colonnes indépendantes : pas de vide sous la
+          carte. Sur téléphone, les colonnes s'effacent (contents) et l'ordre
+          de lecture devient : action, suivi, sessions, activité. */}
+      <div className="flex flex-col gap-8 xl:grid xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:items-start">
+        <div className="contents xl:block xl:min-w-0 xl:space-y-8">
+        <section aria-labelledby="titre-jour" className="order-1 min-w-0">
+          <Rubrique id="titre-jour">Pour aujourd&apos;hui</Rubrique>
+          <EncartSombre>
+            {enCours ? (
+              <>
+                <p className="text-sm font-medium text-brand-300">
+                  Session ouverte{ouvertes.length > 1 ? ` · ${ouvertes.length} en ce moment` : ""}
+                </p>
+                <p className="mt-2 line-clamp-2 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em]">{enCours.titre}</p>
+                {enCours.formation ? <p className="mt-1 text-sm text-white/60">{enCours.formation}</p> : null}
+                <p className="mt-6 font-mono text-5xl font-semibold tracking-[0.22em]">{enCours.code}</p>
+                <p className="mt-1.5 text-xs text-white/55">Code à annoncer ou à afficher en salle</p>
+                <BoutonEncart href={`/sessions/${enCours.id}`}>Piloter la session</BoutonEncart>
+              </>
+            ) : prochaine ? (
+              <>
+                <p className="text-sm font-medium text-brand-300">Prochaine session · {dateLongue(prochaine.debut)}</p>
+                <p className="mt-2 line-clamp-2 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em]">{prochaine.titre}</p>
+                <p className="mt-4 text-sm text-white/70">
+                  Ouvrez-la le jour J : son code s&apos;affichera ici, prêt à être annoncé en salle.
+                </p>
+                <BoutonEncart href={`/sessions/${prochaine.id}`}>Ouvrir la fiche</BoutonEncart>
+              </>
+            ) : copies > 0 ? (
+              <>
+                <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                  <span className="tabular-nums text-brand-300">{copies}</span> copie{copies > 1 ? "s" : ""} à corriger
+                </p>
+                <p className="mt-4 text-sm text-white/70">
+                  Des réponses à des questions ouvertes attendent votre note : score, niveau et points en dépendent.
+                </p>
+                <BoutonEncart href="/resultats/corrections">Corriger</BoutonEncart>
+              </>
+            ) : (
+              <>
+                <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                  Ouvrez une session{" "}
+                  <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">en direct</span>
+                </p>
+                <p className="mt-4 text-sm text-white/70">
+                  Les participants la rejoignent avec un code ou un QR code, et leurs réponses arrivent en temps réel.
+                </p>
+                <BoutonEncart href="/sessions?nouvelle=1#nouvelle">Créer une session</BoutonEncart>
+              </>
+            )}
+          </EncartSombre>
         </section>
 
-        <section aria-labelledby="titre-suivi">
-          <Rubrique
-            id="titre-suivi"
-            action={
-              <Link
+        {liste.length > 0 ? (
+          <section aria-labelledby="titre-activite" className="order-4 min-w-0">
+            <Rubrique id="titre-activite">Mon activité</Rubrique>
+            <Courbe
+              valeur={`${liste.length} session${liste.length > 1 ? "s" : ""}`}
+              legende="animées à ce jour"
+              parSemaine={parSemaine}
+              unite={["session", "sessions"]}
+            />
+          </section>
+        ) : null}
+        </div>
+
+        <div className="contents xl:block xl:min-w-0 xl:space-y-8">
+          <section aria-labelledby="titre-suivi" className="order-2 min-w-0">
+            <Rubrique id="titre-suivi" action={<Pilule href="/resultats">Résultats</Pilule>}>
+              Mon suivi
+            </Rubrique>
+            <Rail libelle="Mon suivi" grille="sm:grid-cols-3" largeur="w-[62%]" ecart="gap-3 sm:gap-4">
+              <TuileAcquis
+                fond="bg-brand-100"
+                accent="text-brand-700"
+                valeur={`${apprenantsDistincts} apprenant${apprenantsDistincts > 1 ? "s" : ""}`}
+                detail="rencontrés en session"
+                icone="groupe"
+                note="Mes apprenants"
+                href="/apprenants"
+              />
+              <TuileAcquis
+                fond="bg-[#f5efe8]"
+                accent="text-brand-800"
+                valeur={`${copies} copie${copies > 1 ? "s" : ""}`}
+                detail={copies > 0 ? "à corriger" : "rien à corriger"}
+                icone="crayon"
+                note="Corrections"
+                href="/resultats/corrections"
+              />
+              <TuileAcquis
+                fond="bg-sand-100"
+                accent="text-ink-900"
+                valeur={`${alertes} alerte${alertes > 1 ? "s" : ""}`}
+                detail={alertes > 0 ? "blocages à traiter" : "aucun blocage important"}
+                icone="cible"
+                note="Résultats"
                 href="/resultats"
-                aria-label="Analyser les résultats"
-                className="flex size-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-sand-100"
+              />
+            </Rail>
+          </section>
+
+          {recentes.length > 0 ? (
+            <section aria-labelledby="titre-sessions" className="order-3 min-w-0">
+              <Rubrique
+                id="titre-sessions"
+                action={
+                  <Pilule href="/sessions">
+                    Toutes
+                    <Icone nom="chevronBas" className="size-4 -rotate-90" epaisseur={2} />
+                  </Pilule>
+                }
               >
-                <Icone nom="filtre" className="size-5" epaisseur={2} />
-              </Link>
-            }
-          >
-            Mon suivi
-          </Rubrique>
-          <Rail libelle="Mon suivi" grille="sm:grid-cols-3" largeur="w-[62%]" ecart="gap-3 sm:gap-4">
-            <TuileAcquis
-              fond="bg-brand-100"
-              accent="text-brand-700"
-              valeur={`${ouvertes.length} ouverte${ouvertes.length > 1 ? "s" : ""}`}
-              detail="sessions en ce moment"
-              icone="qrcode"
-              note="Sessions"
-              href="/sessions"
-            />
-            <TuileAcquis
-              fond="bg-[#f5efe8]"
-              accent="text-brand-800"
-              valeur={`${apprenantsDistincts} apprenant${apprenantsDistincts > 1 ? "s" : ""}`}
-              detail="rencontrés, sans doublon"
-              icone="groupe"
-              note="Groupes"
-              href="/groupes"
-            />
-            <TuileAcquis
-              fond="bg-sand-100"
-              accent="text-ink-900"
-              valeur={`${alertesBlocage ?? 0} alerte${(alertesBlocage ?? 0) > 1 ? "s" : ""}`}
-              detail={alertesBlocage ? "blocages à traiter" : "aucun blocage important"}
-              icone="cible"
-              note="Résultats"
-              href="/resultats"
-            />
-          </Rail>
-        </section>
-      </div>
-
-      {/* ---------- Ligne 2 : sessions récentes et encart sombre ---------- */}
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section aria-labelledby="titre-sessions">
-          <Rubrique
-            id="titre-sessions"
-            action={
-              <Pilule href="/sessions">
-                Toutes les sessions
-                <Icone nom="chevronBas" className="size-4 -rotate-90" epaisseur={2} />
-              </Pilule>
-            }
-          >
-            Sessions récentes
-          </Rubrique>
-          {liste.length > 0 ? (
-            <table className="w-full table-fixed text-left text-sm">
-              <thead className="text-xs text-slate-500">
-                <tr>
-                  <th scope="col" className="pb-3 font-normal">Session</th>
-                  <th scope="col" className="hidden w-24 whitespace-nowrap pb-3 font-normal sm:table-cell">Code</th>
-                  <th scope="col" className="hidden w-20 whitespace-nowrap pb-3 font-normal md:table-cell">Date</th>
-                  <th scope="col" className="hidden w-24 whitespace-nowrap pb-3 font-normal md:table-cell">Statut</th>
-                  <th scope="col" className="w-12 pb-3"><span className="sr-only">Action</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {liste.slice(0, 6).map((s) => (
-                  <tr key={s.id} className="align-middle">
-                    <td className="py-2.5 pr-4">
-                      <div className="flex items-center gap-3">
-                        <PastilleNoire icone="qrcode" />
-                        <div className="min-w-0">
-                          <p className="line-clamp-1 font-semibold text-ink-900">{s.titre}</p>
-                          <p className="line-clamp-1 text-xs text-slate-500">{s.formation ?? "Sans formation liée"}</p>
-                        </div>
+                {vedette ? "Autres sessions" : "Sessions récentes"}
+              </Rubrique>
+              <ul className="divide-y divide-sand-200/70">
+                {recentes.map((s) => {
+                  const ouverte = s.statut === "open";
+                  return (
+                    <li key={s.id} className="flex items-center gap-3 py-2.5">
+                      <PastilleNoire icone="qrcode" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-ink-900">{s.titre}</p>
+                        <p className="truncate text-xs text-slate-500">
+                          <span className={ouverte ? "text-succes-700" : undefined}>
+                            {SESSION_STATUS_LABELS[s.statut] ?? s.statut}
+                          </span>
+                          {" · "}
+                          {dateCourte(s.date)}
+                          {s.formation ? ` · ${s.formation}` : ""}
+                        </p>
                       </div>
-                    </td>
-                    <td className="hidden py-2.5 pr-4 font-mono tracking-[0.15em] text-ink-900 sm:table-cell">{s.code}</td>
-                    <td className="hidden whitespace-nowrap py-2.5 pr-4 text-ink-900 md:table-cell">{dateCourte(s.date)}</td>
-                    <td className="hidden py-2.5 pr-4 md:table-cell">
-                      <span className={`whitespace-nowrap font-medium ${s.statut === "open" ? "text-succes-700" : "text-slate-500"}`}>
-                        {SESSION_STATUS_LABELS[s.statut] ?? s.statut}
-                      </span>
-                    </td>
-                    <td className="py-2.5 text-right">
+                      {ouverte ? (
+                        <span className="shrink-0 font-mono text-sm font-semibold tracking-[0.14em] text-ink-900">{s.code}</span>
+                      ) : null}
                       <FlecheLigne href={`/sessions/${s.id}`} libelle={`Ouvrir la session ${s.titre}`} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <Vide
-              titre="Aucune session pour l'instant"
-              texte="Créez une session : les participants la rejoignent avec un code ou un QR code, et vous voyez leurs réponses arriver en direct."
-            />
-          )}
-        </section>
-
-        {/* Session ouverte : le code en très grand, lisible depuis le fond
-            de la salle. Sinon, l'invitation à en ouvrir une. */}
-        <EncartSombre>
-          {enCours ? (
-            <>
-              <p className="text-sm font-medium text-brand-300">Session ouverte</p>
-              <p className="mt-2 line-clamp-2 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em]">{enCours.titre}</p>
-              <p className="mt-5 font-mono text-4xl font-semibold tracking-[0.25em]">{enCours.code}</p>
-              <p className="mt-1.5 text-xs text-white/55">Code à annoncer ou à afficher en salle</p>
-              <BoutonEncart href={`/sessions/${enCours.id}`}>Piloter la session</BoutonEncart>
-            </>
-          ) : (
-            <>
-              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
-                Ouvrez une session{" "}
-                <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">en direct</span>
-              </p>
-              <p className="mt-4 text-sm text-white/70">
-                Les participants la rejoignent avec un code ou un QR code, et leurs réponses arrivent en temps réel.
-              </p>
-              <BoutonEncart href="/sessions">Créer une session</BoutonEncart>
-            </>
-          )}
-        </EncartSombre>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       </div>
 
-      {/* ---------- Ligne 3 : créneaux des sessions (carte de chaleur, Modal.txt « Corbel ») ----------
-          Masquée sur téléphone : pas de long défilement, et la grille y
-          serait illisible. */}
+      {/* ---------- Les créneaux, sur toute la largeur ----------
+          Masqués sur téléphone : la grille y serait illisible. */}
       {liste.length > 0 ? (
         <section aria-labelledby="titre-creneaux" className="mt-10 hidden md:block">
           <Rubrique id="titre-creneaux">Mes créneaux</Rubrique>
           <Apparition className="rounded-[1.75rem] border border-sand-200 bg-white p-6">
             <p className="mb-2 text-sm text-slate-500">
-              Quand vos {liste.length} dernières sessions ont eu lieu (heure d&apos;Abidjan) : vos habitudes, et les créneaux encore libres.
+              Vos {liste.length} dernières sessions, heure d&apos;Abidjan : vos habitudes et les créneaux libres.
             </p>
             <CarteChaleur
               lignes={MOMENTS}

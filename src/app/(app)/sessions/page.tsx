@@ -1,38 +1,29 @@
-import { ChampFlottant, ListeFlottante, ZoneFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { activeMemberships, isEliteAdmin } from "@/lib/auth/roles";
-import { SESSION_STATUS_LABELS } from "@/lib/sessions/sessions";
-import {
-  etiquettePortee,
-  PORTEE_DESCRIPTIONS,
-  PORTEE_LABELS,
-  PORTEES,
-  porteeValide,
-  recommandationPortee,
-} from "@/lib/partage/visibilite";
-import { creerSession } from "@/app/(app)/sessions/actions";
+import { porteeValide, type Portee } from "@/lib/partage/visibilite";
 import { meetConfigure } from "@/lib/sessions/meet";
-import { MODE_DESCRIPTIONS, MODE_LABELS, MODES_SESSION, modeAvecVisio } from "@/lib/sessions/visio";
-import { AuthForm } from "@/components/ui/AuthForm";
-import { Alert } from "@/components/ui";
-import { EcranTitre, Etiquette, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
-import { VoletMobile } from "@/components/mobile";
+import { Retour } from "@/components/app";
+import { VueSessions, type SessionListee } from "./VueSessions";
 
 export const metadata: Metadata = { title: "Sessions" };
+
+/** Une relation Supabase arrive en objet ou en tableau selon la requête. */
+function un<T>(v: T | T[] | null | undefined): T | null {
+  return Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
+}
 
 export default async function SessionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ supprimee?: string; portee?: string }>;
+  searchParams: Promise<{ supprimee?: string; portee?: string; nouvelle?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   const params = await searchParams;
-  const filtrePortee = porteeValide(params.portee) ? params.portee : null;
+  const filtrePortee = porteeValide(params.portee) ? (params.portee as Portee) : null;
 
   const actives = activeMemberships(user.memberships);
   const elite = isEliteAdmin(user.memberships);
@@ -56,300 +47,41 @@ export default async function SessionsPage({
       .order("created_at", { ascending: false })
       .limit(50),
     animateur
-      ? supabase
-          .from("courses")
-          .select("id, title, organization_id")
-          .eq("status", "published")
-          .order("title")
-      : Promise.resolve({ data: [] }),
+      ? supabase.from("courses").select("id, title, organization_id").eq("status", "published").order("title")
+      : Promise.resolve({ data: [] as Array<{ id: string; title: string }> }),
   ]);
 
-  const listees = (sessions ?? []).filter(
-    (s) => !filtrePortee || s.visibility_scope === filtrePortee
-  );
-  /* Les sessions ouvertes remontent en tête : c'est la seule catégorie
-     sur laquelle on agit dans l'instant. Le reste est de l'historique. */
-  const ouvertes = listees.filter((s) => s.status === "open");
-  const autres = listees.filter((s) => s.status !== "open");
+  const listees: SessionListee[] = (sessions ?? []).map((s) => {
+    const estAnimateur = s.trainer_id === user.id || animateur;
+    return {
+      id: s.id as string,
+      titre: s.title as string,
+      code: s.session_code as string,
+      statut: s.status as string,
+      debut: (s.starts_at as string | null) ?? null,
+      fin: (s.ends_at as string | null) ?? null,
+      lieu: (s.location as string | null) ?? null,
+      mode: (s.mode as string | null) ?? null,
+      portee: ((s.visibility_scope as Portee | null) ?? "organization") as Portee,
+      formation: (un(s.course as { title?: string } | { title?: string }[] | null)?.title as string | undefined) ?? null,
+      organisation: (un(s.organization as { name?: string } | { name?: string }[] | null)?.name as string | undefined) ?? null,
+      lien: estAnimateur ? `/sessions/${s.id}` : `/sessions/${s.id}/participer`,
+    };
+  });
 
   return (
     <div>
       <Retour href="/accueil" />
-      <EcranTitre
-        eyebrow={animateur ? "Vue formateur" : "Sessions présentielles"}
-        intro={
-          animateur
-            ? "Une session ouverte affiche un code : les participants le saisissent depuis leur téléphone et vous voyez leurs réponses arriver en direct."
-            : "Les sessions ouvertes de votre organisation apparaissent ici. Vous pouvez aussi rejoindre directement avec un code."
-        }
-        action={<LienSobre href="/rejoindre">Rejoindre avec un code</LienSobre>}
-      >
-        Sessions
-      </EcranTitre>
-
-      {params.supprimee ? (
-        <div className="mb-6">
-          <Alert kind="success">
-            Session supprimée. Les résultats de QCM des apprenants sont
-            conservés.
-          </Alert>
-        </div>
-      ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr] [&>*]:min-w-0">
-        <section aria-label="Sessions">
-          {/* Filtre par niveau de partage (addendum Sessions §11.4). */}
-          <nav aria-label="Filtrer par portée" className="mb-4 flex flex-wrap gap-2">
-            {[null, ...PORTEES].map((p) => (
-              <Link
-                key={p ?? "toutes"}
-                href={p ? `/sessions?portee=${p}` : "/sessions"}
-                className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
-                  p === filtrePortee
-                    ? "border-brand-700 bg-brand-700 text-white"
-                    : "border-sand-300 bg-white text-slate-700 hover:bg-sand-50"
-                }`}
-              >
-                {p ? PORTEE_LABELS[p] : "Toutes"}
-              </Link>
-            ))}
-          </nav>
-          {listees.length === 0 ? (
-            <Vide
-              titre="Aucune session"
-              texte={
-                animateur
-                  ? "Créez votre première session avec le formulaire ci-contre : les participants la rejoindront par code ou QR code."
-                  : "Les sessions ouvertes de votre organisation apparaîtront ici."
-              }
-              action={<LienSobre href="/rejoindre">Rejoindre avec un code</LienSobre>}
-            />
-          ) : (
-            <div className="space-y-8">
-              {ouvertes.length > 0 ? (
-                <div>
-                  <SectionTitre compte={ouvertes.length}>En cours</SectionTitre>
-                  <ListeSessions
-                    sessions={ouvertes}
-                    userId={user.id}
-                    animateur={animateur}
-                  />
-                </div>
-              ) : null}
-              {autres.length > 0 ? (
-                <div>
-                  <SectionTitre compte={autres.length}>
-                    Programmées et clôturées
-                  </SectionTitre>
-                  <ListeSessions
-                    sessions={autres}
-                    userId={user.id}
-                    animateur={animateur}
-                  />
-                </div>
-              ) : null}
-            </div>
-          )}
-        </section>
-
-        {animateur ? (
-          <section aria-label="Créer une session" className="max-lg:order-first">
-            {/* Sur téléphone, le long formulaire se replie derrière un bouton
-                en tête de page : il ne repousse plus la liste des sessions. */}
-            <VoletMobile libelle="Nouvelle session">
-            <Panneau>
-              <SectionTitre>Nouvelle session</SectionTitre>
-              <AuthForm
-                action={creerSession}
-                submitLabel="Créer et ouvrir la session"
-                pendingLabel="Création…"
-              >
-                <div>
-                  <ListeFlottante label="Organisation" icone="organisation"
-                    id="organization_id"
-                    name="organization_id"
-                    required>
-                    {orgsAnimation.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name}
-                      </option>
-                    ))}
-                  </ListeFlottante>
-                </div>
-                <div>
-                  <ChampFlottant label="Titre" aide="Ex. : Atelier gestion des conflits — groupe A" icone="crayon"
-                    id="title"
-                    name="title"
-                    required />
-                </div>
-                <div>
-                  <ListeFlottante label="Formation liée" aide="facultatif" icone="formation"
-                    id="course_id"
-                    name="course_id"
-                    defaultValue="">
-                    <option value="">— Aucune —</option>
-                    {(formations ?? []).map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.title}
-                      </option>
-                    ))}
-                  </ListeFlottante>
-                  <p className="mt-1.5 text-xs text-slate-500">
-                    Lier une formation publiée permet de lancer ses QCM en
-                    direct pendant l&apos;atelier.
-                  </p>
-                </div>
-                <div>
-                  <ZoneFlottante label="Description" aide="facultatif" id="description" name="description" rows={2} maxLength={500} />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <ChampFlottant label="Début" aide="facultatif" icone="horloge" id="starts_at" name="starts_at" type="datetime-local" />
-                  </div>
-                  <div>
-                    <ChampFlottant label="Fin prévue" aide="facultatif" icone="horloge" id="ends_at" name="ends_at" type="datetime-local" />
-                  </div>
-                </div>
-                <p className="-mt-2 text-xs text-slate-500">
-                  Début et fin servent au calcul de la ponctualité et de la
-                  présence à la clôture.
-                </p>
-                <fieldset>
-                  <legend className="mb-1.5 text-sm font-medium text-ink-900">Mode</legend>
-                  <div className="space-y-2">
-                    {MODES_SESSION.map((m) => (
-                      <label key={m} className="flex cursor-pointer gap-3 rounded-lg border border-sand-200 px-3.5 py-2.5 text-sm has-checked:border-brand-600 has-checked:bg-brand-50">
-                        <input type="radio" name="mode" value={m} defaultChecked={m === "onsite"} className="mt-0.5 size-4 accent-brand-700" />
-                        <span>
-                          <span className="font-medium text-ink-900">{MODE_LABELS[m]}</span>
-                          <span className="block text-xs leading-relaxed text-slate-500">{MODE_DESCRIPTIONS[m]}</span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-xs text-slate-500">
-                    Le mode reste modifiable jusqu&apos;à la clôture (ex. : cours passé en visio le jour même).
-                  </p>
-                </fieldset>
-                <div>
-                  <ChampFlottant label="Lieu" aide="facultatif" icone="lieu" id="location" name="location" />
-                </div>
-                <div>
-                  <ChampFlottant label="Lien Google Meet" aide="visio ou hybride, facultatif" icone="lien" id="meet_link" name="meet_link" />
-                  <p className="mt-1.5 text-xs text-slate-500">
-                    {meetConfigure()
-                      ? "Laissez vide : la salle Meet est créée automatiquement et la présence à distance est reprise à la clôture."
-                      : "Collez le lien d'une réunion Google Meet (création automatique non configurée)."}
-                  </p>
-                </div>
-                <fieldset>
-                  <legend className="mb-1.5 text-sm font-medium text-ink-900">Qui peut la voir et la rejoindre ?</legend>
-                  <div className="space-y-2">
-                    {PORTEES.map((p) => (
-                      <label key={p} className="flex cursor-pointer gap-3 rounded-lg border border-sand-200 px-3.5 py-2.5 text-sm has-checked:border-brand-600 has-checked:bg-brand-50">
-                        <input type="radio" name="portee" value={p} defaultChecked={p === "organization"} className="mt-0.5 size-4 accent-brand-700" />
-                        <span>
-                          <span className="font-medium text-ink-900">{PORTEE_LABELS[p]}</span>
-                          <span className="block text-xs leading-relaxed text-slate-500">{PORTEE_DESCRIPTIONS[p]} {recommandationPortee(p)}</span>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink-900">
-                  <input type="checkbox" name="recording_enabled" className="size-4 accent-brand-700" />
-                  Session enregistrée et transcrite (consentement demandé aux participants)
-                </label>
-                <div>
-                  <ChampFlottant label="Identifiant de réunion tl;dv" aide="facultatif" icone="lien" id="tldv_meeting_id" name="tldv_meeting_id" />
-                </div>
-              </AuthForm>
-            </Panneau>
-            </VoletMobile>
-          </section>
-        ) : null}
-      </div>
+      <VueSessions
+        animateur={animateur}
+        sessions={listees}
+        filtrePortee={filtrePortee}
+        supprimee={Boolean(params.supprimee)}
+        nouvelle={params.nouvelle === "1"}
+        organisations={orgsAnimation}
+        formations={(formations ?? []).map((f) => ({ id: f.id as string, title: f.title as string }))}
+        meetAuto={meetConfigure()}
+      />
     </div>
-  );
-}
-
-function ListeSessions({
-  sessions,
-  userId,
-  animateur,
-}: {
-  sessions: Array<Record<string, unknown>>;
-  userId: string;
-  animateur: boolean;
-}) {
-  return (
-    <Panneau flush>
-      <ul className="divide-y divide-sand-200">
-        {sessions.map((s) => {
-          const course = Array.isArray(s.course) ? s.course[0] : s.course;
-          const org = Array.isArray(s.organization)
-            ? s.organization[0]
-            : s.organization;
-          const estAnimateur = s.trainer_id === userId || animateur;
-          const ouverte = s.status === "open";
-          const portee = etiquettePortee((s.visibility_scope as "group") ?? "organization");
-          return (
-            <li key={s.id as string}>
-              <Link
-                href={
-                  estAnimateur
-                    ? `/sessions/${s.id}`
-                    : `/sessions/${s.id}/participer`
-                }
-                className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-5 py-4 transition duration-200 hover:bg-sand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium text-ink-900">{s.title as string}</p>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    {[
-                      (org as { name?: string })?.name,
-                      (course as { title?: string })?.title,
-                      s.location as string | null,
-                      s.starts_at
-                        ? new Date(s.starts_at as string).toLocaleString("fr-FR", {
-                            day: "numeric",
-                            month: "long",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }) +
-                          (s.ends_at
-                            ? ` → ${new Date(s.ends_at as string).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
-                            : "")
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  {modeAvecVisio(s.mode as string) ? (
-                    <Etiquette ton="or">{MODE_LABELS[s.mode as "remote" | "hybrid"]}</Etiquette>
-                  ) : null}
-                  <Etiquette ton={portee.ton}>{portee.libelle}</Etiquette>
-                  {/* Le code n'est mis en avant que sur une session ouverte :
-                      ailleurs, il n'a plus d'usage. */}
-                  <span
-                    className={`font-mono text-sm tracking-[0.14em] ${
-                      ouverte ? "font-semibold text-ink-900" : "text-slate-400"
-                    }`}
-                  >
-                    {s.session_code as string}
-                  </span>
-                  <Etiquette ton={ouverte ? "succes" : "neutre"}>
-                    {SESSION_STATUS_LABELS[s.status as string] ??
-                      (s.status as string)}
-                  </Etiquette>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </Panneau>
   );
 }

@@ -133,7 +133,7 @@ export default async function GroupesPage() {
         <Vide
           titre="Aucune session pour le moment"
           texte="Ouvrez une session : les participants la rejoignent par code ou QR code, et le groupe se constitue tout seul ici."
-          action={<LienOr href="/sessions">Créer une session</LienOr>}
+          action={<LienOr href="/sessions?nouvelle=1#nouvelle">Créer une session</LienOr>}
         />
       ) : (
         <>
