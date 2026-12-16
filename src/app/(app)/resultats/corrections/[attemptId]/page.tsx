@@ -343,8 +343,7 @@ function ListeQuestions({
                     name={`commentaire_${d.questionId}`}
                     rows={preRempli?.commentaire ? 6 : 3}
                     maxLength={2000}
-                    defaultValue={preRempli?.commentaire ?? ""}
-                    className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:ring-4 focus:ring-brand-600/15" />
+                    defaultValue={preRempli?.commentaire ?? ""} />
                 </fieldset>
               ) : null}
               {d.commentaire ? (

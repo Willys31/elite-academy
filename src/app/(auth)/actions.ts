@@ -72,7 +72,7 @@ export async function sInscrire(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -82,10 +82,10 @@ export async function sInscrire(
   });
   if (error) return { error: messageErreur(error.message) };
 
-  return {
-    success:
-      "Compte créé. Si la confirmation par e-mail est activée, consultez votre boîte de réception pour valider votre adresse, puis connectez-vous.",
-  };
+  /* On ne laisse pas l'utilisateur sur le formulaire : déjà connecté
+     (pas de confirmation par e-mail), il entre dans la plateforme ;
+     sinon il arrive sur la connexion, qui lui dit de valider son adresse. */
+  redirect(data.session ? "/accueil" : "/connexion?inscription=ok");
 }
 
 export async function demanderReinitialisation(

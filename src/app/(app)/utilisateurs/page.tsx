@@ -305,8 +305,7 @@ function ChampSelect({
       <ListeFlottante label={label}
         id={id}
         name={id}
-        defaultValue={valeur}
-        className="block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 outline-none transition duration-200 hover:bg-white focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15 sm:text-sm">
+        defaultValue={valeur}>
         {children}
       </ListeFlottante>
     </div>

@@ -14,13 +14,22 @@ export const metadata: Metadata = { title: "Connexion" };
 export default async function ConnexionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ suivant?: string; erreur?: string }>;
+  searchParams: Promise<{ suivant?: string; erreur?: string; inscription?: string }>;
 }) {
   const params = await searchParams;
 
   return (
     <PaperCard crowned>
       <PublicHeading>Se connecter</PublicHeading>
+
+      {params.inscription === "ok" ? (
+        <div className="mb-4">
+          <Alert kind="success">
+            Votre compte est créé. Validez votre adresse avec le lien reçu par
+            e-mail, puis connectez-vous ici.
+          </Alert>
+        </div>
+      ) : null}
 
       {params.erreur === "lien-invalide" ? (
         <div className="mb-4">

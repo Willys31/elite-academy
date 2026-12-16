@@ -18,9 +18,6 @@ import { EcranTitre, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/co
 
 export const metadata: Metadata = { title: "Formateurs de la formation" };
 
-const CLASSES_SELECT =
-  "block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15 sm:text-sm";
-
 /**
  * Qui anime cette formation.
  *
@@ -220,8 +217,7 @@ export default async function FormateursFormationPage({
                       id="user_id"
                       name="user_id"
                       required
-                      defaultValue=""
-                      className={CLASSES_SELECT}>
+                      defaultValue="">
                       <option value="" disabled>
                         — Choisir —
                       </option>

@@ -24,10 +24,6 @@ import { VoletMobile } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Sessions" };
 
-/** Liste déroulante à la charte, sans dupliquer les classes du champ. */
-const CLASSES_SELECT =
-  "block min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3.5 py-2.5 text-base text-ink-900 outline-none transition duration-200 focus:border-brand-600 focus:bg-white focus:ring-4 focus:ring-brand-600/15 sm:text-sm";
-
 export default async function SessionsPage({
   searchParams,
 }: {
@@ -172,8 +168,7 @@ export default async function SessionsPage({
                   <ListeFlottante label="Organisation" icone="organisation"
                     id="organization_id"
                     name="organization_id"
-                    required
-                    className={CLASSES_SELECT}>
+                    required>
                     {orgsAnimation.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.name}
@@ -191,8 +186,7 @@ export default async function SessionsPage({
                   <ListeFlottante label="Formation liée" aide="facultatif" icone="formation"
                     id="course_id"
                     name="course_id"
-                    defaultValue=""
-                    className={CLASSES_SELECT}>
+                    defaultValue="">
                     <option value="">— Aucune —</option>
                     {(formations ?? []).map((f) => (
                       <option key={f.id} value={f.id}>
