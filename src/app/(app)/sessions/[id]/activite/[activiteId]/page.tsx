@@ -94,7 +94,7 @@ export default async function ActiviteSessionPage({
     session.status === "open" && session.current_activity_id === activite.id;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="max-w-4xl">
       <Retour href={`/sessions/${session.id}/participer`} historique={false}>
         {session.title}
       </Retour>

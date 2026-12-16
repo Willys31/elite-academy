@@ -148,7 +148,7 @@ export default async function ActivitePage({
     .filter(Boolean) as string[];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href={`/formations/${formation.id}/lecon/${activite.lesson_id}`} historique={false}>
         Retour à la leçon
       </Retour>

@@ -34,7 +34,7 @@ export default async function ExercicePage({ params }: { params: Promise<{ id: s
   const type = e.exercise_type as TypeExercice;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href={`/tutorat?formation=${e.course_id}`} />
       <PageTitle action={<Badge ton="or">{TYPE_EXERCICE_LABELS[type]}</Badge>}>{content.title}</PageTitle>
       <div className="-mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">

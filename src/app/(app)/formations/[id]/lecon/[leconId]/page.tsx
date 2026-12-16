@@ -322,7 +322,7 @@ export default async function LeconPage({
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href={`/formations/${formation.id}`} historique={false}>
         {formation.title}
       </Retour>

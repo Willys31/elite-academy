@@ -105,7 +105,7 @@ export default async function SituationPage({ params }: { params: Promise<{ id: 
   ];
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href="/situations" />
       <EcranTitre
         eyebrow={`${nomAuteur}${course?.title ? ` · ${course.title}` : ""}`}

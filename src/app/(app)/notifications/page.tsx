@@ -54,7 +54,7 @@ export default async function NotificationsPage({
   const groupes = regrouperParJour(notifications);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href="/accueil" />
       <EcranTitre
         eyebrow="Votre compte"

@@ -48,7 +48,7 @@ export default async function NouvelleSituationPage({
     }));
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href="/situations" />
       <EcranTitre
         eyebrow="Situations de travail"

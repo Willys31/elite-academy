@@ -94,7 +94,7 @@ export default async function EditeurQcmPage({
   const baseHref = `/catalogue/${formation.id}/qcm/${activite.id}`;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href={`/catalogue/${formation.id}/modifier`} historique={false}>
         Éditeur de {formation.title}
       </Retour>

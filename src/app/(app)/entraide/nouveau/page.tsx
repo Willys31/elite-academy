@@ -40,7 +40,7 @@ export default async function NouveauBlocagePage({
 
   if (!entraideActive(lirePreferences(profil?.preferences))) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-4xl">
         <Retour href="/entraide" />
         <Alert kind="info">
           L&apos;Entraide est désactivée sur votre compte. Activez-la depuis votre
@@ -75,7 +75,7 @@ export default async function NouveauBlocagePage({
     : { data: null };
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="max-w-4xl">
       <Retour href="/entraide" />
       <EcranTitre
         eyebrow="Entraide"

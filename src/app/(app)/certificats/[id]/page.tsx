@@ -78,7 +78,7 @@ export default async function CertificatPage({
   if (competence?.name) details.unshift(["Compétence", competence.name]);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
         <Retour href="/certificats" />
         <PrintButton />

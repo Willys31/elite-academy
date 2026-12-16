@@ -127,7 +127,7 @@ export default async function EditeurLeconPage({
   const nomUnite = unite === "slides" ? "diapositives" : "pages";
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href={`/catalogue/${formation.id}/modifier`} ton="sobre" />
       <PageTitle action={source ? <Badge ton="or">{libelleIntervalle(source)}</Badge> : undefined}>
         {lecon.title}

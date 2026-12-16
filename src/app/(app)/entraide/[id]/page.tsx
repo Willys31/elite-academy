@@ -100,7 +100,7 @@ export default async function BlocagePage({ params }: { params: Promise<{ id: st
   const ouvert = post.status === "open";
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-5xl">
       <Retour href="/entraide" />
       <EcranTitre
         eyebrow={`${libelleAuteurAnonyme(course?.title)}${competence?.name ? ` · ${competence.name}` : ""}`}
