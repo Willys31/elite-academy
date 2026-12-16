@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { noterBadge, noterXp } from "@/lib/gamification/collecte";
 import { emettreNotification, notifierEncadrementFormation } from "@/lib/notifications/emettre";
 import {
   aChangeDeNiveau,
@@ -129,6 +130,8 @@ export async function attribuerXp(evt: EvenementXp): Promise<number> {
   }
 
   const nouveau = aChangeDeNiveau(avant, avant + evt.montant);
+  // Moment de réussite : ce geste a rapporté ces points (et ce niveau).
+  noterXp(evt.montant, nouveau ? { niveau: nouveau.niveau, titre: nouveau.titre } : null);
   if (nouveau) {
     await emettreNotification({
       userId: evt.userId,
@@ -282,6 +285,7 @@ export async function decernerBadge(
     if (error.code !== "23505") loguer(`badge ${cle}`, error);
     return null;
   }
+  noterBadge({ cle: def.key, nom: def.nom, description: def.description });
 
   await attribuerXp({
     userId,

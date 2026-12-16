@@ -13,7 +13,7 @@ import {
   questionsARevoir,
   type VueRevision,
 } from "@/lib/courses/revision";
-import { CransMaitrise, EcranTitre, Etiquette, LienOr, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { CransMaitrise, EcranTitre, LienOr, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
 
 export const metadata: Metadata = { title: "Ma révision" };
 
@@ -196,16 +196,24 @@ export default async function RevisionPage({
   }
 
   const estAcquis = vue === "acquises";
+  const nbQuestions = [...groupes.values()].reduce((n, l) => n + l.length, 0);
+  const premierGroupe = [...groupes.keys()][0];
+  // Une seule formation en jeu : son titre ne se répète pas sur chaque questionnaire.
+  const plusieursCours =
+    new Set([...groupes.keys()].map((id) => situationParActivite.get(id)?.courseId ?? "")).size > 1;
+  const premiereSituation = premierGroupe ? situationParActivite.get(premierGroupe) : undefined;
+  const premierQcm = premiereSituation?.courseId
+    ? `/formations/${premiereSituation.courseId}/activite/${premierGroupe}`
+    : null;
 
   return (
     <div>
       <Retour href="/accueil" />
       <EcranTitre
-        eyebrow={estAcquis ? "Ce que vous savez déjà" : "Ce qu'il reste à comprendre"}
         intro={
           estAcquis
-            ? "Les questions réussies à votre dernier essai, avec leur réponse et son explication. Relisez-les de temps en temps : ce que l'on sait s'entretient."
-            : "Les questions restées fausses à votre dernier essai, avec la bonne réponse et son explication. Une question réussie depuis passe d'elle-même dans les notions acquises."
+            ? "Les questions réussies à votre dernier essai, à relire de temps en temps : ce que l'on sait s'entretient."
+            : "Les questions manquées à votre dernier essai. Répondez de tête, puis ouvrez la correction."
         }
       >
         Ma révision
@@ -234,88 +242,118 @@ export default async function RevisionPage({
           />
         )
       ) : (
-        <div className="space-y-6">
-          {[...groupes.entries()].map(([activityId, liste]) => {
+        <>
+          {/* ---------- Le compte et la reprise : l'encart sombre de l'écran ---------- */}
+          <Panneau ton="encre" className="mb-8">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+              <div className="min-w-0">
+                <p className="text-sm text-white/65">
+                  {groupes.size} questionnaire{groupes.size > 1 ? "s" : ""}
+                </p>
+                <p className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-white">
+                  <span className="tabular-nums">{nbQuestions}</span>{" "}
+                  {estAcquis
+                    ? `notion${nbQuestions > 1 ? "s" : ""} acquise${nbQuestions > 1 ? "s" : ""}`
+                    : `question${nbQuestions > 1 ? "s" : ""} à revoir`}
+                </p>
+              </div>
+              {!estAcquis && premierQcm ? (
+                <Link
+                  href={premierQcm}
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+                >
+                  Retenter le premier QCM
+                </Link>
+              ) : null}
+            </div>
+          </Panneau>
+
+          {/* Un questionnaire par repli, le premier ouvert ; chaque question
+              reste fermée : on essaie de répondre avant de lire la correction. */}
+          <div className="space-y-3">
+          {[...groupes.entries()].map(([activityId, liste], indexGroupe) => {
             const situation = situationParActivite.get(activityId);
             const lienQcm = situation?.courseId
               ? `/formations/${situation.courseId}/activite/${activityId}`
               : null;
 
             return (
-              <Panneau key={activityId} flush>
-                {/* En-tête du groupe : où l'on est, et comment s'exercer. */}
-                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-sand-200 p-5">
-                  <div className="min-w-0">
-                    {situation?.titreCours ? (
-                      <p className="text-xs font-medium text-slate-400">
-                        {situation.titreCours}
-                        {situation.titreLecon ? ` · ${situation.titreLecon}` : ""}
-                      </p>
+              <details
+                key={activityId}
+                open={indexGroupe === 0}
+                className="group/g rounded-xl border border-sand-200 bg-white shadow-surface"
+              >
+                <summary className="flex cursor-pointer list-none items-start gap-3 rounded-xl p-4 hover:bg-sand-50 sm:p-5 [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1">
+                    {situation && (situation.titreLecon || (plusieursCours && situation.titreCours)) ? (
+                      <span className="block truncate text-xs text-slate-500">
+                        {[plusieursCours ? situation.titreCours : null, situation.titreLecon || null].filter(Boolean).join(" · ")}
+                      </span>
                     ) : null}
-                    <h2 className="mt-1 font-display text-lg font-semibold text-ink-900">
+                    <span className="mt-0.5 block font-semibold leading-snug text-ink-900">
                       {situation?.titreActivite ?? "Questionnaire"}
-                    </h2>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <Etiquette ton={estAcquis ? "succes" : "alerte"}>
+                    </span>
+                    <span className={`mt-1 block text-xs font-medium ${estAcquis ? "text-succes-700" : "text-red-700"}`}>
                       {liste.length} {estAcquis ? "notion" : "question"}
                       {liste.length > 1 ? "s" : ""}
-                    </Etiquette>
-                    {lienQcm ? (
-                      <LienSobre href={lienQcm}>
-                        {estAcquis ? "Refaire le QCM" : "Retenter"}
-                      </LienSobre>
-                    ) : null}
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                  <Chevron className="mt-1 group-open/g:rotate-180" />
+                </summary>
 
-                <ol className="divide-y divide-sand-200">
-                  {liste.map((q, i) => (
-                    <li key={q.questionId} className="p-5">
-                      <div className="flex gap-4">
-                        <span
-                          aria-hidden
-                          className="shrink-0 font-display text-lg font-semibold text-sand-200"
-                        >
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium leading-relaxed text-ink-900">
-                            {q.enonce}
-                          </p>
-
-                          <div className="mt-4 space-y-2">
-                            {estAcquis ? null : (
-                              <ReponseDonnee question={q} />
-                            )}
-
-                            <BonneReponse question={q} estAcquis={estAcquis} />
-                          </div>
-
-                          {q.commentaire ? (
-                            <p className="mt-4 rounded-lg bg-brand-50 px-3.5 py-2.5 text-sm leading-relaxed text-brand-900">
-                              <span className="text-xs font-medium text-brand-700/80">
-                                Commentaire de correction
+                <div className="border-t border-sand-200">
+                  <ol className="divide-y divide-sand-100">
+                    {liste.map((q, i) => (
+                      <li key={q.questionId}>
+                        <details className="group/q">
+                          <summary className="flex cursor-pointer list-none gap-3 px-4 py-3.5 hover:bg-sand-50 sm:px-5 [&::-webkit-details-marker]:hidden">
+                            <span aria-hidden className="w-6 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-slate-400">
+                              {String(i + 1).padStart(2, "0")}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="line-clamp-3 font-medium leading-relaxed text-ink-900 group-open/q:line-clamp-none">
+                                {q.enonce}
                               </span>
-                              <br />
-                              {q.commentaire}
-                            </p>
-                          ) : null}
+                              <span className="mt-1 block text-xs font-medium text-brand-700 group-open/q:hidden">
+                                {estAcquis ? "Relire la réponse" : "Voir la correction"}
+                              </span>
+                            </span>
+                            <Chevron className="mt-1 group-open/q:rotate-180" />
+                          </summary>
 
-                          {q.explication ? (
-                            <p className="mt-4 border-l-2 border-brand-300 pl-4 text-sm leading-relaxed text-slate-600">
-                              {q.explication}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </Panneau>
+                          <div className="space-y-2 px-4 pb-5 pl-[3.25rem] sm:px-5 sm:pl-14">
+                            {estAcquis ? null : <ReponseDonnee question={q} />}
+                            <BonneReponse question={q} estAcquis={estAcquis} />
+
+                            {q.commentaire ? (
+                              <p className="mt-3 rounded-lg bg-brand-50 px-3.5 py-2.5 text-sm leading-relaxed text-brand-900">
+                                <span className="text-xs font-medium text-brand-700/80">Commentaire de correction</span>
+                                <br />
+                                {q.commentaire}
+                              </p>
+                            ) : null}
+
+                            {q.explication ? (
+                              <p className="mt-3 border-l-2 border-brand-300 pl-4 text-sm leading-relaxed text-slate-600">
+                                {q.explication}
+                              </p>
+                            ) : null}
+                          </div>
+                        </details>
+                      </li>
+                    ))}
+                  </ol>
+                  {lienQcm ? (
+                    <div className="border-t border-sand-100 px-4 py-3 sm:px-5">
+                      <LienSobre href={lienQcm}>{estAcquis ? "Refaire ce QCM" : "Retenter ce QCM"}</LienSobre>
+                    </div>
+                  ) : null}
+                </div>
+              </details>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
 
       {competencesDuVolet.length > 0 ? (
@@ -333,6 +371,19 @@ export default async function RevisionPage({
 /* ------------------------------------------------------------------
    Fragments
    ------------------------------------------------------------------ */
+
+/** Flèche des replis ; la rotation suit l'état ouvert du groupe parent. */
+function Chevron({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 20 20"
+      className={`size-4 shrink-0 text-slate-500 transition-transform duration-200 ${className}`}
+    >
+      <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 /**
  * Bascule entre les deux volets. Ce sont de simples liens (`?vue=`) :

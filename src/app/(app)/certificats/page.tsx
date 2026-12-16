@@ -9,6 +9,7 @@ import {
 import { reclamerCompletion } from "@/app/(app)/certificats/actions";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { EcranTitre, Etiquette, LienOr, Panneau, PanneauLien, Retour, SectionTitre, Vide } from "@/components/app";
+import { Icone } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Mes certificats" };
 
@@ -49,62 +50,58 @@ export default async function MesCertificatsPage() {
   return (
     <div>
       <Retour href="/accueil" />
-      <EcranTitre
-        eyebrow="Vos preuves"
-        intro="Chaque certificat porte un code unique. Toute personne à qui vous le communiquez peut en vérifier l'authenticité en ligne, sans compte."
-      >
+      <EcranTitre intro="Chaque certificat porte un code unique : toute personne à qui vous le donnez peut le vérifier en ligne, sans compte.">
         Mes certificats
       </EcranTitre>
 
-      {/* ---------- À réclamer ---------- */}
+      {/* ---------- À générer : l'encart sombre de l'écran ---------- */}
       {reclamables.length > 0 ? (
-        <Panneau ton="or" className="mb-8">
-          <SectionTitre compte={reclamables.length}>
-            Attestations disponibles
-          </SectionTitre>
-          <p className="mb-4 text-sm leading-relaxed text-slate-600">
-            Vous avez terminé ces formations. Générez votre attestation de
-            complétion : elle recevra son propre code de vérification.
+        <Panneau ton="encre" className="mb-8">
+          <p className="text-sm text-white/65">
+            {reclamables.length > 1 ? `${reclamables.length} attestations vous attendent` : "Votre attestation vous attend"}
           </p>
-          <div className="space-y-3">
+          <p className="mt-1 max-w-xl text-sm text-white/70">
+            Formation terminée : générez l&apos;attestation de complétion, avec son propre code de vérification.
+          </p>
+          <ul className="mt-5 divide-y divide-white/10 border-t border-white/10">
             {reclamables.map((r) => {
               const course = Array.isArray(r.course) ? r.course[0] : r.course;
               if (!course) return null;
               return (
-                <div
-                  key={r.course_id}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-sand-200 bg-white px-4 py-3"
-                >
-                  <span className="min-w-0 text-sm font-medium text-ink-900">
-                    {course.title}
+                <li key={r.course_id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
+                      <Icone nom="certificat" className="size-5" />
+                    </span>
+                    <span className="min-w-0 text-lg font-semibold leading-snug tracking-[-0.015em] text-white">{course.title}</span>
                   </span>
-                  {/* `sm:w-auto` : sur téléphone le bouton prend toute la
-                      largeur de la ligne, sinon il se retrouve seul et
-                      minuscule sous le titre de la formation. */}
+                  {/* Sur téléphone, le bouton prend toute la largeur. */}
                   <div className="w-full sm:w-auto">
-                    <AuthForm
-                      action={reclamerCompletion}
-                      submitLabel="Générer mon attestation"
-                      pendingLabel="Génération…"
-                    >
+                    <AuthForm action={reclamerCompletion} submitLabel="Générer mon attestation" pendingLabel="Génération…">
                       <input type="hidden" name="course_id" value={r.course_id} />
                     </AuthForm>
                   </div>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </Panneau>
       ) : null}
 
       {/* ---------- Certificats obtenus ---------- */}
       {!certificats || certificats.length === 0 ? (
+        reclamables.length > 0 ? null : (
         <Vide
           titre="Aucun certificat pour le moment"
           texte="Terminez une formation pour obtenir votre attestation de complétion. Les certificats de réussite, eux, sont délivrés par vos formateurs."
           action={<LienOr href="/formations">Voir mes formations</LienOr>}
         />
+        )
       ) : (
+        <section aria-labelledby="titre-obtenus">
+        <SectionTitre compte={certificats.length}>
+          <span id="titre-obtenus">Obtenus</span>
+        </SectionTitre>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {certificats.map((c) => {
             const course = Array.isArray(c.course) ? c.course[0] : c.course;
@@ -151,7 +148,20 @@ export default async function MesCertificatsPage() {
             );
           })}
         </div>
+        </section>
       )}
+
+      {/* Les deux sortes de documents, en une ligne chacune. */}
+      <dl className="mt-10 grid gap-4 border-t border-sand-200 pt-6 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="font-medium text-ink-900">Attestation de complétion</dt>
+          <dd className="mt-1 text-slate-600">Vous la générez vous-même dès qu&apos;une formation est terminée.</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-ink-900">Certificat de réussite</dt>
+          <dd className="mt-1 text-slate-600">Délivré par votre formateur, qui atteste votre niveau.</dd>
+        </div>
+      </dl>
     </div>
   );
 }

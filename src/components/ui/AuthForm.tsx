@@ -5,6 +5,7 @@ import type { AuthState } from "@/app/(auth)/actions";
 import { Alert, BASE_BOUTON, BOUTON_SOBRE } from "@/components/ui";
 import { GoldButton } from "@/components/public";
 import BoutonEnvoi from "@/components/ui/BoutonEnvoi";
+import { MomentReussite } from "@/components/gamification/MomentReussite";
 
 /**
  * Enveloppe générique d'un formulaire adossé à une action serveur :
@@ -22,6 +23,7 @@ export function AuthForm({
   pendingLabel,
   ton = "or",
   compact = false,
+  confort = false,
   titre,
   envoiAnime = false,
   libelleFait,
@@ -37,6 +39,12 @@ export function AuthForm({
    * se voit immédiatement dans la liste. Les erreurs restent affichées.
    */
   compact?: boolean;
+  /**
+   * Avec `compact` : bouton en ligne à la taille du doigt (40 px), plein
+   * si `ton="or"`. Pour une liste où chaque ligne porte son geste
+   * (lancer une activité en séance).
+   */
+  confort?: boolean;
   /** Infobulle du bouton (utile quand le libellé est un pictogramme). */
   titre?: string;
   /**
@@ -54,15 +62,22 @@ export function AuthForm({
   );
 
   if (compact) {
+    const classes = confort
+      ? `inline-flex min-h-10 min-w-20 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55 ${
+          ton === "or"
+            ? "bg-brand-600 text-white shadow-[0_1px_2px_rgb(28_20_40/0.2)] hover:bg-brand-700"
+            : "border border-sand-300 bg-white text-ink-900 hover:border-slate-300 hover:bg-sand-50"
+        }`
+      : "inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-sand-300 bg-white px-2 text-xs font-medium text-ink-900 shadow-[0_1px_2px_rgba(28,20,40,0.05)] transition duration-150 hover:border-slate-300 hover:bg-sand-50 disabled:cursor-not-allowed disabled:opacity-55";
     return (
-      <form action={formAction} className="inline-flex flex-col items-start gap-1">
+      <form action={formAction} className={`inline-flex flex-col gap-1 ${confort ? "items-end" : "items-start"}`}>
         {children}
         <button
           type="submit"
           disabled={pending}
           title={titre}
           aria-label={titre}
-          className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md border border-sand-300 bg-white px-2 text-xs font-medium text-ink-900 shadow-[0_1px_2px_rgba(28,20,40,0.05)] transition duration-150 hover:border-slate-300 hover:bg-sand-50 disabled:cursor-not-allowed disabled:opacity-55"
+          className={classes}
         >
           {pending ? pendingLabel : submitLabel}
         </button>
@@ -91,6 +106,8 @@ export function AuthForm({
     <form action={formAction} className="space-y-4 ecran-bas:space-y-3 lg:space-y-3">
       {state.error ? <Alert kind="error">{state.error}</Alert> : null}
       {state.success ? <Alert kind="success">{state.success}</Alert> : null}
+      {/* Ce que le geste a rapporté (XP, niveau, badges) : moment de réussite. */}
+      {state.recompense ? <MomentReussite key={state.recompense.id} recompense={state.recompense} /> : null}
       {children}
       {envoiAnime && ton === "or" ? (
         <BoutonEnvoi

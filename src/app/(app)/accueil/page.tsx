@@ -23,7 +23,6 @@ import {
   EcranTitre,
   Etiquette,
   Jauge,
-  LienOr,
   LienSobre,
   Panneau,
   PanneauLien,
@@ -31,6 +30,7 @@ import {
   Vide,
 } from "@/components/app";
 import { Rail } from "@/components/mobile";
+import { decouperPresentation } from "@/lib/courses/presentation";
 import { Icone, iconePourLien, type NomIcone } from "@/components/icons";
 import CarteReprise from "@/components/ui/CarteReprise";
 import { Apparition, CarteChaleur } from "@/components/graphiques";
@@ -185,16 +185,154 @@ export default async function AccueilPage() {
   const parSemaine = compterParSemaine((leconsFaites ?? []).map((l) => l.updated_at));
   const nbLecons = (leconsFaites ?? []).length;
 
+  /* Les autres formations : celle de la carte de reprise n'est pas répétée. */
+  const autres = lignes.filter((l) => l.course.id !== aReprendre?.course.id);
+  const resumeReprise = aReprendre
+    ? decouperPresentation(aReprendre.course.description).intro[0]
+    : undefined;
+
   return (
     <div>
       <EcranTitre>Bonjour{prenom ? ` ${prenom}` : ""}</EcranTitre>
 
-      {/* ---------- Ligne 1 : progression (courbe) et chiffres ---------- */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      {/* ---------- Ligne 1 : l'action du jour, puis ce qui motive ----------
+          Sur téléphone, l'ordre du code est l'ordre de lecture : reprendre
+          d'abord, niveau et série ensuite, les autres formations après. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        {aReprendre ? (
+          <section aria-labelledby="titre-reprise" className="min-w-0">
+            <Rubrique id="titre-reprise">Reprenez où vous en étiez</Rubrique>
+            <CarteReprise
+              titre={aReprendre.course.title}
+              sousTitre={aReprendre.course.sector || "Formation en cours"}
+              resume={
+                resumeReprise ||
+                "Reprenez à la prochaine leçon : votre progression est enregistrée à chaque étape terminée."
+              }
+              chiffres={chiffresReprise({
+                completion: completionReprise,
+                faites: faitesParCours.get(aReprendre.course.id) ?? 0,
+                total: totalLeconsReprise,
+                dureeMinutes: aReprendre.course.duration_minutes,
+                derniereActivite:
+                  (leconsFaites ?? []).find((l) => l.course_id === aReprendre.course.id)?.updated_at ?? null,
+              })}
+              scenes={SCENES_REPRISE}
+              href={`/formations/${aReprendre.course.id}`}
+              hauteur="min(30rem, calc(100svh - 12rem))"
+            />
+          </section>
+        ) : (
+          <section aria-labelledby="titre-demarrer" className="min-w-0">
+            {/* Pas de formation en cours : l'action du jour dépend de la
+                situation. Rien encore, réviser ce qui a coincé, ou choisir
+                la suite. */}
+            <Rubrique id="titre-demarrer">Pour aujourd&apos;hui</Rubrique>
+            {lignes.length === 0 ? (
+              <EncartSombre>
+                <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                  Votre première formation vous attend
+                </p>
+                <p className="mt-4 text-sm text-white/70">
+                  Parcourez le catalogue de votre organisation et inscrivez-vous à une formation publiée.
+                </p>
+                <BoutonEncart href="/catalogue">Parcourir le catalogue</BoutonEncart>
+              </EncartSombre>
+            ) : aRevoir.length > 0 ? (
+              <EncartSombre>
+                <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                  <span className="tabular-nums text-brand-300">{aRevoir.length}</span> question
+                  {aRevoir.length > 1 ? "s" : ""} à revoir
+                </p>
+                <p className="mt-4 text-sm text-white/70">
+                  Les questions manquées de vos QCM, reprises une à une : quelques minutes suffisent pour fixer ce qui a
+                  coincé.
+                </p>
+                <BoutonEncart href="/revision">Réviser maintenant</BoutonEncart>
+              </EncartSombre>
+            ) : (
+              <EncartSombre>
+                <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+                  Choisissez votre prochaine formation
+                </p>
+                <p className="mt-4 text-sm text-white/70">
+                  Vos formations sont terminées. Le catalogue de votre organisation propose la suite.
+                </p>
+                <div className="flex flex-wrap items-center gap-x-5">
+                  <BoutonEncart href="/catalogue">Parcourir le catalogue</BoutonEncart>
+                  <Link
+                    href="/rejoindre"
+                    className="mt-7 inline-flex min-h-12 items-center text-sm font-medium text-white/80 underline decoration-white/30 underline-offset-4 hover:text-white"
+                  >
+                    Rejoindre une session en salle
+                  </Link>
+                </div>
+              </EncartSombre>
+            )}
+          </section>
+        )}
+
+        <div className="min-w-0 space-y-8">
+          <section aria-labelledby="titre-elan">
+            <Rubrique id="titre-elan">Niveau et série</Rubrique>
+            <PanneauJeu userId={user.id} />
+          </section>
+
+          {autres.length > 0 || aRevoir.length > 0 ? (
+            <section aria-labelledby="titre-formations">
+              <Rubrique
+                id="titre-formations"
+                action={
+                  <div className="flex gap-2">
+                    {aRevoir.length > 0 && aReprendre ? <Pilule href="/revision">Réviser · {aRevoir.length}</Pilule> : null}
+                    <Pilule href="/catalogue">
+                      Catalogue
+                      <Icone nom="chevronBas" className="size-4 -rotate-90" epaisseur={2} />
+                    </Pilule>
+                  </div>
+                }
+              >
+                {aReprendre ? "Mes autres formations" : "Mes formations"}
+              </Rubrique>
+              {autres.length > 0 ? (
+                <ul className="divide-y divide-sand-200/70">
+                  {autres.slice(0, 5).map((l) => {
+                    const faites = faitesParCours.get(l.course.id) ?? 0;
+                    const finie = l.statut === "completed";
+                    return (
+                      <li key={l.course.id} className="flex items-center gap-3 py-2.5">
+                        <PastilleNoire icone={finie ? "certificat" : "livre"} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-ink-900">{l.course.title}</p>
+                          <p className="text-xs text-slate-500">
+                            <span className={finie ? "text-succes-700" : "text-brand-700"}>
+                              {finie ? "Terminée" : "En cours"}
+                            </span>{" "}
+                            · {compteLecons(faites)}
+                          </p>
+                        </div>
+                        <FlecheLigne
+                          href={`/formations/${l.course.id}`}
+                          libelle={`${finie ? "Revoir" : "Continuer"} : ${l.course.title}`}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  {aRevoir.length} question{aRevoir.length > 1 ? "s" : ""} de vos QCM à revoir.
+                </p>
+              )}
+            </section>
+          ) : null}
+        </div>
+      </div>
+
+      {/* ---------- Ligne 2 : le chemin parcouru ---------- */}
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <section aria-labelledby="titre-progression">
-          <h2 id="titre-progression" className="mb-4 flex min-h-10 items-center font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
-            Ma progression
-          </h2>
+          <Rubrique id="titre-progression">Ma progression</Rubrique>
           <Courbe
             valeur={`${nbLecons} leçon${nbLecons > 1 ? "s" : ""}`}
             legende="terminées depuis le début"
@@ -204,18 +342,9 @@ export default async function AccueilPage() {
         </section>
 
         <section aria-labelledby="titre-chiffres">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 id="titre-chiffres" className="font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
-              Mes acquis
-            </h2>
-            <Link
-              href="/progression"
-              aria-label="Voir le détail de ma progression"
-              className="flex size-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-sand-100"
-            >
-              <Icone nom="filtre" className="size-5" epaisseur={2} />
-            </Link>
-          </div>
+          <Rubrique id="titre-chiffres" action={<Pilule href="/progression">Détail</Pilule>}>
+            Mes acquis
+          </Rubrique>
           <Rail libelle="Mes acquis" grille="sm:grid-cols-3" largeur="w-[62%]" ecart="gap-3 sm:gap-4">
             <TuileAcquis
               fond="bg-brand-100"
@@ -247,147 +376,6 @@ export default async function AccueilPage() {
           </Rail>
         </section>
       </div>
-
-      {/* ---------- Ligne 2 : tableau des formations et encart sombre ---------- */}
-      <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <section aria-labelledby="titre-formations">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 id="titre-formations" className="font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
-              {aRevoir.length > 0 ? (
-                <>
-                  Mes formations · <span className="text-brand-600">{aRevoir.length} à revoir</span>
-                </>
-              ) : (
-                "Mes formations"
-              )}
-            </h2>
-            <div className="flex gap-2">
-              {aRevoir.length > 0 ? (
-                <Link href="/revision" className="inline-flex min-h-10 items-center rounded-full bg-sand-100 px-4 text-sm font-medium text-ink-900 transition-colors hover:bg-sand-200">
-                  Réviser
-                </Link>
-              ) : null}
-              <Link href="/catalogue" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sand-100 px-4 text-sm font-medium text-ink-900 transition-colors hover:bg-sand-200">
-                Catalogue
-                <Icone nom="chevronBas" className="size-4 -rotate-90" epaisseur={2} />
-              </Link>
-            </div>
-          </div>
-
-          {lignes.length > 0 ? (
-            <table className="w-full table-fixed text-left text-sm">
-              <thead className="text-xs text-slate-500">
-                <tr>
-                  <th scope="col" className="pb-3 font-normal">Formation</th>
-                  <th scope="col" className="hidden w-20 whitespace-nowrap pb-3 font-normal sm:table-cell">Leçons</th>
-                  <th scope="col" className="hidden w-28 whitespace-nowrap pb-3 font-normal md:table-cell">Statut</th>
-                  <th scope="col" className="w-12 pb-3 text-right font-normal">
-                    <span className="sr-only">Action</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {lignes.slice(0, 6).map((l) => {
-                  const faites = faitesParCours.get(l.course.id) ?? 0;
-                  const finie = l.statut === "completed";
-                  return (
-                    <tr key={l.course.id} className="align-middle">
-                      <td className="py-2.5 pr-4">
-                        <div className="flex items-center gap-3">
-                          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white">
-                            <Icone nom={finie ? "certificat" : "livre"} className="size-5" />
-                          </span>
-                          <div className="min-w-0">
-                            <p className="line-clamp-1 font-semibold text-ink-900">{l.course.title}</p>
-                            <p className="text-xs text-slate-500 sm:hidden">{compteLecons(faites)}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="hidden py-2.5 pr-4 tabular-nums text-ink-900 sm:table-cell">{faites}</td>
-                      <td className="hidden py-2.5 pr-4 md:table-cell">
-                        <span className={`whitespace-nowrap font-medium ${finie ? "text-succes-700" : "text-brand-700"}`}>
-                          {finie ? "Terminée" : "En cours"}
-                        </span>
-                      </td>
-                      <td className="py-2.5 text-right">
-                        <Link
-                          href={`/formations/${l.course.id}`}
-                          aria-label={`${finie ? "Revoir" : "Continuer"} : ${l.course.title}`}
-                          className="inline-flex size-10 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-sand-100 hover:text-brand-600"
-                        >
-                          <Icone nom="flecheDroite" className="size-5" />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ) : (
-            <Vide
-              titre="Vous n'avez pas encore de formation"
-              texte="Parcourez le catalogue de votre organisation et inscrivez-vous à une formation publiée pour commencer."
-              action={<LienOr href="/catalogue">Parcourir le catalogue</LienOr>}
-            />
-          )}
-        </section>
-
-        {/* Reprendre la formation en cours : carte qui s'ouvre au survol
-            (Modal.txt, « Reading Morph Card »). Sinon, encart sombre pour
-            rejoindre une session en salle. */}
-        {aReprendre ? (
-          <section aria-labelledby="titre-reprise" className="min-w-0">
-            <h2 id="titre-reprise" className="mb-4 flex min-h-10 items-center font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
-              Reprenez où vous en étiez
-            </h2>
-            <CarteReprise
-              titre={aReprendre.course.title}
-              sousTitre={aReprendre.course.sector || "Formation en cours"}
-              resume={
-                aReprendre.course.description?.trim() ||
-                "Reprenez à la prochaine leçon : votre progression est enregistrée à chaque étape terminée."
-              }
-              chiffres={chiffresReprise({
-                completion: completionReprise,
-                faites: faitesParCours.get(aReprendre.course.id) ?? 0,
-                total: totalLeconsReprise,
-                dureeMinutes: aReprendre.course.duration_minutes,
-                derniereActivite:
-                  (leconsFaites ?? []).find((l) => l.course_id === aReprendre.course.id)?.updated_at ?? null,
-              })}
-              scenes={SCENES_REPRISE}
-              href={`/formations/${aReprendre.course.id}`}
-              hauteur="min(30rem, calc(100svh - 10rem))"
-            />
-          </section>
-        ) : (
-        <aside className="relative isolate overflow-hidden rounded-[1.75rem] bg-ink-950 p-7 text-white sm:p-8">
-          <svg aria-hidden viewBox="0 0 200 160" className="absolute -bottom-6 -right-6 -z-10 w-56 text-white/25" fill="none" stroke="currentColor" strokeWidth="1.2">
-            <rect x="60" y="20" width="120" height="150" rx="14" transform="rotate(-14 120 95)" />
-            <rect x="40" y="35" width="120" height="150" rx="14" transform="rotate(-6 100 110)" />
-          </svg>
-            <>
-              <p className="text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
-                Une session{" "}
-                <span className="inline-block rounded-xl border-2 border-white/80 px-2 py-0.5 text-brand-300">en salle</span>{" "}
-                aujourd&apos;hui ?
-              </p>
-              <p className="mt-4 text-sm text-white/70">
-                Rejoignez l&apos;atelier de votre formateur avec le code ou le QR code affiché en salle.
-              </p>
-              <Link
-                href="/rejoindre"
-                className="mt-7 inline-flex min-h-12 items-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
-              >
-                Rejoindre une session
-              </Link>
-            </>
-        </aside>
-        )}
-      </div>
-
-      {/* ---------- Niveau, prochain badge, série (lot 14) ---------- */}
-      <PanneauJeu userId={user.id} />
     </div>
   );
 }
@@ -617,25 +605,35 @@ function TuileAcquis({
   fond: string;
   accent: string;
   valeur: string;
-  detail: string;
+  detail?: string;
   icone: NomIcone;
   note: string;
   href: string;
 }) {
+  /* Au survol (souris seulement : Tailwind v4 réserve hover: aux écrans
+     qui survolent), la tuile passe en orange et la mention d'ouverture
+     apparaît ; au repos, elle reste cachée. Le clavier la révèle aussi. */
   return (
     <Link
       href={href}
-      className={`flex h-full min-h-[11.5rem] flex-col justify-between rounded-[1.75rem] p-5 transition-transform duration-200 hover:-translate-y-0.5 ${fond}`}
+      className={`group flex h-full min-h-[11.5rem] flex-col justify-between rounded-[1.75rem] p-5 transition-[background-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-brand-600 focus-visible:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 motion-reduce:hover:translate-y-0 ${fond}`}
     >
       <div>
-        <p className="text-lg font-bold leading-tight tracking-[-0.015em] text-ink-950">{valeur}</p>
-        <p className="mt-1 text-sm text-slate-600">{detail}</p>
+        <p className="text-lg font-bold leading-tight tracking-[-0.015em] text-ink-950 transition-colors duration-200 group-hover:text-white group-focus-visible:text-white">{valeur}</p>
+        {detail ? (
+          <p className="mt-1 text-sm text-slate-600 transition-colors duration-200 group-hover:text-white/80 group-focus-visible:text-white/80">{detail}</p>
+        ) : null}
       </div>
       <div className="mt-6 flex items-center justify-between gap-2">
         <span className="flex size-11 items-center justify-center rounded-xl bg-white text-ink-950 shadow-sm">
           <Icone nom={icone} className="size-5" epaisseur={2} />
         </span>
-        <span className={`text-xs font-medium ${accent}`}>{note} →</span>
+        <span
+          aria-hidden
+          className={`translate-x-[-4px] text-xs font-medium opacity-0 transition-[opacity,transform,color] duration-200 ease-out group-hover:translate-x-0 group-hover:text-white group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:text-white group-focus-visible:opacity-100 motion-reduce:translate-x-0 ${accent}`}
+        >
+          {note} →
+        </span>
       </div>
     </Link>
   );
@@ -677,7 +675,7 @@ async function PanneauJeu({ userId }: { userId: string }) {
         cibleId="jauge-niveau"
       />
     ) : null}
-    <Rail libelle="Niveau, prochain badge et série" className="mt-6" grille="lg:grid-cols-3" largeur="w-[80%]" ecart="gap-3 md:gap-4">
+    <Rail libelle="Niveau, prochain badge et série" grille="md:grid-cols-3 xl:grid-cols-1" largeur="w-[80%]" ecart="gap-3 md:gap-4">
       <Panneau className="h-full">
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-sm font-medium text-slate-500">Niveau global</p>
@@ -1022,6 +1020,23 @@ function VueRoleNonApprenant({
     ["bg-sand-100", "text-ink-900"],
   ] as const;
   const principaux = raccourcis.slice(0, 3);
+  /* Une ligne propre à chaque espace plutôt qu'un « Ouvrir cet espace » répété. */
+  const DESCRIPTIONS: Record<string, string> = {
+    "/organisations": "Structures et membres",
+    "/catalogue": "Formations publiées",
+    "/competences": "Référentiel des compétences",
+    "/utilisateurs": "Comptes et rôles",
+    "/validation": "Contenus à relire",
+    "/rapports": "Indicateurs et exports",
+    "/sources": "Documents importés",
+    "/situations": "Mises en situation",
+    "/sessions": "Séances en salle",
+    "/groupes": "Classes et cohortes",
+    "/resultats": "Scores et blocages",
+    "/apprenants": "Suivi des apprenants",
+    "/formations": "Formations suivies",
+    "/parametres": "Préférences du compte",
+  };
 
   return (
     <div>
@@ -1064,7 +1079,7 @@ function VueRoleNonApprenant({
                 fond={FONDS[i][0]}
                 accent={FONDS[i][1]}
                 valeur={r.label}
-                detail="Ouvrir cet espace"
+                detail={DESCRIPTIONS[r.href]}
                 icone={iconePourLien(r.href)}
                 note="Ouvrir"
                 href={r.href}

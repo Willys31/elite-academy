@@ -8,13 +8,18 @@ import { donneAcces, peutSeDesinscrire } from "@/lib/courses/inscriptions";
 import { estTestDePositionnement, positionnementAFaire } from "@/lib/courses/positionnement";
 import { seDesinscrireFormation } from "@/app/(app)/formations/actions";
 import { DangerForm } from "@/components/ui/DangerForm";
-import { Badge, Card, EmptyState, PageTitle, Retour, StatutEtape } from "@/components/ui";
+import { Card, EmptyState, PageTitle, Panneau, Retour, StatutEtape } from "@/components/ui";
+import { titreModule } from "@/lib/courses/presentation";
 
 export const metadata: Metadata = { title: "Suivre la formation" };
 
 /**
- * Lecteur de cours – vue d'ensemble (UX/UI §3.4) :
- * modules, leçons avec état terminé / à faire, prochaine activité.
+ * Lecteur de cours – vue d'ensemble (UX/UI §3.4).
+ *
+ * Une question domine : quelle est la prochaine leçon ? Elle a l'encart
+ * sombre de l'écran et son bouton. Les modules suivent, repliés sauf
+ * celui en cours, chacun avec son avancement ; la désinscription, geste
+ * rare, est repliée tout en bas.
  */
 export default async function LecteurFormationPage({
   params,
@@ -104,6 +109,26 @@ export default async function LecteurFormationPage({
   );
   const prochaine = toutesLecons.find((l) => !terminees.has(l.id));
 
+  const listeModules = (modules ?? []).map((m, i) => {
+    const lecons = [...(m.lessons ?? [])].sort((a, b) => a.position - b.position);
+    return {
+      id: m.id,
+      numero: i + 1,
+      titre: titreModule(m.title),
+      lecons,
+      faites: lecons.filter((l) => terminees.has(l.id)).length,
+    };
+  });
+  const moduleProchain = prochaine
+    ? listeModules.find((m) => m.lecons.some((l) => l.id === prochaine.id))
+    : undefined;
+  const numeroProchaine =
+    prochaine && moduleProchain
+      ? `${moduleProchain.numero}.${moduleProchain.lecons.findIndex((l) => l.id === prochaine.id) + 1}`
+      : null;
+  const nbFaites = toutesLecons.filter((l) => terminees.has(l.id)).length;
+  const finie = inscription.status === "completed" || (!prochaine && toutesLecons.length > 0);
+
   return (
     <div>
       <Retour href="/formations" ton="sobre" />
@@ -113,17 +138,10 @@ export default async function LecteurFormationPage({
         <Card className="mb-6 border-gold-400 bg-gold-50/40">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Avant de commencer
-              </p>
-              <h2 className="mt-1 font-semibold text-ink-900">
-                Faites le test de positionnement
-              </h2>
+              <h2 className="font-semibold text-ink-900">Avant de commencer : le test de positionnement</h2>
               <p className="mt-1 text-sm text-slate-600">
-                Quelques questions pour mesurer votre niveau de départ,
-                compétence par compétence. Sans XP, sans note : il sert à
-                vous dire par où commencer et ce que vous pouvez parcourir
-                plus vite.
+                Quelques questions pour mesurer votre niveau de départ, compétence par compétence. Sans XP, sans
+                note : il vous dit par où commencer et ce que vous pouvez parcourir plus vite.
               </p>
             </div>
             <Link
@@ -136,91 +154,163 @@ export default async function LecteurFormationPage({
         </Card>
       ) : null}
 
-      <Card className="mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-48 flex-1">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-brand-500"
-                style={{ width: `${completion}%` }}
-              />
+      {/* La prochaine leçon : l'encart sombre de l'écran, une seule action. */}
+      {toutesLecons.length > 0 ? (
+        <Panneau ton="encre" className="mb-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm text-white/65">
+                {finie ? "Formation terminée" : completion === 0 ? "Pour commencer" : "Prochaine leçon"}
+              </p>
+              {prochaine && !finie ? (
+                <>
+                  <p className="mt-1 text-xl font-semibold leading-snug text-white sm:text-2xl">
+                    {numeroProchaine ? (
+                      <span className="mr-2 tabular-nums text-white/50">{numeroProchaine}</span>
+                    ) : null}
+                    {prochaine.title}
+                  </p>
+                  {prochaine.estimated_minutes ? (
+                    <p className="mt-1 text-sm text-white/65">{prochaine.estimated_minutes} min</p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="mt-1 text-xl font-semibold text-white">
+                  Toutes les leçons sont terminées. Vous pouvez les revoir quand vous voulez.
+                </p>
+              )}
             </div>
-            <p className="mt-1 text-sm text-slate-500">
-              {completion} % des leçons terminées
-              {inscription.status === "completed" ? " — formation terminée 🎉" : ""}
-            </p>
+            {prochaine && !finie ? (
+              <Link
+                href={`/formations/${formation.id}/lecon/${prochaine.id}`}
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+              >
+                {completion === 0 ? "Commencer" : "Continuer"}
+              </Link>
+            ) : finie ? (
+              <Link
+                href="/certificats"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+              >
+                Mes certificats
+              </Link>
+            ) : null}
           </div>
-          {prochaine ? (
-            <Link
-              href={`/formations/${formation.id}/lecon/${prochaine.id}`}
-              className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              {completion === 0 ? "Commencer" : "Continuer"} : {prochaine.title}
-            </Link>
-          ) : null}
-        </div>
-      </Card>
+          <div className="mt-5">
+            <div className="flex items-baseline justify-between text-xs text-white/65">
+              <span>Progression</span>
+              <span className="tabular-nums">
+                {nbFaites}/{toutesLecons.length} leçons · {completion} %
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-brand-500" style={{ width: `${completion}%` }} />
+            </div>
+          </div>
+        </Panneau>
+      ) : null}
 
-      {!modules || modules.length === 0 ? (
+      {listeModules.length === 0 ? (
         <EmptyState
           title="Contenu en préparation"
           hint="Les modules de cette formation ne sont pas encore disponibles."
         />
       ) : (
-        <div className="space-y-4">
-          {modules.map((m, i) => (
-            <Card key={m.id}>
-              <h2 className="font-semibold">
-                Module {i + 1} — {m.title}
-              </h2>
-              <ul className="mt-3 space-y-2">
-                {[...(m.lessons ?? [])]
-                  .sort((a, b) => a.position - b.position)
-                  .map((l) => (
-                    <li key={l.id}>
-                      <Link
-                        href={`/formations/${formation.id}/lecon/${l.id}`}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm transition hover:bg-brand-50"
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <StatutEtape etat={terminees.has(l.id) ? "termine" : "a_faire"} />
-                          {l.title}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-2 text-xs text-slate-400">
-                          {l.estimated_minutes ? `${l.estimated_minutes} min` : ""}
-                          {terminees.has(l.id) ? <Badge>Terminée</Badge> : null}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </Card>
-          ))}
-        </div>
+        <section aria-labelledby="titre-programme">
+          <h2 id="titre-programme" className="mb-3 font-semibold text-ink-900">
+            Programme
+          </h2>
+          <div className="space-y-3">
+            {listeModules.map((m) => {
+              const complet = m.lecons.length > 0 && m.faites === m.lecons.length;
+              return (
+                <details
+                  key={m.id}
+                  open={m.id === moduleProchain?.id || (!moduleProchain && m.numero === 1)}
+                  className="group rounded-xl border border-sand-200 bg-white shadow-surface"
+                >
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden sm:px-5">
+                    <StatutEtape etat={complet ? "termine" : m.id === moduleProchain?.id ? "en_cours" : "a_faire"} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-slate-500">Module {m.numero}</span>
+                      <span className="line-clamp-2 font-medium text-ink-900">{m.titre}</span>
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500">
+                      {m.faites}/{m.lecons.length}
+                    </span>
+                    <svg
+                      aria-hidden
+                      viewBox="0 0 20 20"
+                      className="size-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
+                    >
+                      <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </summary>
+                  <ol className="divide-y divide-sand-100 border-t border-sand-100">
+                    {m.lecons.map((l, j) => {
+                      const faite = terminees.has(l.id);
+                      const estProchaine = l.id === prochaine?.id;
+                      return (
+                        <li key={l.id}>
+                          <Link
+                            href={`/formations/${formation.id}/lecon/${l.id}`}
+                            className={`flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-sand-50 sm:px-5 ${
+                              estProchaine ? "bg-brand-50" : ""
+                            }`}
+                          >
+                            <StatutEtape etat={faite ? "termine" : estProchaine ? "en_cours" : "a_faire"} />
+                            <span className="min-w-0 flex-1">
+                              <span className={`${faite ? "text-slate-500" : "text-ink-900"}`}>
+                                <span className="mr-1.5 text-xs tabular-nums text-slate-400">
+                                  {m.numero}.{j + 1}
+                                </span>
+                                {l.title}
+                              </span>
+                              {faite || estProchaine ? (
+                                <span className="sr-only">{faite ? " (terminée)" : " (prochaine leçon)"}</span>
+                              ) : null}
+                            </span>
+                            {l.estimated_minutes ? (
+                              <span className="shrink-0 text-xs tabular-nums text-slate-500">{l.estimated_minutes} min</span>
+                            ) : null}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </details>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      {/* Désinscription : en dernier, sous le contenu. C'est un geste
-          rare, qui ne doit pas concurrencer « Continuer ». */}
+      {/* Désinscription : repliée tout en bas. C'est un geste rare, qui ne
+          doit pas concurrencer « Continuer ». */}
       {desinscription.ok ? (
-        <Card className="mt-8 border-red-200">
-          <h2 className="mb-2 font-semibold text-red-800">
+        <details className="group mt-10 border-t border-sand-200 pt-4">
+          <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm text-slate-500 hover:text-ink-900 [&::-webkit-details-marker]:hidden">
             Se désinscrire de cette formation
-          </h2>
-          <p className="mb-3 text-sm text-slate-600">
-            La formation disparaîtra de « Mes formations ». Vos leçons
-            terminées et vos résultats de QCM sont conservés : si vous vous
-            réinscrivez, vous reprendrez là où vous vous êtes arrêté.
-          </p>
-          <DangerForm
-            action={seDesinscrireFormation}
-            label="Se désinscrire"
-            confirmLabel="Oui, me désinscrire"
-            pendingLabel="Désinscription…"
-            question={`Vous désinscrire de « ${formation.title} » ?`}
-          >
-            <input type="hidden" name="course_id" value={formation.id} />
-          </DangerForm>
-        </Card>
+            <svg aria-hidden viewBox="0 0 20 20" className="size-4 transition-transform duration-200 group-open:rotate-180">
+              <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </summary>
+          <div className="mt-2 max-w-xl">
+            <p className="mb-3 text-sm leading-relaxed text-slate-600">
+              La formation disparaîtra de « Mes formations ». Vos leçons terminées et vos résultats de QCM sont
+              conservés : si vous vous réinscrivez, vous reprendrez là où vous vous êtes arrêté.
+            </p>
+            <DangerForm
+              action={seDesinscrireFormation}
+              label="Se désinscrire"
+              confirmLabel="Oui, me désinscrire"
+              pendingLabel="Désinscription…"
+              question={`Vous désinscrire de « ${formation.title} » ?`}
+            >
+              <input type="hidden" name="course_id" value={formation.id} />
+            </DangerForm>
+          </div>
+        </details>
       ) : null}
     </div>
   );

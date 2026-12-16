@@ -130,15 +130,14 @@ export function ExpliquerPassage({
       {entre}
 
       <Card>
-        <h2 className="flex items-center gap-2 font-semibold">
-          <Icone nom="robot" className="size-5 text-brand-700" />
-          Un mot ou un passage que vous ne comprenez pas ?
+        <h2 className="flex items-center gap-2 font-sans text-base font-semibold text-ink-900">
+          <Icone nom="robot" className="size-5 shrink-0 text-brand-700" />
+          Un passage vous échappe ?
         </h2>
         {disponible ? (
           <>
             <p className="mt-1 text-sm text-slate-500">
-              Sélectionnez-le dans le texte ci-dessus, ou saisissez-le ici : le tuteur l&apos;explique dans le sens de la leçon.
-              {restantes > 0 ? ` ${restantes} explication${restantes > 1 ? "s" : ""} restante${restantes > 1 ? "s" : ""} aujourd'hui.` : ""}
+              Sélectionnez-le dans le texte ou saisissez-le ici : le tuteur l&apos;explique dans le sens de la leçon.
             </p>
             <form
               className="mt-3 flex flex-col gap-2 sm:flex-row"
@@ -162,6 +161,11 @@ export function ExpliquerPassage({
                 {enCours ? "Le tuteur réfléchit…" : "Expliquer"}
               </button>
             </form>
+            {restantes > 0 ? (
+              <p className="mt-2 text-xs tabular-nums text-slate-500">
+                {restantes} explication{restantes > 1 ? "s" : ""} restante{restantes > 1 ? "s" : ""} aujourd&apos;hui
+              </p>
+            ) : null}
             {restantes <= 0 ? (
               <p className="mt-2 text-sm text-slate-500">Vous avez utilisé vos 30 aides du jour : revenez demain, ou partagez votre question dans l&apos;Entraide.</p>
             ) : null}

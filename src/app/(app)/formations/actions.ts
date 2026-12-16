@@ -18,6 +18,8 @@ import { estTestDePositionnement } from "@/lib/courses/positionnement";
 import { mettreAJourMaitrise } from "@/lib/courses/maitrise";
 import { XP_FIXES } from "@/lib/gamification/xp";
 import { attribuerXp, mettreAJourSerie, verifierBadges } from "@/lib/gamification/moteur";
+import { avecRecompense } from "@/lib/gamification/collecte";
+import type { Recompense } from "@/lib/gamification/recompense";
 import { gamifierTentative, tentativesPrecedentes } from "@/lib/gamification/tentative";
 import type { ActionState } from "@/app/(app)/catalogue/actions";
 
@@ -253,6 +255,7 @@ export async function marquerLeconTerminee(
     .maybeSingle();
 
   let xpGagne = 0;
+  let recompense: Recompense | null = null;
   if (!existant) {
     const { error } = await admin.from("progress_records").insert({
       user_id: user.id,
@@ -266,16 +269,22 @@ export async function marquerLeconTerminee(
     }
 
     // Gamification : la première fois seulement (référence = leçon).
-    xpGagne = await attribuerXp({
-      userId: user.id,
-      organizationId: inscription.organization_id,
-      type: "lecon_terminee",
-      montant: XP_FIXES.lecon_terminee,
-      referenceId: lessonId,
-      courseId,
+    // Collectée pour le moment de réussite (XP, niveau, badges).
+    const gain = await avecRecompense("Leçon terminée", async () => {
+      const xp = await attribuerXp({
+        userId: user.id,
+        organizationId: inscription.organization_id,
+        type: "lecon_terminee",
+        montant: XP_FIXES.lecon_terminee,
+        referenceId: lessonId,
+        courseId,
+      });
+      await mettreAJourSerie(user.id, inscription.organization_id);
+      await verifierBadges(user.id, inscription.organization_id);
+      return xp;
     });
-    await mettreAJourSerie(user.id, inscription.organization_id);
-    await verifierBadges(user.id, inscription.organization_id);
+    xpGagne = gain.resultat;
+    recompense = gain.recompense;
   }
 
   // Mettre à jour la complétion de l'inscription.
@@ -302,6 +311,7 @@ export async function marquerLeconTerminee(
   revalidatePath(`/formations/${courseId}`);
   return {
     success: xpGagne > 0 ? `Leçon marquée comme terminée. +${xpGagne} XP` : "Leçon marquée comme terminée.",
+    recompense,
   };
 }
 
@@ -457,10 +467,15 @@ export async function soumettreQcm(
     // service ne répond pas, la copie reste « en cours » et la page de
     // l'activité relance la correction d'elle-même.
     let corrigee: { score: number; nbCorrectes: number; nbQuestions: number } | undefined;
+    let recompenseCorrection: Recompense | null = null;
     try {
-      const r = await corrigerTentativeAutomatiquement({ attemptId: tentative.id as string, userId: user.id, activityId });
-      if (r.ok) corrigee = r.corrigee;
-      else console.error("[ia] correction automatique non aboutie :", r.motif);
+      const { resultat: r, recompense } = await avecRecompense("Réponse corrigée", () =>
+        corrigerTentativeAutomatiquement({ attemptId: tentative.id as string, userId: user.id, activityId })
+      );
+      if (r.ok) {
+        corrigee = r.corrigee;
+        recompenseCorrection = recompense ? { ...recompense, titre: `Score : ${r.corrigee.score} %` } : null;
+      } else console.error("[ia] correction automatique non aboutie :", r.motif);
     } catch (e) {
       console.error("[ia] correction automatique :", e instanceof Error ? e.message : e);
     }
@@ -470,6 +485,7 @@ export async function soumettreQcm(
       revalidatePath("/badges");
       return {
         success: `Réponse corrigée : ${corrigee.score} % (${corrigee.nbCorrectes}/${corrigee.nbQuestions}). Le résultat et le commentaire s'affichent ci-dessus.`,
+        recompense: recompenseCorrection,
       };
     }
     revalidatePath("/resultats/corrections");
@@ -493,7 +509,7 @@ export async function soumettreQcm(
       success: `Test de positionnement enregistré : ${score} % (${correction.nbCorrectes}/${correction.nbQuestions}). Votre point de départ par compétence s'affiche ci-dessous.`,
     };
   }
-  const xpGagne = await gamifierTentative({
+  const { resultat: xpGagne, recompense } = await avecRecompense(`Score : ${score} %`, () => gamifierTentative({
     admin,
     userId: user.id,
     courseId,
@@ -506,13 +522,14 @@ export async function soumettreQcm(
     scoresPrecedents,
     meilleurAvant,
     competencesMontees,
-  });
+  }));
 
   revalidatePath("/badges");
   return {
     success: `Score : ${score} % (${correction.nbCorrectes}/${correction.nbQuestions}).${
       xpGagne > 0 ? ` +${xpGagne} XP.` : ""
     } Le détail corrigé s'affiche ci-dessous.`,
+    recompense,
   };
 }
 

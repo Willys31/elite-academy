@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth/profile";
 import { donneAcces } from "@/lib/courses/inscriptions";
 import { estTestDePositionnement } from "@/lib/courses/positionnement";
 import { estActiviteRedigee, TYPE_ACTIVITE_REDIGEE_LABELS } from "@/lib/courses/activites-redigees";
-import { marquerLeconTerminee } from "@/app/(app)/formations/actions";
+import { TerminerLecon } from "@/components/gamification/TerminerLecon";
 import { obtenirUrlLecture, type UrlLecture } from "@/lib/stockage/fournisseur";
 import { formaterTaille, nomSur } from "@/lib/stockage/limites";
 import { libelleIntervalle, type Intervalle } from "@/lib/import/decoupage";
@@ -16,8 +16,8 @@ import { MAX_AIDES_PAR_JOUR } from "@/lib/tutorat/blocage";
 import { generationsDuJour } from "@/lib/tutorat/moteur";
 import { TYPE_AIDE_PASSAGE } from "@/lib/tutorat/passage";
 import { ExpliquerPassage } from "@/components/tutorat/ExpliquerPassage";
-import { AuthForm } from "@/components/ui/AuthForm";
-import { Badge, Card, PageTitle } from "@/components/ui";
+import { dureeLisible, titreModule } from "@/lib/courses/presentation";
+import { Card, PageTitle, Panneau, StatutEtape } from "@/components/ui";
 import { Icone } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Leçon" };
@@ -146,12 +146,20 @@ export default async function LeconPage({
           provider_ref: string | null;
         }> }),
   ]);
-  const ordonnees = (modules ?? []).flatMap((m) =>
-    [...(m.lessons ?? [])].sort((a, b) => a.position - b.position)
+  const ordonnees = (modules ?? []).flatMap((m, numeroModule) =>
+    [...(m.lessons ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((l) => ({ ...l, module: numeroModule + 1 }))
   );
   const index = ordonnees.findIndex((l) => l.id === lecon.id);
   const precedente = index > 0 ? ordonnees[index - 1] : null;
   const suivante = index >= 0 && index < ordonnees.length - 1 ? ordonnees[index + 1] : null;
+  const position = index >= 0 ? ordonnees[index] : null;
+  const repere = [
+    position ? `Module ${position.module}` : null,
+    index >= 0 ? `Leçon ${index + 1} sur ${ordonnees.length}` : null,
+    lecon.estimated_minutes ? dureeLisible(Number(lecon.estimated_minutes)) : null,
+  ].filter(Boolean);
   const sourceParId = new Map((sourcesSupports ?? []).map((s) => [s.id, s]));
 
   const supports = await Promise.all(
@@ -196,38 +204,49 @@ export default async function LeconPage({
   const complements = (
     <>
       {quizzes.length > 0 ? (
-        <section aria-label="Activités" className="mt-6">
-          <h2 className="mb-3 text-lg font-semibold">Activités de la leçon</h2>
-          <div className="space-y-2">
-            {quizzes.map((a) => (
-              <Link
-                key={a.id}
-                href={`/formations/${formation.id}/activite/${a.id}`}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm transition hover:border-brand-300"
-              >
-                <span>
-                  {estActiviteRedigee(a.type)
-                    ? `✍️ ${TYPE_ACTIVITE_REDIGEE_LABELS[a.type]} — `
-                    : estTestDePositionnement(a.content)
-                      ? "🧭 Test de positionnement — "
-                      : "📝 QCM — "}
-                  {a.title}
-                </span>
-                <span className="text-xs text-slate-400">
-                  {estTestDePositionnement(a.content) ? "Sans XP" : `Difficulté ${a.difficulty}/5`}
-                </span>
-              </Link>
-            ))}
-          </div>
+        <section aria-labelledby="titre-activites" className="pt-4">
+          <h2 id="titre-activites" className="mb-3 font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+            Pour vous exercer
+          </h2>
+          <Panneau flush>
+            <ul className="divide-y divide-sand-100">
+              {quizzes.map((a) => {
+                const positionnement = estTestDePositionnement(a.content);
+                const redigee = estActiviteRedigee(a.type);
+                return (
+                  <li key={a.id}>
+                    <Link
+                      href={`/formations/${formation.id}/activite/${a.id}`}
+                      className="group flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-sand-50 sm:px-5"
+                    >
+                      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                        <Icone nom={redigee ? "crayon" : positionnement ? "drapeau" : "validation"} className="size-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs text-slate-500">
+                          {estActiviteRedigee(a.type) ? TYPE_ACTIVITE_REDIGEE_LABELS[a.type] : positionnement ? "Test de positionnement" : "QCM"}
+                          {" · "}
+                          {positionnement ? "sans XP" : `difficulté ${a.difficulty}/5`}
+                        </span>
+                        <span className="line-clamp-2 font-medium text-ink-900">{a.title}</span>
+                      </span>
+                      <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5">
+                        <path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panneau>
         </section>
       ) : null}
 
       {supports.length > 0 ? (
-        <section aria-label="Supports de cours" className="mt-8">
-          <h2 className="text-lg font-semibold">Supports de la leçon</h2>
-          <p className="mb-3 mt-1 text-sm text-slate-500">
-            Chaque document s&apos;ouvre dans un nouvel onglet, où vous pouvez le lire et le télécharger.
-          </p>
+        <section aria-labelledby="titre-supports" className="pt-4">
+          <h2 id="titre-supports" className="mb-3 font-sans text-xl font-bold tracking-[-0.02em] text-ink-900">
+            Supports
+          </h2>
           <div className="space-y-3">
             {supports.map((s) => {
               /* Vidéos, audios et images se lisent sur place ; les documents
@@ -302,7 +321,7 @@ export default async function LeconPage({
                       rel="noreferrer"
                       className="inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-3.5 font-medium text-white hover:bg-brand-800"
                     >
-                      Lire
+                      Lire<span className="sr-only"> (nouvel onglet)</span>
                     </a>
                     <a
                       href={s.lecture.urlTelechargement}
@@ -326,9 +345,18 @@ export default async function LeconPage({
       <Retour href={`/formations/${formation.id}`} historique={false}>
         {formation.title}
       </Retour>
-      <PageTitle action={terminee ? <Badge>Terminée</Badge> : undefined}>
-        {lecon.title}
-      </PageTitle>
+      <div className="mb-6">
+        <PageTitle>{lecon.title}</PageTitle>
+        <p className="-mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+          {repere.length > 0 ? <span className="tabular-nums">{repere.join(" · ")}</span> : null}
+          {terminee ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+              <StatutEtape etat="termine" />
+              Terminée
+            </span>
+          ) : null}
+        </p>
+      </div>
 
       {contenu.text ? (
         <ExpliquerPassage
@@ -357,45 +385,56 @@ export default async function LeconPage({
 
 
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        {precedente ? (
+      {/* ---------- Fin de leçon : l'encart sombre de l'écran ---------- */}
+      <Panneau ton="encre" className="mt-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+          <div className="min-w-0 max-w-xl">
+            <p className="text-sm text-white/65">
+              {terminee ? (suivante ? "Leçon terminée · la suite" : "Leçon terminée") : "Fin de la leçon"}
+            </p>
+            {suivante ? (
+              <>
+                <p className="mt-1 text-xs tabular-nums text-white/50">
+                  Module {suivante.module} · Leçon {index + 2} sur {ordonnees.length}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-xl font-semibold leading-snug tracking-[-0.02em] text-white">
+                  {titreModule(suivante.title)}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-xl font-semibold leading-snug tracking-[-0.02em] text-white">
+                C&apos;était la dernière leçon de la formation
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Reste monté une fois la leçon terminée : la récompense survit au rechargement. */}
+            <TerminerLecon courseId={formation.id} lessonId={lecon.id} terminee={terminee} />
+            <Link
+              href={suivante ? `/formations/${formation.id}/lecon/${suivante.id}` : `/formations/${formation.id}`}
+              className={
+                terminee
+                  ? "inline-flex min-h-12 items-center justify-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+                  : "inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              }
+            >
+              {suivante ? (terminee ? "Leçon suivante" : "Passer à la suivante") : "Retour au sommaire"}
+            </Link>
+          </div>
+        </div>
+      </Panneau>
+
+      {precedente ? (
+        <div className="mt-4">
           <Link
             href={`/formations/${formation.id}/lecon/${precedente.id}`}
-            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg px-1 text-sm text-slate-600 hover:text-ink-900"
           >
-            ← Précédente
+            <span aria-hidden>←</span>
+            <span className="truncate">Précédente : {titreModule(precedente.title)}</span>
           </Link>
-        ) : (
-          <span />
-        )}
-
-        {!terminee ? (
-          <AuthForm
-            action={marquerLeconTerminee}
-            submitLabel="Marquer comme terminée"
-            pendingLabel="Enregistrement…"
-          >
-            <input type="hidden" name="course_id" value={formation.id} />
-            <input type="hidden" name="lesson_id" value={lecon.id} />
-          </AuthForm>
-        ) : null}
-
-        {suivante ? (
-          <Link
-            href={`/formations/${formation.id}/lecon/${suivante.id}`}
-            className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-          >
-            Suivante →
-          </Link>
-        ) : (
-          <Link
-            href={`/formations/${formation.id}`}
-            className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-          >
-            Retour au sommaire
-          </Link>
-        )}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

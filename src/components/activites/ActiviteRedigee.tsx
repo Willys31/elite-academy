@@ -1,4 +1,4 @@
-import { Badge, Card } from "@/components/ui";
+import { Card } from "@/components/ui";
 import { TexteLecon } from "@/components/texte/TexteLecon";
 import {
   TYPE_ACTIVITE_REDIGEE_LABELS,
@@ -35,13 +35,12 @@ export function ActiviteRedigee({
   const c = lireContenuActiviteRedigee(content);
   return (
     <>
-      <div className="-mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-        <Badge>✍️ {TYPE_ACTIVITE_REDIGEE_LABELS[type]}</Badge>
-        <Badge>Difficulté {difficulty}/5</Badge>
-        {competences.map((nom) => (
-          <Badge key={nom}>{nom}</Badge>
-        ))}
-      </div>
+      {/* Une ligne de repères, comme pour un QCM : les étiquettes débordaient sur téléphone. */}
+      <p className="-mt-4 mb-6 text-sm text-slate-500">
+        {[TYPE_ACTIVITE_REDIGEE_LABELS[type], `difficulté ${difficulty}/5`, competences.length > 0 ? competences.join(", ") : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
 
       <Card className="mb-6">
         <div className="space-y-4 text-sm text-slate-800">

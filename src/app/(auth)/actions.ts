@@ -1,5 +1,6 @@
 "use server";
 
+import type { Recompense } from "@/lib/gamification/recompense";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -7,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 export interface AuthState {
   error?: string;
   success?: string;
+  /** Ce que le geste a rapporté (XP, niveau, badges) : moment de réussite. */
+  recompense?: Recompense | null;
 }
 
 /** Traduction des erreurs Supabase les plus fréquentes. */

@@ -168,7 +168,9 @@ h1,
 h2,
 h3 {
   letter-spacing: -0.015em;
-  text-wrap: balance;
+  /* Propriété détaillée : le raccourci `text-wrap` remettrait aussi le
+     passage à la ligne et annulerait `truncate` ou `whitespace-nowrap`. */
+  text-wrap-style: balance;
 }
 
 /* Titres principaux et titres de section en Cormorant : c'est la voix
@@ -227,8 +229,11 @@ label {
   overflow-wrap: break-word;
 }
 
+/* `text-wrap-style` et non le raccourci `text-wrap` : celui-ci fixe aussi
+   `text-wrap-mode: wrap`, et cette règle hors couche l’emportait sur la
+   classe `truncate` de Tailwind (texte sur deux lignes au lieu d’être coupé). */
 p {
-  text-wrap: pretty;
+  text-wrap-style: pretty;
 }
 
 /* Aucun média ne dépasse jamais sa colonne. */
@@ -354,6 +359,65 @@ iframe {
 
 .descente {
   animation: descente 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* Moment de réussite (leçon terminée, badge, niveau) : un geste rare,
+   le seul endroit où l'interface se permet de célébrer. Même courbe
+   de sortie que `lever`. La carte entre par le bas et en ressort par
+   le même chemin (sortie en WAAPI, voir MomentReussite). */
+@keyframes succes-entree {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@keyframes succes-element {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes succes-onde {
+  from {
+    opacity: 0.5;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+}
+
+.succes-carte {
+  animation: succes-entree 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.succes-element {
+  animation: succes-element 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.succes-onde {
+  animation: succes-onde 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Mouvement réduit : la récompense apparaît en fondu, sans déplacement
+   ni onde ; le compteur d'XP affiche directement sa valeur. */
+@media (prefers-reduced-motion: reduce) {
+  .succes-carte,
+  .succes-element {
+    animation-name: fondu;
+  }
+  .succes-onde {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

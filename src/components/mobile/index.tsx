@@ -454,7 +454,7 @@ export function Repli({
     <details open={ouvert} className="group rounded-xl border border-sand-200 bg-white shadow-surface">
       <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2 font-medium text-ink-900">
-          <span className="truncate">{titre}</span>
+          <span className="line-clamp-2">{titre}</span>
           {compte !== undefined ? (
             <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs tabular-nums text-slate-600">{compte}</span>
           ) : null}

@@ -26,7 +26,8 @@ import { generationsDuJour } from "@/lib/tutorat/moteur";
 import { BoutonsAide } from "@/components/tutorat/BoutonsAide";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { Icone } from "@/components/icons";
-import { Alert, Badge, Card, PageTitle } from "@/components/ui";
+import { Alert, Card, PageTitle, Panneau } from "@/components/ui";
+import { Repli } from "@/components/mobile";
 
 export const metadata: Metadata = { title: "Activité" };
 
@@ -165,63 +166,89 @@ export default async function ActivitePage({
         />
       ) : (
         <>
-          <div className="-mt-4 mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-            {placement ? <Badge>🧭 Test de positionnement · sans XP</Badge> : <Badge>Difficulté {activite.difficulty}/5</Badge>}
-            {competences.map((c) => (
-              <Badge key={c}>{c}</Badge>
-            ))}
-          </div>
+          <p className="-mt-4 mb-6 text-sm text-slate-500">
+            {[
+              placement ? "Test de positionnement · sans XP" : "QCM",
+              questions && questions.length > 0 ? `${questions.length} question${questions.length > 1 ? "s" : ""}` : null,
+              placement ? null : `difficulté ${activite.difficulty}/5`,
+              competences.length > 0 ? competences.join(", ") : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
 
           {activite.instructions ? (
-            <Card className="mb-6">
-              <p className="text-sm text-slate-700">{activite.instructions}</p>
-            </Card>
+            <p className="mb-8 max-w-3xl border-l-2 border-brand-300 pl-4 text-[0.9375rem] leading-relaxed text-ink-900">
+              {activite.instructions}
+            </p>
           ) : null}
         </>
       )}
 
       {derniereTentative && feedback ? (
-        <Card className="mb-6 border-brand-200">
-          <h2 className="font-semibold">
-            {enAttente || derniereTentative.score === null
-              ? "Dernière tentative : correction en cours"
-              : `Dernière tentative : ${Number(derniereTentative.score)} % (${feedback.nbCorrectes}/${feedback.nbQuestions})`}
-          </h2>
-          {enAttente ? (
-            <div className="mt-2 space-y-2 text-sm text-slate-600">
-              {/* Le message de l'action est perdu au rechargement (le
-                  formulaire qui le porte est masqué tant que la copie
-                  attend) : le bilan des questions à choix est redit
-                  ici, et la correction des réponses rédigées est
-                  relancée d'elle-même. */}
-              {feedback.nbQuestions - feedback.nbEnAttente > 0 ? (
-                <p>
-                  Réponses enregistrées : {feedback.nbCorrectes}/{feedback.nbQuestions - feedback.nbEnAttente} sur les questions à choix.
+        <section aria-label="Dernière tentative" className="mb-8 space-y-3">
+          {/* ---------- Le résultat : l'encart sombre de l'écran ---------- */}
+          <Panneau ton="encre">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+              <div className="min-w-0">
+                <p className="text-sm text-white/65">
+                  Dernière tentative
+                  {!enAttente && derniereTentative.graded_at
+                    ? ` · ${libelleDecision(decision).toLowerCase()} le ${new Date(derniereTentative.graded_at as string).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`
+                    : ""}
                 </p>
+                {enAttente || derniereTentative.score === null ? (
+                  <p className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-white">Correction en cours</p>
+                ) : (
+                  <p className="mt-1 flex flex-wrap items-baseline gap-x-3 text-white">
+                    <span className="text-4xl font-semibold tracking-[-0.03em] tabular-nums">{Number(derniereTentative.score)} %</span>
+                    <span className="text-sm tabular-nums text-white/65">
+                      {feedback.nbCorrectes}/{feedback.nbQuestions} bonne{feedback.nbCorrectes > 1 ? "s" : ""} réponse{feedback.nbCorrectes > 1 ? "s" : ""}
+                    </span>
+                  </p>
+                )}
+                {!enAttente && !placement ? (
+                  <p className="mt-2 text-sm text-white/70">
+                    {redigee
+                      ? "Vous pouvez répondre à nouveau : seul votre meilleur résultat compte."
+                      : "Vous pouvez refaire le QCM : seul votre meilleur score compte."}
+                  </p>
+                ) : null}
+              </div>
+              {!enAttente && questions && questions.length > 0 ? (
+                <a
+                  href="#repondre"
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-brand-600 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-500"
+                >
+                  {redigee ? "Répondre à nouveau" : "Refaire le QCM"}
+                </a>
               ) : null}
-              <RelanceCorrection attemptId={derniereTentative.id as string} />
             </div>
-          ) : derniereTentative.graded_at ? (
-            <p className="mt-1 text-sm text-slate-600">
-              {libelleDecision(decision)} le{" "}
-              {new Date(derniereTentative.graded_at as string).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.
-            </p>
+          </Panneau>
+
+          {enAttente ? (
+            <Card>
+              <div className="space-y-2 text-sm text-slate-600">
+                {/* Le message de l'action est perdu au rechargement (le
+                    formulaire qui le porte est masqué tant que la copie
+                    attend) : le bilan des questions à choix est redit
+                    ici, et la correction des réponses rédigées est
+                    relancée d'elle-même. */}
+                {feedback.nbQuestions - feedback.nbEnAttente > 0 ? (
+                  <p>
+                    Réponses enregistrées : {feedback.nbCorrectes}/{feedback.nbQuestions - feedback.nbEnAttente} sur les questions à choix.
+                  </p>
+                ) : null}
+                <RelanceCorrection attemptId={derniereTentative.id as string} />
+              </div>
+            </Card>
           ) : null}
-          <ul className="mt-3 space-y-2 text-sm">
-            {feedback.details.map((d, i) => (
-              <LigneFeedback
-                key={d.questionId}
-                detail={d}
-                numero={i + 1}
-                libelle={redigee ? "Votre réponse" : undefined}
-                libelleCommentaire={automatique && !decision?.revisee_le ? "Commentaire" : "Commentaire du formateur"}
-              />
-            ))}
-          </ul>
-          {placement ? (
-            <div className="mt-4 border-t border-sand-200 pt-4">
-              <h3 className="font-semibold text-ink-900">Votre point de départ, compétence par compétence</h3>
-              <ul className="mt-2 space-y-2 text-sm">
+
+          {/* Bilan du positionnement : c'est le résultat lui-même, donc visible. */}
+          {placement && !enAttente ? (
+            <Card>
+              <h2 className="font-semibold text-ink-900">Votre point de départ, compétence par compétence</h2>
+              <ul className="mt-3 space-y-2 text-sm">
                 {bilanPositionnement(feedback.details, competenceParQuestion).map((b) => (
                   <li key={b.competencyId} className="rounded-lg border border-sand-200 bg-sand-50 px-3 py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -238,27 +265,43 @@ export default async function ActivitePage({
                 Ce test fixe votre niveau initial ; il ne rapporte pas d&apos;XP. Les leçons et
                 les QCM de la formation feront évoluer votre maîtrise.
               </p>
-            </div>
-          ) : enAttente ? null : (
-            <p className="mt-3 text-xs text-slate-500">
-              {redigee
-                ? "Vous pouvez répondre à nouveau : seul votre meilleur résultat compte pour la maîtrise de la compétence."
-                : "Vous pouvez refaire le QCM : seul votre meilleur score compte pour la maîtrise de la compétence."}
-            </p>
-          )}
-          {/* Entraide (lot 15) : après une tentative, l'apprenant peut
-              partager son blocage, anonymement, avec ses pairs. */}
-          {derniereTentative.score !== null && Number(derniereTentative.score) < 80 ? (
-            <p className="mt-3 text-sm">
-              <Link
-                href={`/entraide/nouveau?formation=${formation.id}&activite=${activite.id}`}
-                className="font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-[3px] hover:text-brand-800"
-              >
-                Partager mon blocage avec mes pairs
-              </Link>
-            </p>
+            </Card>
           ) : null}
-        </Card>
+
+          {/* Correction détaillée : repliée, elle repoussait les questions sous deux écrans. */}
+          <Repli
+            titre={(() => {
+              const erreurs = feedback.details.filter((d) => d.correcte === false).length;
+              return erreurs > 0
+                ? `Voir la correction · ${erreurs} erreur${erreurs > 1 ? "s" : ""}`
+                : "Voir la correction";
+            })()}
+          >
+            <ul className="space-y-2 text-sm">
+              {feedback.details.map((d, i) => (
+                <LigneFeedback
+                  key={d.questionId}
+                  detail={d}
+                  numero={i + 1}
+                  libelle={redigee ? "Votre réponse" : undefined}
+                  libelleCommentaire={automatique && !decision?.revisee_le ? "Commentaire" : "Commentaire du formateur"}
+                />
+              ))}
+            </ul>
+            {/* Entraide (lot 15) : après une tentative, l'apprenant peut
+                partager son blocage, anonymement, avec ses pairs. */}
+            {derniereTentative.score !== null && Number(derniereTentative.score) < 80 ? (
+              <p className="mt-3 text-sm">
+                <Link
+                  href={`/entraide/nouveau?formation=${formation.id}&activite=${activite.id}`}
+                  className="font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-[3px] hover:text-brand-800"
+                >
+                  Partager mon blocage avec mes pairs
+                </Link>
+              </p>
+            ) : null}
+          </Repli>
+        </section>
       ) : null}
 
       {!questions || questions.length === 0 ? (
@@ -266,7 +309,11 @@ export default async function ActivitePage({
       ) : enAttente ? (
         <Alert kind="info">Vous pourrez répondre à nouveau une fois cette correction terminée.</Alert>
       ) : (
+        <div id="repondre" className="scroll-mt-24">
         <Card>
+          {derniereTentative && !redigee ? (
+            <h2 className="mb-4 font-sans text-lg font-semibold tracking-[-0.015em] text-ink-900">Nouvelle tentative</h2>
+          ) : null}
           <AuthForm
             action={soumettreQcm}
             submitLabel={redigee ? "Envoyer ma réponse" : nbOuvertes > 0 ? "Envoyer mes réponses" : "Soumettre mes réponses"}
@@ -284,18 +331,19 @@ export default async function ActivitePage({
                 automatiquement dès l&apos;envoi.
               </p>
             ) : null}
-            <div className="space-y-6">
+            <div className="space-y-8">
               {questions.map((q, i) => (
                 <fieldset key={q.id}>
-                  <legend className="mb-2 text-sm font-medium text-slate-900">
+                  <legend className="mb-3 w-full">
                     {redigee ? (
-                      "Votre réponse"
+                      <span className="text-sm font-medium text-slate-900">Votre réponse</span>
                     ) : (
                       <>
-                        {i + 1}. {q.prompt}
-                        {lireTypeQuestion(q.type) === "open" ? (
-                          <span className="ml-2 text-xs font-normal text-slate-500">(réponse rédigée)</span>
-                        ) : null}
+                        <span className="block text-xs font-medium tabular-nums text-slate-500">
+                          Question {i + 1} sur {questions.length}
+                          {lireTypeQuestion(q.type) === "open" ? " · réponse rédigée" : ""}
+                        </span>
+                        <span className="mt-1 block text-[0.9375rem] font-semibold leading-snug text-ink-900">{q.prompt}</span>
                       </>
                     )}
                   </legend>
@@ -308,15 +356,17 @@ export default async function ActivitePage({
             </div>
           </AuthForm>
         </Card>
+        </div>
       )}
 
       {/* ---------- Tuteur IA (lot 18) ---------- */}
       {questions && questions.length > 0 ? (
         <Card className="mt-6">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Icone nom="robot" className="size-5 text-brand-700" />
-            Besoin d&apos;aide ? Le tuteur explique, il ne donne pas la réponse.
+          <h2 className="flex items-center gap-2 font-sans text-base font-semibold text-ink-900">
+            <Icone nom="robot" className="size-5 shrink-0 text-brand-700" />
+            Besoin d&apos;aide ?
           </h2>
+          <p className="mt-1 text-sm text-slate-500">Le tuteur explique, sans donner la réponse.</p>
           {tuteurDisponible ? (
             <div className="mt-4">
               <BoutonsAide

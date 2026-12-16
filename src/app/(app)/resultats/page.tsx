@@ -1,29 +1,19 @@
-import { ListeFlottante } from "@/components/public/ChampFlottant";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
 import { activeMemberships, isEliteAdmin, ROLES_ENCADREMENT } from "@/lib/auth/roles";
-import { NIVEAU_CALCULE_LABELS } from "@/lib/courses/progression";
 import {
   moyenneGroupe,
   syntheseParActivite,
   syntheseParApprenant,
   type LigneTentative,
 } from "@/lib/resultats/resultats";
-import { bandeDeBlocage, SEUIL_ALERTE, TON_BANDE, TYPE_BLOCAGE_LABELS, type Bande, type TypeBlocage } from "@/lib/tutorat/blocage";
-import { TableScroll } from "@/components/ui";
-import { Chiffre, EcranTitre, Etiquette, LienSobre, Panneau, Retour, SectionTitre, Vide } from "@/components/app";
+import { SEUIL_ALERTE, type TypeBlocage } from "@/lib/tutorat/blocage";
+import { LienSobre, Retour, Vide } from "@/components/app";
+import { EnTeteResultats, VueResultats } from "./VueResultats";
 
 export const metadata: Metadata = { title: "Résultats" };
-
-/** Couleur d'un score : seuils alignés sur le barème de maîtrise. */
-function tonScore(score: number): "alerte" | "neutre" | "succes" | "or" {
-  if (score < 50) return "alerte";
-  if (score < 75) return "neutre";
-  if (score < 90) return "succes";
-  return "or";
-}
 
 /**
  * Résultats.
@@ -212,281 +202,31 @@ export default async function ResultatsPage({
     .sort((a, b) => (a.moyenne ?? 101) - (b.moyenne ?? 101))
     .slice(0, 6);
 
+  const orga = (Array.isArray(choisie.organization) ? choisie.organization[0] : choisie.organization) as
+    | { name?: string | null }
+    | null
+    | undefined;
+
   return (
-    <div>
-      <Retour href="/accueil" />
-      <EnTeteResultats />
-
-      {/* ---------- Choix de la formation ---------- */}
-      <Panneau className="mb-6">
-        <form method="get" className="flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <ListeFlottante label="Formation" icone="formation" id="formation" name="formation" defaultValue={choisie.id}>
-              {formations.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.title}
-                </option>
-              ))}
-            </ListeFlottante>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-sand-200 bg-white px-4 py-2.5 text-sm font-medium text-ink-900 transition duration-200 hover:border-slate-300 hover:bg-sand-50"
-          >
-            Afficher
-          </button>
-        </form>
-      </Panneau>
-
-      {/* ---------- Copies à corriger (lot 23) ---------- */}
-      {(nbCopies ?? 0) > 0 ? (
-        <Panneau ton="or" className="mb-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0">
-              <p className="font-display text-base font-semibold text-ink-900">
-                {nbCopies} copie{(nbCopies ?? 0) > 1 ? "s" : ""} à corriger
-              </p>
-              <p className="mt-0.5 text-sm text-slate-600">
-                Des apprenants ont répondu à des questions ouvertes. Leur score, leur
-                maîtrise et leurs points attendent votre note.
-              </p>
-            </div>
-            <LienSobre href="/resultats/corrections">Corriger</LienSobre>
-          </div>
-        </Panneau>
-      ) : null}
-
-      {/* ---------- Alertes de blocage (lot 18) ---------- */}
-      {(blocages ?? []).length > 0 ? (
-        <section className="mb-8">
-          <SectionTitre compte={(blocages ?? []).length}>Alertes de blocage</SectionTitre>
-          <p className="mb-3 text-sm leading-relaxed text-slate-600">
-            Score de blocage ≥ 0,6 : le tuteur IA recommande un exercice de
-            remédiation ou un point individuel. Un score ≥ 0,8 justifie une
-            pause et un entretien.
-          </p>
-          <Panneau flush>
-            <ul className="divide-y divide-sand-100">
-              {(blocages ?? []).map((b, i) => {
-                const comp = Array.isArray(b.competency) ? b.competency[0] : b.competency;
-                const bande = bandeDeBlocage(Number(b.score));
-                const types = ((b.blocking_types as string[] | null) ?? []) as TypeBlocage[];
-                return (
-                  <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
-                    <div className="min-w-0">
-                      <p className="font-medium text-ink-900">
-                        {noms.get(b.user_id as string) ?? "Apprenant"}
-                        <span className="text-slate-500"> · {comp?.name ?? "compétence"}</span>
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {types.length > 0 ? types.map((t) => TYPE_BLOCAGE_LABELS[t] ?? t).join(", ") + " · " : ""}
-                        {bande.action}
-                      </p>
-                    </div>
-                    <Etiquette ton={TON_BANDE[bande.bande as Bande]}>{Number(b.score)} · {bande.libelle}</Etiquette>
-                  </li>
-                );
-              })}
-            </ul>
-          </Panneau>
-        </section>
-      ) : null}
-
-      {lignes.length === 0 ? (
-        <Vide
-          titre="Aucun résultat sur cette formation"
-          texte={
-            activites.length === 0
-              ? "Cette formation ne contient encore aucune activité évaluée. Ajoutez un QCM à une leçon depuis le catalogue."
-              : "Les activités existent, mais personne n'y a encore répondu. Les résultats apparaîtront dès la première tentative."
-          }
-          action={
-            <LienSobre href={`/catalogue/${choisie.id}/modifier`}>
-              Ouvrir la formation
-            </LienSobre>
-          }
-        />
-      ) : (
-        <>
-          {/* ---------- Chiffres du groupe ---------- */}
-          <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Chiffre
-              valeur={parApprenant.length}
-              libelle="Apprenants"
-              detail="ayant au moins répondu"
-            />
-            <Chiffre
-              valeur={parActivite.length}
-              libelle="Activités"
-              detail={`sur ${activites.length} au programme`}
-            />
-            <Chiffre
-              valeur={moyenne === null ? "—" : `${moyenne} %`}
-              libelle="Moyenne"
-              detail="sur les meilleurs essais"
-            />
-            <Chiffre
-              valeur={parApprenant.filter((a) => (a.moyenne ?? 100) < 50).length}
-              libelle="En difficulté"
-              detail="moyenne sous 50 %"
-            />
-          </dl>
-
-          {/* ---------- Par activité ---------- */}
-          <section className="mt-10">
-            <SectionTitre compte={parActivite.length}>
-              Où le groupe bute
-            </SectionTitre>
-            <div className="space-y-3">
-              {parActivite.map((a) => (
-                <Panneau key={a.activityId}>
-                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base font-semibold text-ink-900">
-                        {a.titre}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {a.nbApprenants} apprenant{a.nbApprenants > 1 ? "s" : ""}
-                        {a.nbEnDifficulte > 0
-                          ? ` · ${a.nbEnDifficulte} sous 50 %`
-                          : ""}
-                      </p>
-                    </div>
-                    <Etiquette ton={a.moyenne === null ? "neutre" : tonScore(a.moyenne)}>
-                      {a.moyenne === null ? "—" : `${a.moyenne} %`}
-                    </Etiquette>
-                  </div>
-
-                  {/* Répartition : quatre barres proportionnelles. Une barre
-                      vide reste visible en creux, sinon on ne saurait pas
-                      si la tranche est nulle ou absente. */}
-                  <div className="mt-4 flex gap-1.5">
-                    {a.repartition.map((r) => {
-                      const part =
-                        a.nbApprenants === 0 ? 0 : (r.nombre / a.nbApprenants) * 100;
-                      return (
-                        <div key={r.tranche} className="min-w-0 flex-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-sand-100">
-                            <div
-                              className="h-full rounded-full bg-brand-600"
-                              style={{ width: `${part}%` }}
-                            />
-                          </div>
-                          <p className="mt-1.5 truncate text-[11px] text-slate-400">
-                            {r.tranche} · {r.nombre}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Panneau>
-              ))}
-            </div>
-          </section>
-
-          {/* ---------- Par apprenant ---------- */}
-          <section className="mt-10">
-            <SectionTitre compte={parApprenant.length}>Qui décroche</SectionTitre>
-            <Panneau flush className="overflow-hidden">
-              <TableScroll>
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-sand-200 text-left">
-                      <th className="px-5 py-3 text-xs font-medium text-slate-400">
-                        Apprenant
-                      </th>
-                      <th className="px-5 py-3 text-xs font-medium text-slate-400">
-                        Activités
-                      </th>
-                      <th className="px-5 py-3 text-right text-xs font-medium text-slate-400">
-                        Moyenne
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-sand-200">
-                    {parApprenant.map((a) => (
-                      <tr key={a.userId}>
-                        <td className="px-5 py-3 font-medium text-ink-900">
-                          {a.nom}
-                        </td>
-                        <td className="whitespace-nowrap px-5 py-3 text-slate-500">
-                          {a.nbActivites} / {activites.length}
-                        </td>
-                        <td className="px-5 py-3 text-right">
-                          {a.moyenne === null ? (
-                            <span className="text-slate-400">—</span>
-                          ) : (
-                            <Etiquette ton={tonScore(a.moyenne)}>
-                              {a.moyenne} %
-                            </Etiquette>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableScroll>
-            </Panneau>
-          </section>
-
-          {/* ---------- Compétences fragiles ---------- */}
-          {competencesFragiles.length > 0 ? (
-            <section className="mt-10">
-              <SectionTitre>Compétences les plus fragiles</SectionTitre>
-              <Panneau flush>
-                <ul className="divide-y divide-sand-200">
-                  {competencesFragiles.map((c) => (
-                    <li
-                      key={c.nom}
-                      className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-ink-900">{c.nom}</p>
-                        <p className="text-xs text-slate-400">
-                          {[c.domaine, `${c.sansNiveau} sans niveau attribué`]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      </div>
-                      {c.moyenne === null ? (
-                        <span className="text-xs text-slate-400">
-                          Pas encore mesurée
-                        </span>
-                      ) : (
-                        <Etiquette ton={tonScore(c.moyenne)}>
-                          {c.moyenne} %
-                        </Etiquette>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Panneau>
-              <p className="mt-3 text-xs leading-relaxed text-slate-500">
-                Rappel : le niveau {NIVEAU_CALCULE_LABELS.elite} ne s&apos;attribue
-                jamais par le calcul. C&apos;est à vous de l&apos;accorder depuis la
-                fiche de l&apos;apprenant quand il sait transmettre la compétence.
-              </p>
-            </section>
-          ) : null}
-        </>
-      )}
-    </div>
-  );
-}
-
-function EnTeteResultats() {
-  return (
-    <EcranTitre
-      eyebrow="Vue formateur"
-      intro="Les scores retenus sont le meilleur essai de chaque apprenant sur chaque activité. Un apprenant qui retente et progresse ne fait donc jamais baisser la moyenne du groupe."
-      action={
-        <>
-          <LienSobre href="/sessions">Mes sessions</LienSobre>
-          <LienSobre href="/groupes">Mes groupes</LienSobre>
-        </>
-      }
-    >
-      Résultats
-    </EcranTitre>
+    <VueResultats
+      formations={formations.map((f) => ({ id: f.id, title: f.title }))}
+      choisie={{ id: choisie.id, title: choisie.title, organisation: orga?.name ?? null }}
+      nbActivites={activites.length}
+      nbLignes={lignes.length}
+      parActivite={parActivite}
+      parApprenant={parApprenant}
+      moyenne={moyenne}
+      blocages={(blocages ?? []).map((b) => {
+        const comp = Array.isArray(b.competency) ? b.competency[0] : b.competency;
+        return {
+          nom: noms.get(b.user_id as string) ?? "Apprenant",
+          competence: (comp?.name as string | undefined) ?? "Compétence",
+          score: Number(b.score),
+          types: ((b.blocking_types as string[] | null) ?? []) as TypeBlocage[],
+        };
+      })}
+      copies={nbCopies ?? 0}
+      competencesFragiles={competencesFragiles}
+    />
   );
 }

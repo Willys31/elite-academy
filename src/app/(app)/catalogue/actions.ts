@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { Recompense } from "@/lib/gamification/recompense";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/profile";
@@ -29,6 +30,8 @@ import { validerActiviteGeneree } from "@/lib/ai/schema";
 export interface ActionState {
   error?: string;
   success?: string;
+  /** Ce que le geste a rapporté (XP, niveau, badges) : moment de réussite. */
+  recompense?: Recompense | null;
 }
 
 const ERREUR_GENERIQUE =

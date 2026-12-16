@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
@@ -21,15 +20,23 @@ import { MODE_DESCRIPTIONS, MODE_LABELS, MODES_SESSION, modeAvecVisio, type Mode
 import { SessionRealtimeRefresh } from "@/components/sessions/SessionRealtimeRefresh";
 import { AuthForm } from "@/components/ui/AuthForm";
 import { DangerForm } from "@/components/ui/DangerForm";
-import { Alert, Badge, Card, EmptyState, PageTitle, Retour, SecondaryLink } from "@/components/ui";
+import { Onglets } from "@/components/mobile";
+import { Alert, Badge, EmptyState, Panneau, PrimaryLink, Retour, SecondaryLink } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Session en direct" };
 
+const heure = (iso: string) =>
+  new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
 /**
- * Écran formateur de session en direct (UX/UI §4.4) :
- * code + QR code, présents, lancement d'activité, résultats en
- * temps réel, clôture. Le rafraîchissement est déclenché par
- * Supabase Realtime (composant SessionRealtimeRefresh).
+ * Écran formateur de session en direct (UX/UI §4.4).
+ *
+ * On l'utilise debout devant la salle : ce qui se lit d'un coup d'œil
+ * (code, présents, réponses) tient dans un seul bandeau en tête. Le reste
+ * passe en onglets sur téléphone — Activités, Présents, Réglages — et en
+ * deux colonnes sur grand écran. Une seule action est mise en avant à la
+ * fois : la prochaine activité à lancer. Le rafraîchissement est
+ * déclenché par Supabase Realtime (SessionRealtimeRefresh).
  */
 export default async function SessionDirectePage({
   params,
@@ -108,148 +115,259 @@ export default async function SessionDirectePage({
   const urlRejoindre = `${proto}://${host}/rejoindre?code=${session.session_code}`;
   const qrDataUrl = await QRCode.toDataURL(urlRejoindre, { width: 240, margin: 1 });
 
-  const activiteEnCours = activites.find((a) => a.id === session.current_activity_id);
+  const presents = participants ?? [];
+  const nbPresents = presents.length;
+  const nbDansLaSalle = presents.filter((p) => !p.left_at).length;
+  const indexEnCours = activites.findIndex((a) => a.id === session.current_activity_id);
+  const activiteEnCours = indexEnCours >= 0 ? activites[indexEnCours] : undefined;
+  // La suite logique du programme : l'activité après celle en cours, ou la
+  // première. C'est le seul bouton plein de la liste.
+  const indexSuivante = indexEnCours + 1 < activites.length ? indexEnCours + 1 : -1;
   const ouverte = session.status === "open";
   const mode = (session.mode as ModeSession) ?? "onsite";
   const avecVisio = modeAvecVisio(mode);
-  const nbDistance = (participants ?? []).filter((p) => p.channel === "remote").length;
+  const nbDistance = presents.filter((p) => p.channel === "remote").length;
   const meetAuto = meetConfigure();
 
-  return (
-    <div>
-      <SessionRealtimeRefresh sessionId={session.id} vue="animation" />
+  const meta = [
+    course?.title ?? null,
+    session.location,
+    session.starts_at
+      ? `${new Date(session.starts_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${
+          session.ends_at ? ` → ${heure(session.ends_at)}` : ""
+        }`
+      : null,
+  ].filter(Boolean);
 
-      <Retour href="/sessions" ton="sobre" />
-      <PageTitle
-        action={
-          <>
-            <Badge>{SESSION_STATUS_LABELS[session.status]}</Badge>
-            <Badge ton={avecVisio ? "or" : undefined}>{MODE_LABELS[mode]}</Badge>
-            {session.recording_enabled ? <Badge ton="or">Enregistrée</Badge> : null}
-            <SecondaryLink href={`/sessions/${session.id}/bilan`}>
-              {ouverte ? "Transcription et bilan" : "Bilan de la session"}
-            </SecondaryLink>
-          </>
-        }
-      >
-        {session.title}
-      </PageTitle>
-      {course?.title || session.location || session.starts_at ? (
-        <p className="-mt-4 mb-6 text-sm text-slate-500">
-          {[
-            course?.title ? `Formation : ${course.title}` : null,
-            session.location,
-            session.starts_at
-              ? `${new Date(session.starts_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${
-                  session.ends_at ? ` → ${new Date(session.ends_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : ""
-                }`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-        {/* Code et QR */}
-        <Card className="text-center">
-          <h2 className="font-semibold">Rejoindre la session</h2>
-          <p className="mt-3 break-all font-mono text-2xl font-bold tracking-[0.2em] text-brand-700 sm:text-3xl sm:tracking-[0.3em]">
-            {session.session_code}
-          </p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={qrDataUrl}
-            alt={`QR code pour rejoindre la session ${session.session_code}`}
-            className="mx-auto mt-4 h-40 w-40 sm:h-48 sm:w-48"
-          />
-          <p className="mt-2 break-all text-xs text-slate-400">{urlRejoindre}</p>
-        </Card>
-
-        {/* Présents */}
-        <Card>
-          <h2 className="font-semibold">
-            Présents ({(participants ?? []).length})
-          </h2>
-          {!participants || participants.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">
-              Personne pour le moment — la liste se met à jour en direct.
+  /* ---------------- Bandeau : ce qui se lit d'un coup d'œil ---------------- */
+  const bandeau = (
+    <Panneau ton="encre" className="mb-6">
+      {ouverte ? (
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-white/65">Code pour rejoindre</p>
+            <p className="mt-1 font-mono text-[2.5rem] font-bold leading-none tracking-[0.18em] text-white sm:text-5xl">
+              {session.session_code}
             </p>
-          ) : (
-            <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto text-sm">
-              {participants.map((p) => {
-                const profil = Array.isArray(p.profile) ? p.profile[0] : p.profile;
-                return (
-                  <li key={p.id} className="flex items-center justify-between gap-2 rounded bg-slate-50 px-3 py-1.5">
-                    <span className="min-w-0 truncate">
-                      {profil?.full_name || profil?.email}
-                      <span className="ml-2 text-xs text-slate-400">
-                        {new Date(p.joined_at).toLocaleTimeString("fr-FR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-xs text-slate-500">
-                      {p.left_at
-                        ? `parti à ${new Date(p.left_at as string).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`
-                        : ouverte
-                          ? "dans la salle"
-                          : ""}
-                      {avecVisio ? (p.channel === "remote" ? " · en visio" : " · sur place") : ""}
-                      {session.recording_enabled && !p.recording_consent ? " · sans enregistrement" : ""}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
+            <p className="mt-2 hidden break-all text-xs text-white/50 sm:block">{urlRejoindre}</p>
+            <details className="group mt-3 sm:hidden">
+              <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-white/10 px-3.5 text-sm font-medium text-white [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">Afficher le QR code</span>
+                <span className="hidden group-open:inline">Masquer le QR code</span>
+              </summary>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrDataUrl}
+                alt={`QR code pour rejoindre la session ${session.session_code}`}
+                className="mt-3 size-48 rounded-lg bg-white p-2"
+              />
+            </details>
+          </div>
 
-        {/* Résultats en direct */}
-        <Card>
-          <h2 className="font-semibold">Résultats en direct</h2>
-          {!session.current_activity_id ? (
-            <p className="mt-2 text-sm text-slate-500">
-              Lancez une activité pour voir les réponses arriver.
-            </p>
-          ) : (
-            <div className="mt-3 space-y-3 text-sm">
-              <p className="font-medium text-slate-700">
-                {activiteEnCours?.title ?? "Activité en cours"}
-              </p>
-              <p>
-                {stats.nbRepondants} / {(participants ?? []).length} répondants
-                {stats.moyenne !== null ? ` · moyenne ${stats.moyenne} %` : ""}
-              </p>
-              <ul className="space-y-1.5">
-                {stats.repartition.map((r) => (
-                  <li key={r.tranche} className="flex items-center gap-2">
-                    <span className="w-20 text-xs text-slate-500">{r.tranche}</span>
-                    <span
-                      className="h-3 rounded bg-brand-500"
-                      style={{
-                        width: `${
-                          stats.nbReponses === 0
-                            ? 0
-                            : Math.max(2, (r.nombre / stats.nbReponses) * 100)
-                        }%`,
-                      }}
-                    />
-                    <span className="text-xs text-slate-500">{r.nombre}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Visio et mode hybride (lot 19) */}
-      <Card className="mt-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-5">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-1 sm:gap-y-4">
+              <div>
+                <dt className="text-sm text-white/65">Présents</dt>
+                <dd className="text-2xl font-semibold tabular-nums text-white">
+                  {nbDansLaSalle}
+                  {nbPresents !== nbDansLaSalle ? (
+                    <span className="ml-1 text-sm font-normal text-white/50">/ {nbPresents} venus</span>
+                  ) : null}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm text-white/65">Réponses</dt>
+                <dd className="text-2xl font-semibold tabular-nums text-white">
+                  {activiteEnCours ? (
+                    <>
+                      {stats.nbRepondants}
+                      <span className="text-sm font-normal text-white/50"> / {nbPresents}</span>
+                    </>
+                  ) : (
+                    <span className="text-base font-normal text-white/50">aucune activité</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={qrDataUrl}
+              alt={`QR code pour rejoindre la session ${session.session_code}`}
+              className="hidden size-36 shrink-0 rounded-lg bg-white p-2 sm:block lg:size-40"
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-semibold">Visio Google Meet</h2>
+            <p className="text-sm text-white/65">Session clôturée</p>
+            <p className="mt-1 text-2xl font-semibold text-white">
+              {nbPresents} présent{nbPresents > 1 ? "s" : ""}
+            </p>
+            <p className="mt-1 text-sm text-white/65">Présences, ponctualité et résultats sont conservés.</p>
+          </div>
+          <PrimaryLink href={`/sessions/${session.id}/bilan`}>Voir le bilan</PrimaryLink>
+        </div>
+      )}
+    </Panneau>
+  );
+
+  /* ---------------- Onglet Activités ---------------- */
+  const resultatsEnDirect = activiteEnCours ? (
+    <Panneau className="mb-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-slate-500">En cours</p>
+          <h2 className="mt-0.5 font-semibold text-ink-900">{activiteEnCours.title}</h2>
+        </div>
+        <Badge ton="or">En direct</Badge>
+      </div>
+      <p className="mt-3 text-sm text-slate-600">
+        <span className="font-semibold tabular-nums text-ink-900">{stats.nbRepondants}</span> sur{" "}
+        <span className="tabular-nums">{nbPresents}</span> ont répondu
+        {stats.moyenne !== null ? (
+          <>
+            {" "}· moyenne <span className="font-semibold tabular-nums text-ink-900">{stats.moyenne} %</span>
+          </>
+        ) : null}
+      </p>
+      <ul className="mt-3 space-y-1.5" aria-label="Répartition des scores">
+        {stats.repartition.map((r) => (
+          <li key={r.tranche} className="flex items-center gap-3 text-xs text-slate-500">
+            <span className="w-16 shrink-0 tabular-nums">{r.tranche}</span>
+            <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand-100">
+              <span
+                className="block h-full rounded-full bg-brand-500"
+                style={{
+                  width: `${stats.nbReponses === 0 || r.nombre === 0 ? 0 : Math.max(4, (r.nombre / stats.nbReponses) * 100)}%`,
+                }}
+              />
+            </span>
+            <span className="w-5 text-right tabular-nums">{r.nombre}</span>
+          </li>
+        ))}
+      </ul>
+    </Panneau>
+  ) : null;
+
+  const listeActivites = !session.course_id ? (
+    <Alert kind="info">
+      Cette session n&apos;est liée à aucune formation : liez une formation publiée à la création pour lancer
+      ses QCM.
+    </Alert>
+  ) : activites.length === 0 ? (
+    <EmptyState title="Aucun QCM disponible" hint="La formation liée ne contient pas encore de QCM." />
+  ) : !ouverte ? (
+    <p className="text-sm text-slate-500">Session clôturée : les activités ne peuvent plus être lancées.</p>
+  ) : (
+    <Panneau flush>
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-4 sm:px-6">
+        <h2 className="font-semibold text-ink-900">Activités du programme</h2>
+        <span className="text-xs tabular-nums text-slate-500">{activites.length} QCM</span>
+      </div>
+      <ol className="mt-2 divide-y divide-sand-100">
+        {activites.map((a, i) => {
+          const enCours = i === indexEnCours;
+          const suivante = i === indexSuivante;
+          return (
+            <li
+              key={a.id}
+              className={`flex items-center gap-3 px-5 py-3 sm:px-6 ${enCours ? "bg-brand-50" : ""}`}
+            >
+              <span
+                aria-hidden
+                className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
+                  enCours ? "bg-brand-600 text-white" : "bg-sand-100 text-slate-600"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-sm font-medium text-ink-900">{a.title}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {enCours ? <span className="font-medium text-brand-700">En cours · </span> : null}
+                  {a.lecon}
+                </p>
+              </div>
+              <AuthForm
+                action={lancerActivite}
+                compact
+                confort
+                ton={suivante ? "or" : "sobre"}
+                submitLabel={enCours ? "Relancer" : "Lancer"}
+                pendingLabel="…"
+                titre={`${enCours ? "Relancer" : "Lancer"} : ${a.title}`}
+              >
+                <input type="hidden" name="session_id" value={session.id} />
+                <input type="hidden" name="activity_id" value={a.id} />
+                <input type="hidden" name="activity_title" value={a.title} />
+              </AuthForm>
+            </li>
+          );
+        })}
+      </ol>
+    </Panneau>
+  );
+
+  const cloture = ouverte ? (
+    <Panneau className="mt-4">
+      <h2 className="font-semibold text-ink-900">Terminer la séance</h2>
+      <p className="mt-1 mb-4 text-sm leading-relaxed text-slate-600">
+        La clôture arrête les activités, calcule présences, ponctualité et points de chaque participant.
+        Elle est définitive.
+      </p>
+      <AuthForm action={cloturerSession} ton="sobre" submitLabel="Clôturer la session" pendingLabel="Clôture…">
+        <input type="hidden" name="session_id" value={session.id} />
+      </AuthForm>
+    </Panneau>
+  ) : null;
+
+  /* ---------------- Onglet Présents ---------------- */
+  const listePresents = (
+    <Panneau flush>
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-4 sm:px-6">
+        <h2 className="font-semibold text-ink-900">Présents</h2>
+        {avecVisio ? (
+          <span className="text-xs text-slate-500">
+            {nbDistance} à distance · {nbPresents - nbDistance} sur place
+          </span>
+        ) : null}
+      </div>
+      {nbPresents === 0 ? (
+        <p className="px-5 pt-2 pb-5 text-sm text-slate-500 sm:px-6">
+          Personne pour le moment : la liste se met à jour dès qu&apos;un participant saisit le code.
+        </p>
+      ) : (
+        <ul className="mt-2 max-h-[28rem] divide-y divide-sand-100 overflow-y-auto overscroll-contain">
+          {presents.map((p) => {
+            const profil = Array.isArray(p.profile) ? p.profile[0] : p.profile;
+            const details = [
+              p.left_at ? `parti à ${heure(p.left_at as string)}` : ouverte ? "dans la salle" : null,
+              avecVisio ? (p.channel === "remote" ? "en visio" : "sur place") : null,
+              session.recording_enabled && !p.recording_consent ? "sans enregistrement" : null,
+            ].filter(Boolean);
+            return (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-sm sm:px-6">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-ink-900">{profil?.full_name || profil?.email}</span>
+                  <span className="block text-xs text-slate-500">{details.join(" · ")}</span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-slate-500">{heure(p.joined_at)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panneau>
+  );
+
+  /* ---------------- Onglet Réglages ---------------- */
+  const reglages = (
+    <div className="space-y-4">
+      <Panneau>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-semibold text-ink-900">Visio Google Meet</h2>
             <p className="mt-1 text-sm text-slate-600">
               {avecVisio
                 ? session.meet_uri
@@ -279,12 +397,12 @@ export default async function SessionDirectePage({
         ) : null}
 
         {ouverte ? (
-          <div className="mt-4 border-t border-slate-200 pt-4">
+          <div className="mt-4 border-t border-sand-100 pt-4">
             <AuthForm action={definirVisio} submitLabel="Enregistrer le mode" pendingLabel="Enregistrement…" ton="sobre">
               <input type="hidden" name="session_id" value={session.id} />
               <fieldset>
                 <legend className="mb-1.5 text-sm font-medium text-ink-900">Mode de la session</legend>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid gap-2">
                   {MODES_SESSION.map((m) => (
                     <label key={m} className="flex cursor-pointer gap-3 rounded-lg border border-sand-200 px-3.5 py-2.5 text-sm has-checked:border-brand-600 has-checked:bg-brand-50">
                       <input type="radio" name="mode" value={m} defaultChecked={m === mode} className="mt-0.5 size-4 accent-brand-700" />
@@ -317,7 +435,7 @@ export default async function SessionDirectePage({
         ) : null}
 
         {session.meet_space_name && meetAuto && !ouverte ? (
-          <div className="mt-4 border-t border-slate-200 pt-4">
+          <div className="mt-4 border-t border-sand-100 pt-4">
             <p className="mb-3 text-sm text-slate-600">
               {session.visio_synced_at
                 ? `Présence reprise de Meet le ${new Date(session.visio_synced_at as string).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`
@@ -330,102 +448,74 @@ export default async function SessionDirectePage({
             </AuthForm>
           </div>
         ) : null}
-      </Card>
+      </Panneau>
 
-      {/* Animation */}
-      <div className="mt-6 grid gap-4 sm:gap-6 lg:grid-cols-[2fr_1fr]">
-        <Card>
-          <h2 className="mb-3 font-semibold">Lancer une activité</h2>
-          {!session.course_id ? (
-            <Alert kind="info">
-              Cette session n&apos;est liée à aucune formation : liez une
-              formation publiée à la création pour lancer ses QCM.
-            </Alert>
-          ) : activites.length === 0 ? (
-            <EmptyState
-              title="Aucun QCM disponible"
-              hint="La formation liée ne contient pas encore de QCM."
-            />
-          ) : !ouverte ? (
-            <p className="text-sm text-slate-500">Session clôturée.</p>
-          ) : (
-            <div className="space-y-2">
-              {activites.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2"
-                >
-                  <span className="text-sm">
-                    {a.title}
-                    <span className="ml-2 text-xs text-slate-400">({a.lecon})</span>
-                    {a.id === session.current_activity_id ? (
-                      <Badge>En cours</Badge>
-                    ) : null}
-                  </span>
-                  <AuthForm
-                    action={lancerActivite}
-                    submitLabel={
-                      a.id === session.current_activity_id ? "Relancer" : "Lancer"
-                    }
-                    pendingLabel="…"
-                  >
-                    <input type="hidden" name="session_id" value={session.id} />
-                    <input type="hidden" name="activity_id" value={a.id} />
-                    <input type="hidden" name="activity_title" value={a.title} />
-                  </AuthForm>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
+      <Panneau>
+        <h2 className="font-semibold text-ink-900">Supprimer la session</h2>
+        <p className="mt-1 mb-4 text-sm leading-relaxed text-slate-600">
+          Efface la session, la liste des présents et le journal d&apos;événements. Les réponses aux QCM restent
+          acquises aux apprenants.
+        </p>
+        <DangerForm
+          action={supprimerSession}
+          label="Supprimer la session"
+          confirmLabel="Oui, supprimer définitivement"
+          pendingLabel="Suppression…"
+          question={`Supprimer définitivement « ${session.title} » et ses ${nbPresents} présence(s) ?`}
+          bloc
+        >
+          <input type="hidden" name="session_id" value={session.id} />
+        </DangerForm>
+      </Panneau>
+    </div>
+  );
 
-        <Card>
-          <h2 className="mb-3 font-semibold">Clôturer</h2>
-          {ouverte ? (
-            <div>
-              <p className="mb-3 text-sm text-slate-600">
-                La clôture arrête les activités, calcule présences,
-                ponctualité et points de chaque participant, et conserve
-                les résultats. Cette action est définitive.
-              </p>
-              <AuthForm
-                action={cloturerSession}
-                submitLabel="Clôturer la session"
-                pendingLabel="Clôture…"
-              >
-                <input type="hidden" name="session_id" value={session.id} />
-              </AuthForm>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-500">
-              Session clôturée — présences et résultats conservés.{" "}
-              <Link href={`/sessions/${session.id}/bilan`} className="font-medium text-brand-700 hover:underline">
-                Voir le bilan
-              </Link>
-            </p>
-          )}
+  return (
+    <div>
+      <SessionRealtimeRefresh sessionId={session.id} vue="animation" />
 
-          {/* Suppression : après la clôture dans la lecture de la
-              carte, car c'est le geste le plus définitif. */}
-          <div className="mt-4 border-t border-slate-200 pt-4">
-            <p className="mb-3 text-sm text-slate-600">
-              Supprimer efface la session, la liste des présents et le
-              journal d&apos;événements. Les réponses aux QCM restent
-              acquises aux apprenants.
-            </p>
-            <DangerForm
-              action={supprimerSession}
-              label="Supprimer la session"
-              confirmLabel="Oui, supprimer définitivement"
-              pendingLabel="Suppression…"
-              question={`Supprimer définitivement « ${session.title} » et ses ${(participants ?? []).length} présence(s) ?`}
-              bloc
-            >
-              <input type="hidden" name="session_id" value={session.id} />
-            </DangerForm>
+      <Retour href="/sessions" ton="sobre" />
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink-900 sm:text-[1.75rem]">
+            {session.title}
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-slate-500">
+            <Badge ton={ouverte ? "succes" : undefined}>{SESSION_STATUS_LABELS[session.status]}</Badge>
+            <Badge ton={avecVisio ? "or" : undefined}>{MODE_LABELS[mode]}</Badge>
+            {session.recording_enabled ? <Badge ton="or">Enregistrée</Badge> : null}
+            {meta.length > 0 ? <span className="min-w-0 truncate">{meta.join(" · ")}</span> : null}
           </div>
-        </Card>
+        </div>
+        {ouverte ? (
+          <SecondaryLink href={`/sessions/${session.id}/bilan`}>Transcription et bilan</SecondaryLink>
+        ) : null}
       </div>
+
+      {bandeau}
+
+      <Onglets
+        libelle="Rubriques de la session"
+        colonnes="lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:gap-6"
+        espaceColonne="lg:space-y-6"
+        onglets={[
+          {
+            id: "activites",
+            libelle: "Activités",
+            compte: activites.length || undefined,
+            colonne: 0,
+            contenu: (
+              <>
+                {resultatsEnDirect}
+                {listeActivites}
+                {cloture}
+              </>
+            ),
+          },
+          { id: "presents", libelle: "Présents", compte: nbPresents, colonne: 1, contenu: listePresents },
+          { id: "reglages", libelle: "Réglages", colonne: 1, contenu: reglages },
+        ]}
+      />
     </div>
   );
 }
