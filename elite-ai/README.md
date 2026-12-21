@@ -50,6 +50,8 @@ python -m uvicorn api:app --host 127.0.0.1 --port 8000   # doc interactive : /do
 | `POST /import-pdf` | Mode B : upload PDF + domaine (tâche de fond) |
 | `GET /formation/{domaine}/{id}` | Suivi/statut ; `?contenu=true&version=formateur\|apprenant` |
 | `GET /formation/{domaine}/{id}/pdf` | Export PDF ; `?version=formateur\|apprenant` |
+| `POST /formation/{domaine}/{id}/reprendre` | Relance une génération interrompue là où elle s'était arrêtée |
+| `GET /formation/{domaine}/{id}/export` | Formation terminée, découpée par leçon (énoncés séparés des corrigés) pour Elite Academy |
 | `POST /ask`, `POST /generate` | Question/cours unitaires (RAG si corpus, sinon modèle seul averti) |
 | `GET /domains`, `GET /health` | Domaines couverts, état |
 
@@ -85,3 +87,59 @@ copy .env.example .env                            # puis remplir .env avec ses p
 ```
 
 `.env` n'est jamais versionné (voir `.gitignore`). Python ≥ 3.10.
+
+## Branchement sur Elite Academy
+
+Le site (Next.js, Vercel) ne peut pas faire tourner ce moteur : une génération dure 10 à
+40 minutes. Le moteur est donc hébergé à part et le site l'appelle **côté serveur uniquement**.
+
+```
+Catalogue ► « Elite AI »
+  ├ Générer depuis un besoin ─► POST /generate-formation ┐
+  └ Importer un PDF ──────────► POST /import-pdf         ├─► tâche de fond sur le moteur
+                                                         ┘
+  Page de suivi ──────────────► GET  /formation/{domaine}/{id}        (avancement, toutes les 15 s)
+     « Reprendre » ───────────► POST /formation/{domaine}/{id}/reprendre
+     « Enregistrer » ─────────► GET  /formation/{domaine}/{id}/export
+                                 puis écriture Supabase en BROUILLON, avec la session de l'utilisateur
+```
+
+Côté site : `src/lib/elite-ai/` (appels et conversion), `src/app/(app)/catalogue/elite-ai/` (écrans
+et actions serveur), `tests/elite-ai.test.ts`. Chaque demande est tracée dans `ai_generations`.
+Les énoncés vont dans la consigne des activités ; les corrigés vont dans
+`questions.expected_answer`, que l'apprenant ne peut pas lire.
+
+Deux variables relient les deux côtés :
+
+| Variable | Côté moteur (`.env`) | Côté site (Vercel, `.env.local`) |
+|---|---|---|
+| `ELITE_AI_API_TOKEN` | jeton exigé sur toutes les routes sauf `/health` | la **même** valeur |
+| `ELITE_AI_URL` | — | adresse publique du moteur, ex. `https://elite-ai.exemple.com` |
+
+Sans `ELITE_AI_URL`, les écrans « Elite AI » s'affichent mais indiquent que le moteur n'est pas
+branché. Sans `ELITE_AI_API_TOKEN` côté moteur, l'API est ouverte : à réserver au poste local.
+
+## Hébergement (Docker)
+
+```
+cp .env.example .env          # remplir GEMINI_API_KEY et ELITE_AI_API_TOKEN
+# adapter docker-compose.yml : nom de domaine, réseau et certresolver de votre Traefik
+docker compose up -d --build
+curl https://<votre-domaine>/health        # {"status":"ok"}
+```
+
+- **Un seul processus** (`--workers 1`) : le suivi des générations en cours est en mémoire.
+- **`./data` est un volume** : formations générées et corpus y vivent. Pour garder les sources
+  vérifiées de l'entrepreneuriat, copier sur le serveur `data/processed/` et
+  `data/entrepreneuriat/` ; sans elles, tous les domaines sont rédigés en « modèle seul »
+  (contenu marqué à vérifier).
+- **Redémarrage** : une génération en cours est interrompue, pas perdue. Sur la page de suivi du
+  site, « Reprendre » la relance où elle s'était arrêtée.
+- **Clé Gemini gratuite** : une génération à la fois est raisonnable ; au-delà, les quotas par
+  minute ralentissent tout. Prévoir une clé payante avant d'ouvrir à plusieurs formateurs.
+- Vérifier le branchement depuis le dépôt du site, une fois les deux variables connues :
+  `npx vite-node -c vitest.config.ts tools/elite-ai-essai.ts` (moteur joignable, jeton accepté) ;
+  ajouter `-- <domaine> <formation_id>` pour contrôler une formation terminée.
+
+L'image Docker n'a pas été construite sur le poste de développement (pas de Docker) : le premier
+`docker compose up --build` sur le serveur fait office d'essai.

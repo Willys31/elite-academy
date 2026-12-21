@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import requests
@@ -77,30 +78,55 @@ def sections(texte, niveau=2):
             for i, (t, debut, fin) in enumerate(coupes)]
 
 
+def _sans_accents(texte):
+    return "".join(c for c in unicodedata.normalize("NFD", texte) if unicodedata.category(c) != "Mn")
+
+
 def exercices_et_cas(travaux):
-    """Extrait du markdown des travaux : exercices (énoncé, corrigé) et étude de cas, hors QCM."""
-    travaux = re.sub(r"```json\s*\{.*?\}\s*```", "", travaux, flags=re.S)  # le QCM vient de _qcm.json
-    exercices, cas = [], None
-    morceaux = sections(travaux, 2) + sections(travaux, 3)
-    enonces = {m.group(1): corps for titre, corps in morceaux
-               if (m := re.match(r"Exercice\s*(\d+)\b(?!.*[Cc]orrig)", titre))}
-    corriges = {m.group(1): corps for titre, corps in morceaux
-                if (m := re.search(r"[Cc]orrig[ée].*?(\d+)", titre))}
-    for numero, enonce in sorted(enonces.items()):
-        exercices.append({"titre": f"Exercice {numero}", "enonce": enonce, "corrige": corriges.get(numero, "")})
-    enonce_cas = corrige_cas = ""
-    for titre, corps in morceaux:
-        bas = titre.lower()
-        if "étude de cas" in bas or "etude de cas" in bas:
-            if "corrig" in bas:
-                corrige_cas = corps
-            else:
-                enonce_cas = corps
-        elif "corrigé argumenté" in bas or "corrige argumente" in bas:
-            corrige_cas = corps
-    if enonce_cas:
-        cas = {"titre": "Étude de cas professionnelle", "enonce": enonce_cas, "corrige": corrige_cas}
-    return exercices, cas
+    """Extrait du markdown des travaux : exercices (énoncé, corrigé) et étude de cas, hors QCM.
+
+    Chaque titre (## à ####) ouvre un bloc qui s'arrête au titre suivant, quel que soit son niveau :
+    un énoncé ne contient donc JAMAIS le corrigé qui le suit (l'apprenant ne voit que l'énoncé)."""
+    travaux = re.sub(r"```json.*?```", "", travaux, flags=re.S)  # le QCM vient de _qcm.json
+    titres_md = list(re.finditer(r"^#{2,4}[ \t]+(.+?)[ \t]*$", travaux, flags=re.M))
+    enonces, corriges, titres = {}, {}, {}
+    cas = {"titre": "", "enonce": "", "corrige": ""}
+    cible = dernier = None  # (dictionnaire, clé) du bloc en cours ; dernier énoncé rencontré
+
+    for i, m in enumerate(titres_md):
+        titre = m.group(1).strip().strip("*").strip()
+        fin = titres_md[i + 1].start() if i + 1 < len(titres_md) else len(travaux)
+        corps = travaux[m.end():fin].strip()
+        bas = _sans_accents(titre.lower())
+        corrige = "corrig" in bas
+        numero = re.search(r"exercice\s*(\d+)", bas)
+        if numero:  # testé d'abord : « Exercice 1 : Étude de cas sur… » reste un exercice
+            cible = (corriges if corrige else enonces, numero.group(1))
+            if not corrige:
+                titres[numero.group(1)] = titre
+                dernier = cible
+        elif "etude de cas" in bas or (corrige and "argument" in bas):
+            cible = (cas, "corrige" if corrige else "enonce")
+            if not corrige:
+                cas["titre"] = titre
+                dernier = cible
+        elif corrige and dernier:  # « Corrigé » sans numéro : celui du dernier énoncé rencontré
+            cible = (cas, "corrige") if dernier[0] is cas else (corriges, dernier[1])
+        elif re.match(r"(qcm|quiz|competences|sources)\b", bas):
+            cible = None
+            continue
+        elif cible:  # sous-titre interne (« Consignes », « Données »…) : reste dans le bloc en cours
+            corps = (m.group(0).strip() + "\n\n" + corps).strip()
+        if cible and corps:
+            ou, cle = cible
+            ou[cle] = (ou.get(cle, "") + "\n\n" + corps).strip()
+
+    exercices = [{"titre": titres[n], "enonce": enonces[n], "corrige": corriges.get(n, "")}
+                 for n in sorted(enonces, key=int) if enonces[n]]
+    if not cas["enonce"]:
+        return exercices, None
+    return exercices, {"titre": cas["titre"] or "Étude de cas professionnelle",
+                       "enonce": cas["enonce"], "corrige": cas["corrige"]}
 
 
 def activite_redigee(sb, lesson_id, genre, titre, enonce, corrige, position, difficulte=2):

@@ -32,10 +32,26 @@ from generer_cours import (
 from ingestion_elite_ai_v2 import extract_pdf
 from formation import generer_formation as _generer_formation
 from formation_pdf import generer_formation_pdf as _generer_formation_pdf
+import hmac as _hmac
 import json as _json
+import os as _os
 import threading as _threading
 
 app = FastAPI(title="Elite AI", version="1.0.0")
+
+
+@app.middleware("http")
+async def _exiger_jeton(request: Request, call_next):
+    """Hébergée sur Internet, l'API n'est appelée que par le serveur d'Elite Academy.
+
+    Si ELITE_AI_API_TOKEN est défini, toute requête doit porter `Authorization: Bearer <jeton>`
+    (sauf /health, pour la supervision). Sans la variable (poste local), l'API reste ouverte."""
+    jeton = _os.getenv("ELITE_AI_API_TOKEN", "").strip()
+    if jeton and request.url.path != "/health" and request.method != "OPTIONS":
+        recu = request.headers.get("authorization", "")
+        if not _hmac.compare_digest(recu.encode("utf-8"), f"Bearer {jeton}".encode("utf-8")):
+            return JSONResponse(status_code=401, content={"detail": "Jeton d'accès manquant ou invalide."})
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
@@ -83,6 +99,9 @@ class ProductionRequest(BaseModel):
     niveau_vise: str = Field(default="", max_length=100)
     notions_obligatoires: str = Field(default="", max_length=1000)
     contexte_particulier: str = Field(default="", max_length=1000)
+    # Identifiant imposé par l'appelant (Elite Academy en donne un par demande, pour que deux
+    # organisations qui expriment le même besoin n'écrivent pas dans le même dossier).
+    formation_id: str = Field(default="", max_length=120)
 
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -133,6 +152,9 @@ def _sources(passages):
 
 @app.get("/health")
 def health():
+    # Seule route ouverte sans jeton : hébergée, elle ne dit que « je réponds ».
+    if _os.getenv("ELITE_AI_API_TOKEN", "").strip():
+        return {"status": "ok"}
     return {
         "status": "ok",
         "gemini_configured": bool(config.GEMINI_API_KEY),
@@ -448,8 +470,27 @@ _FORMATIONS_EN_COURS = set()
 _FORMATIONS_VERROU = _threading.Lock()
 
 
+_IDENTIFIANT_VALIDE = re.compile(r"[A-Za-z0-9_-]{1,120}")
+
+
+def _identifiant(valeur: str) -> str:
+    """Un identifiant de formation devient un nom de dossier : lettres, chiffres, _ et - seulement."""
+    if not _IDENTIFIANT_VALIDE.fullmatch(valeur or ""):
+        raise HTTPException(status_code=422,
+                            detail="Identifiant de formation invalide (lettres, chiffres, _ et - ; 120 max).")
+    return valeur
+
+
 def _dossier_formation(domaine: str, formation_id: str) -> Path:
-    return Path("data") / domaine / "formations" / formation_id
+    return Path("data") / domaine / "formations" / _identifiant(formation_id)
+
+
+def _noter_demande(domaine: str, formation_id: str, demande: dict) -> None:
+    """Garde la demande à côté de la formation : POST …/reprendre peut la relancer après une
+    interruption (Gemini saturé, redémarrage du serveur) sans que l'appelant ne renvoie rien."""
+    dossier = _dossier_formation(domaine, formation_id)
+    dossier.mkdir(parents=True, exist_ok=True)
+    (dossier / "demande.json").write_text(_json.dumps(demande, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def _tache_formation(besoin, domaine, langue, niveau, modele_seul, brief, formation_id):
@@ -482,7 +523,7 @@ def generate_formation(request: ProductionRequest, background_tasks: BackgroundT
                             detail=f"Aucune source vérifiée pour « {domaine} » : passe modele_seul à true "
                                    "ou choisis un domaine couvert par le corpus.")
     from generer_cours import nom_fichier
-    formation_id = nom_fichier(besoin)
+    formation_id = _identifiant(request.formation_id) if request.formation_id else nom_fichier(besoin)
     with _FORMATIONS_VERROU:
         if (domaine, formation_id) in _FORMATIONS_EN_COURS:
             return {"formation_id": formation_id, "domaine": domaine, "etat": "deja_en_cours",
@@ -493,6 +534,9 @@ def generate_formation(request: ProductionRequest, background_tasks: BackgroundT
              "duree_souhaitee": request.duree_souhaitee, "niveau_vise": request.niveau_vise,
              "notions_obligatoires": request.notions_obligatoires,
              "contexte_particulier": request.contexte_particulier}
+    _noter_demande(domaine, formation_id, {
+        "mode": "formulaire", "besoin": besoin, "langue": request.langue, "niveau": request.niveau,
+        "modele_seul": request.modele_seul, "brief": brief})
     background_tasks.add_task(_tache_formation, besoin, domaine, request.langue,
                               request.niveau, request.modele_seul, brief, formation_id)
     return {"formation_id": formation_id, "domaine": domaine, "etat": "lancee",
@@ -510,6 +554,10 @@ def formation_statut(domaine: str, formation_id: str, contenu: bool = False,
         raise HTTPException(status_code=404, detail="Formation inconnue : lance d'abord POST /generate-formation.")
     etat = _json.loads(statut.read_text(encoding="utf-8"))
     reponse = {"formation_id": formation_id, "domaine": domaine, **etat}
+    # Vrai tant qu'une tâche travaille réellement dessus : sinon, une formation non terminée est
+    # interrompue (Gemini saturé, serveur redémarré) et attend POST …/reprendre.
+    with _FORMATIONS_VERROU:
+        reponse["en_cours"] = (_domaine(domaine), formation_id) in _FORMATIONS_EN_COURS
     complet = dossier / "formation_complete.md"
     apprenant = dossier / "formation_apprenant.md"
     if complet.exists():
@@ -563,6 +611,7 @@ async def import_pdf(
     secteur: str = Form(""),
     duree_souhaitee: str = Form(""),
     contexte_particulier: str = Form(""),
+    formation_id: str = Form(""),
 ):
     """Mode B complet : le formateur importe un PDF (le sien, ou un PDF exporté du Mode A) et
     obtient une formation structurée comme le Mode A, fidèle au document, citée [PAGE n].
@@ -577,7 +626,7 @@ async def import_pdf(
         raise HTTPException(status_code=413, detail="Le PDF dépasse la taille maximale de 25 Mo.")
     from generer_cours import nom_fichier
     nom_source = Path(file.filename or "document.pdf").stem
-    formation_id = nom_fichier(nom_source) or "document_importe"
+    formation_id = _identifiant(formation_id) if formation_id else (nom_fichier(nom_source) or "document_importe")
     with _FORMATIONS_VERROU:
         if (domaine_normalise, formation_id) in _FORMATIONS_EN_COURS:
             return {"formation_id": formation_id, "domaine": domaine_normalise, "etat": "deja_en_cours",
@@ -591,6 +640,9 @@ async def import_pdf(
     brief = {"organisation": organisation, "public_cible": public_cible, "secteur": secteur,
              "duree_souhaitee": duree_souhaitee, "niveau_vise": niveau,
              "contexte_particulier": contexte_particulier}
+    _noter_demande(domaine_normalise, formation_id, {
+        "mode": "pdf_import", "langue": langue, "niveau": niveau, "brief": brief,
+        "document": file.filename or "document.pdf"})
     background_tasks.add_task(_tache_formation_pdf, source, domaine_normalise, langue,
                               niveau, brief, formation_id)
     return {"formation_id": formation_id, "domaine": domaine_normalise, "etat": "lancee",
@@ -622,3 +674,94 @@ def formation_pdf_export(domaine: str, formation_id: str,
             raise HTTPException(status_code=503, detail=str(erreur))
     return FileResponse(cible, media_type="application/pdf",
                         filename=f"{formation_id}_{version}.pdf")
+
+
+# --- Intégration Elite Academy : reprise d'une génération et export structuré ---------------
+
+
+@app.post("/formation/{domaine}/{formation_id}/reprendre")
+def formation_reprendre(domaine: str, formation_id: str, background_tasks: BackgroundTasks):
+    """Relance une formation interrompue là où elle s'était arrêtée (les leçons déjà écrites
+    sont gardées). Sans effet si elle est terminée ou déjà en cours."""
+    domaine = _domaine(domaine)
+    dossier = _dossier_formation(domaine, formation_id)
+    demande_fichier = dossier / "demande.json"
+    if not demande_fichier.exists():
+        raise HTTPException(status_code=404, detail="Formation inconnue, ou lancée avant la reprise automatique.")
+    statut = dossier / "statut.json"
+    etat = _json.loads(statut.read_text(encoding="utf-8")) if statut.exists() else {}
+    suivi = f"/formation/{domaine}/{formation_id}"
+    if etat.get("termine"):
+        return {"formation_id": formation_id, "domaine": domaine, "etat": "terminee", "suivi": suivi}
+    with _FORMATIONS_VERROU:
+        if (domaine, formation_id) in _FORMATIONS_EN_COURS:
+            return {"formation_id": formation_id, "domaine": domaine, "etat": "deja_en_cours", "suivi": suivi}
+        _FORMATIONS_EN_COURS.add((domaine, formation_id))
+    demande = _json.loads(demande_fichier.read_text(encoding="utf-8"))
+    if demande.get("mode") == "pdf_import":
+        source = dossier / "source.pdf"
+        if not source.exists():
+            with _FORMATIONS_VERROU:
+                _FORMATIONS_EN_COURS.discard((domaine, formation_id))
+            raise HTTPException(status_code=409, detail="Le PDF d'origine n'est plus sur le serveur : réimporte-le.")
+        background_tasks.add_task(_tache_formation_pdf, source, domaine, demande.get("langue", "fr"),
+                                  demande.get("niveau", "moyen"), demande.get("brief") or {}, formation_id)
+    else:
+        background_tasks.add_task(_tache_formation, demande["besoin"], domaine, demande.get("langue", "fr"),
+                                  demande.get("niveau", "moyen"), bool(demande.get("modele_seul", True)),
+                                  demande.get("brief") or {}, formation_id)
+    return {"formation_id": formation_id, "domaine": domaine, "etat": "relancee", "suivi": suivi}
+
+
+@app.get("/formation/{domaine}/{formation_id}/export")
+def formation_export(domaine: str, formation_id: str):
+    """Formation terminée, découpée pour un enregistrement en base (Elite Academy) : par leçon,
+    le cours, le QCM, et les exercices / l'étude de cas avec l'énoncé SÉPARÉ du corrigé.
+
+    Réservé au serveur du site : la réponse contient les corrigés. Le site range les énoncés
+    dans ce que voit l'apprenant et les corrigés dans un champ qu'il ne peut pas lire."""
+    from importer_supabase import exercices_et_cas
+    domaine = _domaine(domaine)
+    dossier = _dossier_formation(domaine, formation_id)
+    structure_fichier = dossier / "formation.json"
+    statut = dossier / "statut.json"
+    if not statut.exists():
+        raise HTTPException(status_code=404, detail="Formation inconnue.")
+    etat = _json.loads(statut.read_text(encoding="utf-8"))
+    if not etat.get("termine") or not structure_fichier.exists():
+        raise HTTPException(status_code=409, detail="Formation pas encore terminée.")
+    structure = _json.loads(structure_fichier.read_text(encoding="utf-8"))
+    fiche = structure["formation"]
+    lecons = iter(structure["lecons"])  # même ordre que le plan : module par module
+    modules = []
+    for module in fiche["modules"]:
+        lecons_module = []
+        for _ in module["lecons"]:
+            lecon = next(lecons, None)
+            if lecon is None:
+                break
+            cours = dossier / lecon["fichier_cours"]
+            travaux = dossier / lecon["fichier_travaux"]
+            exercices, cas = (exercices_et_cas(travaux.read_text(encoding="utf-8"))
+                              if travaux.exists() else ([], None))
+            lecons_module.append({
+                "titre": lecon["lecon"],
+                "objectif": lecon.get("objectif", ""),
+                "cours": cours.read_text(encoding="utf-8") if cours.exists() else "",
+                "qcm": lecon.get("qcm") or [],
+                "exercices": exercices,
+                "etude_de_cas": cas,
+            })
+        modules.append({"titre": module["titre"], "lecons": lecons_module})
+    return {
+        "formation_id": formation_id,
+        "domaine": domaine,
+        "mode": etat.get("mode", "formulaire"),
+        "modele_seul": bool(etat.get("modele_seul", False)),
+        "complet": bool(etat.get("complet", not etat.get("anomalies"))),
+        "anomalies": etat.get("anomalies") or {},
+        "formation": {cle: fiche.get(cle) for cle in (
+            "titre", "description", "objectifs_pedagogiques", "competences_visees", "prerequis",
+            "public_cible", "niveau", "duree", "methodes_pedagogiques")},
+        "modules": modules,
+    }
