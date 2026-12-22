@@ -1,0 +1,26 @@
+# Elite AI derrière Traefik (même principe que les autres services du VPS).
+# À adapter avant de lancer : le nom de domaine, le réseau et le « certresolver » doivent
+# reprendre ceux de VOTRE Traefik (regarder le docker-compose d'un service déjà en ligne).
+#
+#   cp .env.example .env      # puis remplir GEMINI_API_KEY et ELITE_AI_API_TOKEN
+#   docker compose up -d --build
+#   curl https://<votre-domaine>/health
+services:
+  elite-ai:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.elite-ai.rule=Host(`elite-ai.exemple.com`)
+      - traefik.http.routers.elite-ai.entrypoints=websecure
+      - traefik.http.routers.elite-ai.tls.certresolver=letsencrypt
+      - traefik.http.services.elite-ai.loadbalancer.server.port=8000
+
+networks:
+  traefik:
+    external: true

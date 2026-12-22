@@ -73,9 +73,12 @@ export default async function CataloguePage({
       <PageTitle
         action={
           peutCreer ? (
-            /* Téléphone : les trois boutons défilent sur une ligne au
-               lieu de déborder de l'écran. */
+            /* Téléphone : les boutons défilent sur une ligne au lieu de
+               déborder de l'écran. */
             <div className="-mx-4 flex w-screen gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden [&>*]:shrink-0">
+              <SecondaryLink href="/catalogue/elite-ai">
+                Elite AI
+              </SecondaryLink>
               <SecondaryLink href="/catalogue/assistant">
                 Assistant IA
               </SecondaryLink>
